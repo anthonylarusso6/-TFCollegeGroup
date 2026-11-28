@@ -4,6 +4,7 @@
 //   POST { action: "login",  kind, id, pin }                  → { token } | { needsCreate } | { error }
 //   POST { action: "create", kind, id, pin, approvePin? }     → { token } | { error }
 //   POST { action: "change", newPin, athleteId? } + Bearer    → { ok } (athlete: own PIN; coach: reset an athlete's)
+//   POST { action: "refresh" } + Bearer                       → { token } (renews a valid session)
 // Athlete PINs live in athletes.pin (hidden from the public key); coach PINs in
 // the private app_pins table. 5 wrong PINs locks an account for 10 minutes.
 import { admin, signToken, sessionFrom, pinHash, newSalt, validPin, sameStr, lockedFor, recordFail, clearFails } from "../../lib/serverAuth";
@@ -91,6 +92,14 @@ export default async function handler(req, res) {
       }
       await clearFails(db, key);
       return res.json({ token: signToken({ role: "coach", sub: String(id) }) });
+    }
+
+    // Renew a valid session for another 30 days (keeps a remembered phone signed in).
+    if (action === "refresh") {
+      const s = sessionFrom(req);
+      if (!s || (s.role !== "athlete" && s.role !== "coach")) return res.status(401).json({ error: "signin_required" });
+      if (s.role === "athlete") { const a = await athleteRow(db, s.sub); if (!a || a.status === "archived") return res.status(401).json({ error: "signin_required" }); }
+      return res.json({ token: signToken({ role: s.role, sub: s.sub }) });
     }
 
     if (action === "change") {

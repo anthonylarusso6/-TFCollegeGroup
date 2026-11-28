@@ -37,7 +37,7 @@ import { hTap, hSuccess, hError, hCelebrate } from "../lib/haptics";
 import Head from "next/head";
 import { supabase } from "../lib/supabase";
 import { ensurePushSync } from "../lib/push";
-import { authApi, setSession, loadSavedSession, clearCurrent, authErrorText } from "../lib/session";
+import { authApi, setSession, loadSavedSession, clearCurrent, currentToken, authErrorText } from "../lib/session";
 import { loadSeason, isBeforeSeason, fmtFirstClass } from "../lib/season";
 import { setMood } from "../lib/ambient";
 
@@ -195,10 +195,12 @@ export default function Athlete(){
 
   const loadData=async()=>{
     setLoading(true);
+    let athList=[];
     try{
       const{data:aths,error:athErr}=await supabase.from("athletes").select(ATHLETE_SAFE_COLS).in("status",["active","sleeping"]).order("name");
       if(athErr)console.error("Athletes error:",athErr);
       if(aths&&aths.length>0){
+        athList=aths;
         setAthletes(aths);
       }else{
         const{data:allAths}=await supabase.from("athletes").select(ATHLETE_SAFE_COLS).order("name");
@@ -216,6 +218,15 @@ export default function Athlete(){
     try{
       const{data:gm}=await supabase.from("announcements").select("day").eq("type","groupme_link").order("created_at",{ascending:false}).limit(1).maybeSingle();
       if(gm?.day)setGroupmeLink(gm.day);
+    }catch(e){}
+    // Signed in before on this phone? Go straight in — no PIN or Face ID.
+    try{
+      const rid=localStorage.getItem("tf_last_athlete");
+      if(rid&&loadSavedSession("athlete_"+rid)){
+        let a=athList.find(x=>String(x.id)===rid);
+        if(!a){const{data}=await supabase.from("athletes").select(ATHLETE_SAFE_COLS).eq("id",rid).maybeSingle();if(data&&data.status!=="archived")a=data;}
+        if(a){await resumeAthlete(a);setLoading(false);return;}
+      }
     }catch(e){}
     setLoading(false);
   };
@@ -638,6 +649,17 @@ export default function Athlete(){
     ]).catch(()=>{});
   };
 
+  // Re-enter a remembered athlete: reuse the saved sign-in and renew it for another 30 days.
+  const resumeAthlete=async(a)=>{
+    primeAthlete(a);
+    loadSavedSession("athlete_"+a.id);
+    authApi({action:"refresh"}).then(r=>{if(r.token)setSession("athlete_"+a.id,r.token);}).catch(()=>{});
+    const info=await doCheckin(a);
+    setCheckinInfo(info);
+    if(info){setScreen("checkin");if(info.milestoneHit)setMilestone(info.milestoneHit);}
+    else setScreen("profile");
+  };
+
   const selectAthlete=async(a)=>{
     // Fire Face ID FIRST, synchronously within the tap gesture — no awaits before
     // navigator.credentials.get() so iOS keeps the user-activation and the prompt
@@ -686,6 +708,10 @@ export default function Athlete(){
   useEffect(()=>{if(pin.length===4)submitPin();},[pin]);
   // Leaving to the roster or sign-up drops the active sign-in (it stays saved for Face ID).
   useEffect(()=>{if(screen==="roster"||screen==="signup")clearCurrent();},[screen]);
+  // Remember who signed in on this phone so next time opens straight to their profile.
+  useEffect(()=>{
+    if((screen==="profile"||screen==="checkin")&&selectedAthlete?.id&&currentToken()){try{localStorage.setItem("tf_last_athlete",String(selectedAthlete.id));}catch(e){}}
+  },[screen,selectedAthlete?.id]);
 
   useEffect(()=>{
     if(screen==="profile"){
@@ -1164,7 +1190,7 @@ export default function Athlete(){
                 <span className="ag-role" style={{"--c":roleC}}>{isForge?"Forge":"Iron"}</span>
               </div>
               <div className="ag-bar">
-                <button className="ag-chip-link tfx-press" onClick={()=>setScreen("roster")}>← Switch</button>
+                <button className="ag-chip-link tfx-press" onClick={()=>{try{localStorage.removeItem("tf_last_athlete");}catch(e){}setScreen("roster");}}>← Switch</button>
                 <a className="ag-ic-link tfx-press" href="/" aria-label="Home"><Icon name="home" size={16}/></a>
                 <a className="ag-ic-link tfx-press" href="/coach" aria-label="Coach app"><Icon name="anvil" size={16}/></a>
                 {streak>0&&<span className="ag-streak"><Icon name="flame" size={13}/><span><b className="tfx-num">{streak}</b>-day streak</span></span>}
