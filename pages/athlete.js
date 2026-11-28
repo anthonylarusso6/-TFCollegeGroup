@@ -13,6 +13,7 @@ import BraceletWall from "../components/BraceletWall";
 import AnvilHistory from "../components/AnvilHistory";
 import VerseOfDay from "../components/VerseOfDay";
 import StretchingTab from "../components/StretchingTab";
+import WellnessTab, { WellnessHomeCard } from "../components/WellnessTab";
 import PRLog from "../components/PRLog";
 import AttendanceTab from "../components/AttendanceTab";
 import NotesTab from "../components/NotesTab";
@@ -70,6 +71,19 @@ export default function Athlete(){
   const[pinError,setPinError]=useState("");
   const[athHasPin,setAthHasPin]=useState(null); // null = checking, from /api/auth status
   const[pinBusy,setPinBusy]=useState(false);
+  const[wellnessNotice,setWellnessNotice]=useState("");
+  const wellnessReturnRef=useRef(false);
+  useEffect(()=>{
+    try{
+      const q=new URLSearchParams(window.location.search);const w=q.get("wellness");
+      if(!w)return;
+      const names={oura:"Oura",whoop:"WHOOP",ultrahuman:"Ultrahuman",fitbit:"Fitbit"};const n=names[q.get("p")]||"Your device";
+      setWellnessNotice(w==="connected"?n+" connected":w==="denied"?"Connection cancelled":w==="expired"?"That link expired. Try connecting again.":"Couldn't connect "+n+". Try again.");
+      wellnessReturnRef.current=true;
+      window.history.replaceState(null,"",window.location.pathname);
+    }catch(e){}
+  },[]);
+  useEffect(()=>{if(screen==="profile"&&wellnessReturnRef.current){wellnessReturnRef.current=false;setTab("wellness");}},[screen]);
   const[bioAvail,setBioAvail]=useState(false);
   const[bioCredId,setBioCredId]=useState(null);
   const[bioDeclined,setBioDeclined]=useState(false);
@@ -615,7 +629,7 @@ export default function Athlete(){
       }
       setPinnedTabs(pins);
     }catch(e){setPinnedTabs(["prs","attendance","weight","callouts"]);}
-    const defaultOrder=["profile","mcastles","events","verse","notes","attendance","mygroup","anvil","weight","body","prs","prfeed","callouts","stretching","leaderboard","prayer","bracelets","photos","habits","private"];
+    const defaultOrder=["profile","wellness","mcastles","events","verse","notes","attendance","mygroup","anvil","weight","body","prs","prfeed","callouts","stretching","leaderboard","prayer","bracelets","photos","habits","private"];
     try{const storedOrder=localStorage.getItem("tf_more_order_"+a.id);const raw=storedOrder?JSON.parse(storedOrder):defaultOrder;const seen=new Set();const initOrder=raw.filter(id=>{if(seen.has(id))return false;seen.add(id);return true;});const newTabs=defaultOrder.filter(id=>!seen.has(id));const fullOrder=[...initOrder,...newTabs];setMoreOrder(fullOrder);moreOrderRef.current=fullOrder;}catch(e){setMoreOrder(defaultOrder);moreOrderRef.current=defaultOrder;}
     // Load supporting data in the background
     Promise.all([
@@ -1004,6 +1018,7 @@ export default function Athlete(){
   if(screen==="profile"&&selectedAthlete){
     const TABS=[
       {id:"profile",label:"Profile"},
+      {id:"wellness",label:"Wellness"},
       {id:"mcastles",label:"MCastles"},
       {id:"events",label:"Events"},
       {id:"verse",label:"Verse"},
@@ -1161,6 +1176,7 @@ export default function Athlete(){
 
             {tab==="profile"&&(
               <div className="tfx ag-stack">
+                <WellnessHomeCard onOpen={()=>{slideDirRef.current=0;setTab("wellness");}}/>
                 {(()=>{const _est=nowEST();const _d=_est.getDay();const isClassDay=[1,2,4,5].includes(_d);if(!isClassDay||isBeforeSeason(seasonInfo))return null;const isMonFri=_d===1||_d===5;return(
                   <div className="tfx-card ag-row" style={{"--c":"var(--ember)"}}>
                     <span className="ag-tile"><Icon name="zap" size={18}/></span>
@@ -1505,6 +1521,7 @@ export default function Athlete(){
 
             {tab==="prs"&&<PRLog athleteId={selectedAthlete.id} gender={selectedAthlete.gender} onNavigate={(t)=>{slideDirRef.current=0;setTab(t);}}/>}
             {tab==="stretching"&&<StretchingTab/>}
+            {tab==="wellness"&&<WellnessTab athleteId={selectedAthlete.id} notice={wellnessNotice} onNavigate={(t)=>{slideDirRef.current=0;setTab(t);}}/>}
 
             {tab==="journey"&&(
               <div className="tfx ag-stack">
@@ -1587,7 +1604,7 @@ export default function Athlete(){
         </div>
         {/* ── BOTTOM BAR (pinned tabs) + ALL TABS DRAWER ── */}
         {(()=>{
-            const ICON_MAP={"profile":"profile","verse":"book","attendance":"calendar","draft":"target","mygroup":"users","weight":"scale","body":"heart","prs":"barbell","leaderboard":"trophy","prayer":"pray","bracelets":"link","photos":"camera","notes":"fileText","habits":"droplet","private":"lock","stretching":"activity","journey":"compass","anvil":"anvil","mcastles":"crown","events":"star","surprise":"gift","badges":"medal","recap":"award","prfeed":"flame","callouts":"megaphone"};
+            const ICON_MAP={"profile":"profile","wellness":"activity","verse":"book","attendance":"calendar","draft":"target","mygroup":"users","weight":"scale","body":"heart","prs":"barbell","leaderboard":"trophy","prayer":"pray","bracelets":"link","photos":"camera","notes":"fileText","habits":"droplet","private":"lock","stretching":"activity","journey":"compass","anvil":"anvil","mcastles":"crown","events":"star","surprise":"gift","badges":"medal","recap":"award","prfeed":"flame","callouts":"megaphone"};
             const validPinned=pinnedTabs.filter(id=>TABS.find(t=>t.id===id));
             const PRIMARY=["profile",...validPinned];
             const togglePin=(id)=>{
@@ -1680,7 +1697,7 @@ export default function Athlete(){
                         </div>
                       </div>
                       {[
-                        {label:"Home",ids:["profile"]},
+                        {label:"Home",ids:["profile","wellness"]},
                         {label:"Training",ids:["prs","weight","stretching","body"]},
                         {label:"Progress",ids:["attendance","leaderboard","prfeed","callouts","anvil","badges","recap"]},
                         {label:"Team & faith",ids:["mygroup","verse","prayer","bracelets"]},

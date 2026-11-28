@@ -11,6 +11,10 @@
     {
       "path": "/api/cron/habits-reminder",
       "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/cron/wellness-sync",
+      "schedule": "15 10 * * *"
     }
   ],
   "headers": [

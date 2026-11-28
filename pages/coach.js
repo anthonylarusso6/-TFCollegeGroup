@@ -11,6 +11,7 @@ import { ErrorBoundary } from "../components/ErrorBoundary";
 import ProgramUpload from "../components/ProgramUpload";
 import IronRoomTab from "../components/IronRoomTab";
 import CoachHabitsTab from "../components/CoachHabitsTab";
+import CoachWellnessTab from "../components/CoachWellnessTab";
 import CalloutsTab from "../components/CalloutsTab";
 import InjuriesTab from "../components/InjuriesTab";
 import PrayersTab from "../components/PrayersTab";
@@ -389,6 +390,7 @@ export default function Coach(){
     {id:"ironroom",label:"Iron Room",icon:"🏋️"},
     {id:"program",label:"Program",icon:"📋"},
     {id:"habits",label:"Habits",icon:"💧"},
+    {id:"wellness",label:"Readiness",icon:"💚"},
     {id:"callouts",label:"Callouts",icon:"⚠️"},
   ];
   // Kevin only sees roster, mindset and attendance
@@ -700,13 +702,14 @@ export default function Coach(){
             {tab==="program"&&<ProgramUpload/>}
 
             {tab==="habits"&&<CoachHabitsTab athletes={athletes}/>}
+            {tab==="wellness"&&<CoachWellnessTab/>}
 
             {tab==="callouts"&&<CalloutsTab/>}
           </ErrorBoundary>
         </div>
         {/* ── BOTTOM BAR (pinned tabs) + ALL TABS DRAWER ── */}
         {(()=>{
-            const ICON_MAP={"overview":"barChart","teams":"grid","roster":"users","attendance":"calendar","accountability":"checkSquare","inbox":"inbox","leaderboard":"trophy","goals":"target","fellowship":"pray","mindset":"compass","culture":"flame","prayers":"heart","weights":"scale","photos":"camera","engagement":"megaphone","qr":"smartphone","ironroom":"barbell","program":"fileText","injuries":"alertTriangle","habits":"droplet","callouts":"zap","anvil":"anvil","mcastles-post":"crown"};
+            const ICON_MAP={"overview":"barChart","wellness":"activity","teams":"grid","roster":"users","attendance":"calendar","accountability":"checkSquare","inbox":"inbox","leaderboard":"trophy","goals":"target","fellowship":"pray","mindset":"compass","culture":"flame","prayers":"heart","weights":"scale","photos":"camera","engagement":"megaphone","qr":"smartphone","ironroom":"barbell","program":"fileText","injuries":"alertTriangle","habits":"droplet","callouts":"zap","anvil":"anvil","mcastles-post":"crown"};
             const fixedTab=coachRole==="kevin"?"roster":"overview";
             const validPinned=pinnedTabs.filter(id=>TABS.find(t=>t.id===id)&&id!==fixedTab);
             const PRIMARY=[fixedTab,...validPinned];
@@ -715,7 +718,7 @@ export default function Coach(){
               {label:"Today",ids:["overview","roster","teams","attendance"]},
               {label:"Accountability",ids:["accountability","inbox","leaderboard","anvil"]},
               {label:"Culture & faith",ids:["culture","fellowship","prayers","mindset"]},
-              {label:"Training",ids:["program","ironroom","weights","goals","engagement","qr"]},
+              {label:"Training",ids:["wellness","program","ironroom","weights","goals","engagement","qr"]},
               {label:"More",ids:["photos","injuries","habits","callouts","mcastles-post"]},
             ].map(s=>({...s,ids:s.ids.filter(id=>TABS.find(t=>t.id===id))})).filter(s=>s.ids.length>0);
             const activeIdx=PRIMARY.indexOf(tab);
