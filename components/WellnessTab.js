@@ -185,15 +185,18 @@ function DevicesSheet({ links, enabled, onClose, onChanged }) {
         )}
         {apple && (
           <section className="wl-apple">
-            <div className="tfx-eyebrow">Apple Watch · via the Health app</div>
-            <p>Apple doesn't let websites read Health directly, so your iPhone sends it here once a day.</p>
+            <div className="tfx-eyebrow">Apple Watch · free, takes 2 minutes</div>
+            <p>Apple doesn't let websites read Health, so a free Shortcut on your iPhone sends your sleep, HRV and resting heart rate here every morning.</p>
             <ol>
-              <li>Install <b>Health Auto Export</b> from the App Store and allow it to read Health.</li>
-              <li>Open <b>Automations</b> → <b>New automation</b> → <b>REST API</b>.</li>
-              <li>Paste your link below as the URL. Format: <b>JSON</b>. Data: Health metrics + Workouts. Period: since last sync.</li>
-              <li>Turn on the automation. Wear your watch to sleep and during class.</li>
+              <li>Tap <b>Copy</b> to copy your private link.</li>
+              <li>{enabled?.appleShortcut
+                ? <><a className="wl-linkbtn" href={enabled.appleShortcut} target="_blank" rel="noreferrer">Get the TF Health Sync shortcut</a>, tap <b>Add Shortcut</b>, and paste your link when it asks.</>
+                : <>Get the <b>TF Health Sync</b> shortcut from Coach Ant, tap <b>Add Shortcut</b>, and paste your link when it asks.</>}</li>
+              <li>Run it once and tap <b>Allow</b> so it can read Health.</li>
+              <li>In Shortcuts → <b>Automation</b> → <b>+</b> → <b>Alarm</b> → <b>Is Stopped</b>, choose <b>Run Immediately</b> and pick TF Health Sync. Now it runs every morning when you turn off your alarm.</li>
             </ol>
             <div className="wl-url"><code>{apple}</code><button className="tfx-btn tfx-press" onClick={copy}>{copied ? "Copied" : "Copy"}</button></div>
+            <p className="wl-fine">Wear your watch to sleep. Already use Health Auto Export? Paste the same link into a REST API automation there.</p>
             <p className="wl-fine">This link is private to you. Anyone with it can add data to your account. <button className="wl-linkbtn" onClick={() => openApple(true)}>Make a new link</button>{appleLink && <> · <button className="wl-linkbtn" onClick={() => disconnect("apple")}>Disconnect</button></>}</p>
           </section>
         )}

@@ -1,7 +1,7 @@
 # Wellness: connecting wearables
 
 The Wellness tab works on day one with the **morning check-in** and **Apple Watch**
-(through the Health app). Oura, WHOOP and Ultrahuman switch on when their keys
+(through a free Apple Shortcut). Nothing here costs money. Oura, WHOOP and Ultrahuman (free developer accounts) switch on when their keys
 are added in **Vercel → tf-college-group → Settings → Environment Variables**
 (Production), followed by a redeploy.
 
@@ -9,14 +9,39 @@ Redirect URL to register with Oura and WHOOP:
 `https://www.tfcollegegroup.com/api/wellness/callback/<provider>`
 (`.../callback/oura`, `.../callback/whoop`).
 
-## Apple Watch (no keys needed)
-Apple has no web API for Health data, so each athlete's iPhone sends it.
-1. Athlete opens Wellness → Devices → Apple Watch → **Set up** and copies their private link.
-2. They install **Health Auto Export – JSON+CSV** (App Store). Automations need its
-   Premium tier: $6.99/year or $24.99 lifetime, paid by the athlete.
-3. In the app: Automations → New → **REST API**, paste the link, format **JSON**,
-   include Health Metrics + Workouts, turn on summarized sleep.
-Uploads happen when the phone is unlocked, so data arrives during the morning.
+## Apple Watch (free, no keys)
+Apple has no web API for Health data, so each athlete's iPhone sends it with a free
+Apple **Shortcut**. Coach Ant builds the shortcut once and shares its link; athletes
+add it and paste their private link.
+
+### Coach: build "TF Health Sync" once (about 10 minutes, on an iPhone)
+In the Shortcuts app tap **+**, name it **TF Health Sync**, then add these actions in order:
+1. **Text** → leave it empty. Tap the shortcut's ⓘ → **Setup** → **Import Questions** →
+   add a question for this Text: "Paste your TF College Wellness link". (Athletes paste
+   their link here when they add the shortcut.)
+2. **Find Health Samples** → Type: **Sleep Analysis** · Start Date **is in the last 1 days** ·
+   Value **is not In Bed** (or **is Asleep**) · Sort by End Date.
+   → **Get Details of Health Samples** → **Duration**.
+   → **Calculate Statistics** → **Sum** (gives seconds asleep).
+   → **Calculate** → divide by **3600** (hours). Rename the result variable **Sleep**.
+3. **Find Health Samples** → Type: **Heart Rate Variability** · Start Date **is in the last 1 days**.
+   → **Calculate Statistics** → **Average**. Rename it **HRV**.
+4. **Find Health Samples** → Type: **Resting Heart Rate** · Start Date **is in the last 1 days** ·
+   Sort by Start Date, Latest First · Limit **1**. Rename it **RHR**.
+5. **Get Contents of URL** → URL: the **Text** from step 1 · Method **POST** ·
+   Request Body **JSON** with fields: `sleep_hours` = Sleep, `hrv` = HRV, `resting_hr` = RHR.
+6. Run it once, allow Health access, then tap **Share** → **Copy iCloud Link**.
+7. Send the iCloud link to Claude (or set it yourself in Vercel as
+   `APPLE_SHORTCUT_URL`) so the app shows a "Get the shortcut" button.
+
+### Athletes (2 minutes)
+Wellness → Devices → Apple Watch → **Set up**: copy their private link, add the shortcut,
+paste the link, run it once and allow Health, then add a Shortcuts **Automation**:
+**Alarm → Is Stopped → Run Immediately → TF Health Sync**. Health data can only be read
+while the phone is unlocked, which is why it runs when they turn off their alarm.
+
+The upload link also accepts Health Auto Export's REST API format, for athletes who
+already own that app (optional, not needed).
 
 ## Oura
 1. Create an app at https://cloud.ouraring.com/oauth/applications.
