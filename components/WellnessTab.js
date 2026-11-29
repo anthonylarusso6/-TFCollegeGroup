@@ -9,7 +9,7 @@ const fmtMin = (m) => (m == null ? "—" : `${Math.floor(m / 60)}h ${String(Math
 const dayLabel = (ymd) => new Date(ymd + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 const BAND = { ready: "#4cc38a", steady: "#e3b04b", easy: "#e06a5a" };
 const bandOf = (s) => (s >= 75 ? "ready" : s >= 55 ? "steady" : "easy");
-const DEVICE_ORDER = ["apple", "oura", "whoop", "ultrahuman", "fitbit"];
+const DEVICE_ORDER = ["apple", "oura", "whoop", "ultrahuman"];
 
 function Dial({ value, size = 228, stroke = 12, color, children }) {
   const r = (size - stroke) / 2, c = 2 * Math.PI * r, arc = 0.78; // 280° gauge
@@ -157,7 +157,7 @@ function DevicesSheet({ links, enabled, onClose, onChanged }) {
                 <span className={"wl-dev-ic is-" + p} aria-hidden="true">{PROVIDERS[p].short.slice(0, 1)}</span>
                 <div className="wl-dev-txt">
                   <b>{PROVIDERS[p].name}</b>
-                  <small>{p === "fitbit" && !avail ? "Coming soon: Fitbit is moving to Google Health" : l?.status === "reconnect" ? "Needs reconnecting" : on ? (l.last_sync_at ? "Synced " + new Date(l.last_sync_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Connected") : l?.status === "waiting" ? "Waiting for first upload" : avail ? "Not connected" : "Coming soon"}</small>
+                  <small>{l?.status === "reconnect" ? "Needs reconnecting" : on ? (l.last_sync_at ? "Synced " + new Date(l.last_sync_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Connected") : l?.status === "waiting" ? "Waiting for first upload" : avail ? "Not connected" : "Coming soon"}</small>
                 </div>
                 {p === "apple"
                   ? <button className="tfx-btn-ghost tfx-press wl-dev-btn" disabled={busy === p} onClick={() => openApple(false)}>{appleLink ? "Setup" : "Set up"}</button>
@@ -377,7 +377,7 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
       </>)}
 
       <section className="tfx-card wl-card wl-devrow">
-        <div><div className="tfx-eyebrow">Devices</div><p className="wl-line">{connected.length ? connected.map((l) => PROVIDERS[l.provider].name).join(" · ") : "No wearable yet. Apple Watch, Oura, WHOOP, Ultrahuman and Fitbit work here."}</p></div>
+        <div><div className="tfx-eyebrow">Devices</div><p className="wl-line">{connected.length ? connected.map((l) => PROVIDERS[l.provider].name).join(" · ") : "No wearable yet. Apple Watch, Oura, WHOOP and Ultrahuman work here."}</p></div>
         <button className="tfx-btn-ghost tfx-press" onClick={() => setSheet("devices")}>{connected.length ? "Manage" : "Connect"}</button>
       </section>
 

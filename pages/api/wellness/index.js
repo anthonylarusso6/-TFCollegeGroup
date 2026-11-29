@@ -14,7 +14,7 @@ import { saveDaily, ymdET, newIngestKey } from "../../../lib/wellnessServer";
 import { ADAPTERS, providerStatus, redirectUri } from "../../../lib/wellnessProviders";
 import { mergeDaily, loadByDate, scoreDay, ymdAdd } from "../../../lib/readiness";
 
-const PROVIDERS = ["apple", "oura", "whoop", "fitbit", "ultrahuman"];
+const PROVIDERS = ["apple", "oura", "whoop", "ultrahuman"];
 const SYNC_GAP_MS = 10 * 60 * 1000;
 
 function baseUrl(req) {

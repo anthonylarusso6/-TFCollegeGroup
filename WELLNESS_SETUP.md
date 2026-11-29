@@ -41,12 +41,6 @@ tested with at least one member first.
 3. Each athlete enters that code in the Ultrahuman app (Profile → Settings → Partner ID),
    then types their Ultrahuman email in Wellness → Devices.
 
-## Fitbit
-Not available yet. Google shut down the Fitbit Web API on Nov 2, 2026. Its replacement,
-the Google Health API, needs a Google Cloud project, is capped at 100 hand-added
-test users, and expires sign-ins every 7 days until Google verifies the app
-(security assessment, $500–$4,500). Fitbit athletes can use the morning check-in.
-
 ## How it works
 - Data lives in private tables (`wellness_daily`, `wellness_workouts`, `wellness_links`)
   that only the server can read. Athletes see their own data and coaches see the team.
