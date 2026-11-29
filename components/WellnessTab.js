@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "./Icon";
 import { smoothPath } from "../lib/chart";
+import { setMood } from "../lib/ambient";
 import { PROVIDERS, mergeDaily, loadByDate, scoreDay, ymdAdd } from "../lib/readiness";
 
 const TZ = "America/New_York";
@@ -11,17 +12,51 @@ const BAND = { ready: "#4cc38a", steady: "#e3b04b", easy: "#e06a5a" };
 const bandOf = (s) => (s >= 75 ? "ready" : s >= 55 ? "steady" : "easy");
 const DEVICE_ORDER = ["apple", "garmin", "oura", "whoop", "ultrahuman"];
 
-function Dial({ value, size = 228, stroke = 12, color, children }) {
+const reducedMotion = () => typeof window !== "undefined" && window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Animate a number from 0 to `target` whenever `key` changes.
+function useCountUp(target, key, ms = 1100) {
+  const [v, setV] = useState(target == null ? null : reducedMotion() ? target : 0);
+  useEffect(() => {
+    if (target == null) { setV(null); return; }
+    if (reducedMotion()) { setV(target); return; }
+    let raf, start;
+    const step = (t) => {
+      if (start == null) start = t;
+      const p = Math.min(1, (t - start) / ms), e = 1 - Math.pow(1 - p, 3);
+      setV(Math.round(target * e));
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    setV(0); raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [target, key]);
+  return v;
+}
+// true one frame after mount / key change, so CSS transitions run from zero.
+function useArmed(key) {
+  const [on, setOn] = useState(false);
+  useEffect(() => { setOn(false); const r = requestAnimationFrame(() => requestAnimationFrame(() => setOn(true))); return () => cancelAnimationFrame(r); }, [key]);
+  return on;
+}
+
+function Dial({ value, size = 232, stroke = 12, color, animKey, children }) {
+  const armed = useArmed(animKey);
   const r = (size - stroke) / 2, c = 2 * Math.PI * r, arc = 0.78; // 280° gauge
   const v = value == null ? 0 : Math.max(0, Math.min(100, value)) / 100;
+  const shown = armed ? v : 0;
   const rot = 90 + (360 * (1 - arc)) / 2;
+  const ang = 2 * Math.PI * arc * v, cx = size / 2 + r * Math.cos(ang), cy = size / 2 + r * Math.sin(ang);
   return (
     <div className="wl-dial" style={{ width: size, height: size, "--c": color }}>
+      <span className="wl-aura" aria-hidden="true" />
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
-        <defs><linearGradient id={"wlg" + size} x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor={color} stopOpacity="0.55" /><stop offset="1" stopColor={color} /></linearGradient></defs>
+        <defs><linearGradient id={"wlg" + size} x1="0" y1="1" x2="1" y2="0"><stop offset="0" stopColor={color} stopOpacity="0.45" /><stop offset="1" stopColor={color} /></linearGradient></defs>
         <g transform={`rotate(${rot} ${size / 2} ${size / 2})`}>
           <circle className="wl-track" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={`${c * arc} ${c}`} />
-          {value != null && <circle className="wl-arc" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} fill="none" strokeLinecap="round" stroke={`url(#wlg${size})`} strokeDasharray={`${c * arc * v} ${c}`} />}
+          {Array.from({ length: 29 }, (_, i) => { const a = (2 * Math.PI * arc * i) / 28; const r1 = r - stroke / 2 - 7, r2 = r1 - (i % 7 === 0 ? 7 : 3.5);
+            return <line key={i} className="wl-tick" x1={size / 2 + r1 * Math.cos(a)} y1={size / 2 + r1 * Math.sin(a)} x2={size / 2 + r2 * Math.cos(a)} y2={size / 2 + r2 * Math.sin(a)} />; })}
+          {value != null && <circle className="wl-arc" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} fill="none" strokeLinecap="round" stroke={`url(#wlg${size})`} strokeDasharray={`${c * arc * shown} ${c}`} />}
+          {value != null && <circle className={"wl-tipdot" + (armed ? " is-on" : "")} cx={cx} cy={cy} r={stroke / 2 + 2.5} fill={color} />}
         </g>
       </svg>
       <div className="wl-dial-in">{children}</div>
@@ -29,50 +64,92 @@ function Dial({ value, size = 228, stroke = 12, color, children }) {
   );
 }
 
-function Ring({ pct, color, size = 66, stroke = 6, children }) {
+function Ring({ pct, color, size = 66, stroke = 6, animKey, children }) {
+  const armed = useArmed(animKey);
   const r = (size - stroke) / 2, c = 2 * Math.PI * r, v = pct == null ? 0 : Math.max(0, Math.min(1, pct));
   return (
     <div className="wl-ring" style={{ width: size, height: size }}>
       <svg width={size} height={size} aria-hidden="true">
         <circle className="wl-track" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} fill="none" />
-        {pct != null && <circle cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} fill="none" stroke={color} strokeLinecap="round" strokeDasharray={`${c * v} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />}
+        {pct != null && <circle className="wl-ring-arc" cx={size / 2} cy={size / 2} r={r} strokeWidth={stroke} fill="none" stroke={color} strokeLinecap="round" strokeDasharray={`${c * (armed ? v : 0)} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`} />}
       </svg>
       <div className="wl-ring-in">{children}</div>
     </div>
   );
 }
 
+// Week strip: tap a day to see it. Dots show that day's score.
+function DayStrip({ days, sel, onPick }) {
+  return (
+    <div className="wl-strip" role="tablist" aria-label="Pick a day">
+      {days.map((x) => {
+        const col = x.score != null ? BAND[bandOf(x.score)] : null;
+        return (
+          <button key={x.d} role="tab" aria-selected={sel === x.d} className={"wl-day tfx-press" + (sel === x.d ? " is-on" : "") + (x.score == null ? " is-empty" : "")} style={col ? { "--c": col } : undefined} onClick={() => onPick(x.d)}
+            aria-label={dayLabel(x.d) + (x.score != null ? `, readiness ${x.score}` : ", no data")}>
+            <small>{x.isToday ? "Today" : new Date(x.d + "T12:00:00Z").toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })}</small>
+            <span className="wl-day-dot tfx-num">{x.score != null ? x.score : "·"}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// Trend chart: draws in, and a finger drag scrubs through the days.
 function Trend({ title, unit, points, color, fmt = (v) => Math.round(v), goodUp = true, baseline }) {
-  const W = 320, H = 110, PX = 6, PY = 12;
+  const W = 320, H = 112, PX = 6, PY = 14;
+  const [hover, setHover] = useState(null);
+  const ref = useRef(null);
   const vals = points.filter((p) => p.v != null);
   if (vals.length < 2) return (
-    <section className="tfx-card wl-trend"><div className="wl-trend-top"><div><div className="tfx-eyebrow">{title}</div><b className="tfx-num">{vals.length ? fmt(vals[0].v) : "—"}<small>{unit}</small></b></div></div><p className="wl-empty">Not enough data yet. Keep it synced for a few days.</p></section>
+    <section className="tfx-card wl-trend wl-in"><div className="wl-trend-top"><div><div className="tfx-eyebrow">{title}</div><b className="tfx-num">{vals.length ? fmt(vals[0].v) : "—"}<small>{unit}</small></b></div></div><p className="wl-empty">Not enough data yet. Keep it synced for a few days.</p></section>
   );
   const ys = vals.map((p) => p.v).concat(baseline != null ? [baseline] : []);
   let lo = Math.min(...ys), hi = Math.max(...ys); if (hi - lo < 1) { hi += 1; lo -= 1; } const pad = (hi - lo) * 0.15; lo -= pad; hi += pad;
   const X = (i) => PX + (i / (points.length - 1)) * (W - 2 * PX), Y = (v) => PY + (1 - (v - lo) / (hi - lo)) * (H - 2 * PY);
-  const P = points.map((p, i) => (p.v == null ? null : { x: X(i), y: Y(p.v) })).filter(Boolean);
+  const P = points.map((p, i) => (p.v == null ? null : { x: X(i), y: Y(p.v), i })).filter(Boolean);
   const line = smoothPath(P);
   const area = `${line}L${P[P.length - 1].x.toFixed(1)},${H}L${P[0].x.toFixed(1)},${H}Z`;
   const last = vals[vals.length - 1].v, first = vals[0].v, diff = last - first;
   const up = diff >= 0, good = goodUp ? up : !up;
   const gid = "wlt" + title.replace(/\W/g, "");
+  const pick = (e) => {
+    const el = ref.current; if (!el) return;
+    const rect = el.getBoundingClientRect(), x = ((e.clientX - rect.left) / rect.width) * W;
+    let best = P[0]; P.forEach((p) => { if (Math.abs(p.x - x) < Math.abs(best.x - x)) best = p; });
+    setHover(best);
+  };
+  const hp = hover ? points[hover.i] : null;
   return (
-    <section className="tfx-card wl-trend" style={{ "--c": color }}>
+    <section className="tfx-card wl-trend wl-in" style={{ "--c": color }}>
       <div className="wl-trend-top">
-        <div><div className="tfx-eyebrow">{title}</div><b className="tfx-num">{fmt(last)}<small>{unit}</small></b></div>
-        {Math.abs(diff) > 0.01 && <span className={"wl-chip " + (good ? "is-good" : "is-bad")}>{up ? "▲" : "▼"} {fmt(Math.abs(diff))}{unit} over {points.length} days</span>}
+        <div><div className="tfx-eyebrow">{title}</div><b className="tfx-num">{fmt(hp ? hp.v : last)}<small>{unit}</small></b><span className="wl-trend-when">{hp ? dayLabel(hp.d) : "Latest"}</span></div>
+        {!hp && Math.abs(diff) > 0.01 && <span className={"wl-chip " + (good ? "is-good" : "is-bad")}>{up ? "▲" : "▼"} {fmt(Math.abs(diff))}{unit} over {points.length} days</span>}
       </div>
-      <svg className="wl-chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
-        <defs><linearGradient id={gid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity="0.32" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient></defs>
-        {baseline != null && <line x1="0" x2={W} y1={Y(baseline)} y2={Y(baseline)} className="wl-base" />}
-        <path d={area} fill={`url(#${gid})`} />
-        <path d={line} fill="none" stroke={color} strokeWidth="2.2" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
-        <circle cx={P[P.length - 1].x} cy={P[P.length - 1].y} r="3.6" fill={color} />
-      </svg>
+      <div className="wl-chart-wrap" ref={ref} onPointerDown={pick} onPointerMove={(e) => (e.pointerType === "mouse" || e.buttons) && pick(e)} onPointerLeave={() => setHover(null)} onPointerUp={(e) => e.pointerType !== "mouse" && setTimeout(() => setHover(null), 1200)}>
+        <svg className="wl-chart" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+          <defs><linearGradient id={gid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity="0.34" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient></defs>
+          {baseline != null && <line x1="0" x2={W} y1={Y(baseline)} y2={Y(baseline)} className="wl-base" />}
+          <path className="wl-area" d={area} fill={`url(#${gid})`} />
+          <path className="wl-line" d={line} fill="none" stroke={color} strokeWidth="2.4" strokeLinecap="round" vectorEffect="non-scaling-stroke" pathLength="1" />
+          {hover && <line x1={hover.x} x2={hover.x} y1="0" y2={H} className="wl-scrub" />}
+        </svg>
+        <span className={"wl-cursor" + (hover ? " is-hover" : "")} style={{ left: `${((hover || P[P.length - 1]).x / W) * 100}%`, top: `${((hover || P[P.length - 1]).y / H) * 100}%` }} aria-hidden="true" />
+      </div>
       <div className="wl-axis"><span>{dayLabel(points[0].d)}</span>{baseline != null && <span>- - your normal</span>}<span>{dayLabel(points[points.length - 1].d)}</span></div>
     </section>
   );
+}
+
+// The text an athlete pastes into Shortcuts ("Describe your shortcut"), with their link filled in.
+function shortcutText(url) {
+  return `Make a shortcut called TF Health Sync that sends my Apple Health data to ${url} as a POST request with a JSON body. Don't ask me anything when it runs. Include these fields:
+- From last night's sleep (the last 24 hours, asleep samples only): sleep_hours (total asleep), deep_hours, rem_hours, core_hours, awake_hours (all in hours), bedtime (when I fell asleep) and wake_time (when I woke up), both as ISO 8601 dates.
+- From the last 24 hours: hrv (average heart rate variability in ms), resting_hr (most recent resting heart rate), respiratory_rate (average), spo2 (average blood oxygen), wrist_temp (most recent sleeping wrist temperature) and vo2max (most recent cardio fitness).
+- From yesterday (midnight to midnight): y_active_kcal (total active energy), y_distance_mi (total walking and running distance in miles), y_steps (total steps), y_exercise_min (total exercise minutes), y_flights (total flights climbed).
+- workouts: a list of yesterday's workouts, each with type, start (ISO 8601 date), duration_min, calories, distance_mi, avg_hr and max_hr.
+Send numbers without units. If a value is missing, leave it out.`;
 }
 
 const SCALES = {
@@ -128,7 +205,7 @@ function CheckinSheet({ initial, onClose, onSaved }) {
 }
 
 function DevicesSheet({ links, enabled, onClose, onChanged }) {
-  const [apple, setApple] = useState(null), [busy, setBusy] = useState(""), [msg, setMsg] = useState(""), [copied, setCopied] = useState(false);
+  const [apple, setApple] = useState(null), [busy, setBusy] = useState(""), [msg, setMsg] = useState(""), [copied, setCopied] = useState("");
   const [uh, setUh] = useState(false), [uhEmail, setUhEmail] = useState("");
   const linkOf = (p) => links.find((l) => l.provider === p);
   const post = async (body) => {
@@ -140,7 +217,11 @@ function DevicesSheet({ links, enabled, onClose, onChanged }) {
   const openApple = async (reset) => { setUh(false); setBusy("apple"); setMsg(""); try { const j = await post({ action: reset ? "apple-reset" : "apple" }); setApple(j.uploadUrl); onChanged(); } catch (e) { setMsg(e.message); } setBusy(""); };
   const connect = async (p) => { if (p === "ultrahuman" && !uh) { setUh(true); setApple(null); return; } setBusy(p); setMsg(""); try { const j = await post({ action: "connect", provider: p, email: p === "ultrahuman" ? uhEmail : undefined }); if (p === "ultrahuman") setUh(false); if (j.url) { try { sessionStorage.setItem("tf_wellness_return", "1"); } catch (e) {} window.location.href = j.url; } else onChanged(); } catch (e) { setMsg(e.message); } setBusy(""); };
   const disconnect = async (p) => { if (!window.confirm(`Disconnect ${PROVIDERS[p].name}? Data already synced stays.`)) return; setBusy(p); try { await post({ action: "disconnect", provider: p }); if (p === "apple") setApple(null); onChanged(); } catch (e) { setMsg(e.message); } setBusy(""); };
-  const copy = async () => { try { await navigator.clipboard.writeText(apple); setCopied(true); setTimeout(() => setCopied(false), 2000); } catch (e) {} };
+  const copy = async (what) => {
+    const text = what === "desc" ? shortcutText(apple) : apple;
+    try { await navigator.clipboard.writeText(text); setCopied(what); setTimeout(() => setCopied(""), 2200); }
+    catch (e) { setMsg("Couldn't copy automatically. Press and hold the link to copy it."); }
+  };
   const appleLink = linkOf("apple");
   return (
     <div className="cs-scrim is-sheet" onClick={onClose}>
@@ -149,7 +230,7 @@ function DevicesSheet({ links, enabled, onClose, onChanged }) {
         <div className="wl-sheet-head"><div><div className="tfx-eyebrow">Devices</div><h3>Connect your wearable</h3></div><button className="cs-x tfx-press" onClick={onClose} aria-label="Close">✕</button></div>
         <p className="wl-sub">Only you and your coaches can see your data. Disconnect any time.</p>
         <div className="wl-devs">
-          {DEVICE_ORDER.filter((p) => p !== "garmin" || enabled?.garmin).map((p) => {
+          {DEVICE_ORDER.filter((p) => p === "apple" || enabled?.[p] || linkOf(p)).map((p) => {
             const l = linkOf(p), on = l && l.status !== "waiting";
             const avail = enabled?.[p];
             return (
@@ -185,17 +266,15 @@ function DevicesSheet({ links, enabled, onClose, onChanged }) {
         )}
         {apple && (
           <section className="wl-apple">
-            <div className="tfx-eyebrow">Apple Watch · free, takes 2 minutes</div>
-            <p>Apple doesn't let websites read Health, so a free Shortcut on your iPhone sends your sleep, HRV and resting heart rate here every morning.</p>
+            <div className="tfx-eyebrow">Apple Watch · free, about 2 minutes</div>
+            <p>Apple doesn't let websites read Health, so a free Shortcut on your iPhone sends your sleep, recovery, activity and workouts here every morning.</p>
+            <button className="tfx-btn tfx-press wl-wide" onClick={() => copy("desc")}>{copied === "desc" ? "Copied ✓" : "Copy shortcut description"}</button>
             <ol>
-              <li>Tap <b>Copy</b> to copy your private link.</li>
-              <li>{enabled?.appleShortcut
-                ? <><a className="wl-linkbtn" href={enabled.appleShortcut} target="_blank" rel="noreferrer">Get the TF Health Sync shortcut</a>, tap <b>Add Shortcut</b>, and paste your link when it asks.</>
-                : <>Get the <b>TF Health Sync</b> shortcut from Coach Ant, tap <b>Add Shortcut</b>, and paste your link when it asks.</>}</li>
-              <li>Run it once and tap <b>Allow</b> so it can read Health.</li>
-              <li>In Shortcuts → <b>Automation</b> → <b>+</b> → <b>Alarm</b> → <b>Is Stopped</b>, choose <b>Run Immediately</b> and pick TF Health Sync. Now it runs every morning when you turn off your alarm.</li>
+              <li>Open <b>Shortcuts</b>, tap <b>+</b>, and paste into the description box. It builds the shortcut with your private link already inside.{enabled?.appleShortcut && <> Or <a className="wl-linkbtn" href={enabled.appleShortcut} target="_blank" rel="noreferrer">get the ready-made shortcut</a> and paste your link when it asks.</>}</li>
+              <li>Run it once and tap <b>Allow</b> for each Health item.</li>
+              <li><b>Automation</b> tab → <b>+</b> → <b>Alarm</b> → <b>Is Stopped</b> → <b>Run Immediately</b> → pick <b>TF Health Sync</b>. It now runs every morning when you turn off your alarm.</li>
             </ol>
-            <div className="wl-url"><code>{apple}</code><button className="tfx-btn tfx-press" onClick={copy}>{copied ? "Copied" : "Copy"}</button></div>
+            <div className="wl-url"><code>{apple}</code><button className="tfx-btn-ghost tfx-press" onClick={() => copy("link")}>{copied === "link" ? "Copied" : "Copy link"}</button></div>
             <p className="wl-fine">Wear your watch to sleep. Already use Health Auto Export? Paste the same link into a REST API automation there.</p>
             <p className="wl-fine">This link is private to you. Anyone with it can add data to your account. <button className="wl-linkbtn" onClick={() => openApple(true)}>Make a new link</button>{appleLink && <> · <button className="wl-linkbtn" onClick={() => disconnect("apple")}>Disconnect</button></>}</p>
           </section>
@@ -205,9 +284,10 @@ function DevicesSheet({ links, enabled, onClose, onChanged }) {
   );
 }
 
+
 export default function WellnessTab({ athleteId, notice, onNavigate }) {
   const [data, setData] = useState(null), [err, setErr] = useState(""), [view, setView] = useState("today"), [range, setRange] = useState(14);
-  const [sheet, setSheet] = useState(null), [toast, setToast] = useState(notice || "");
+  const [sheet, setSheet] = useState(null), [toast, setToast] = useState(notice || ""), [sel, setSel] = useState(null);
   const load = async () => {
     setErr("");
     try {
@@ -215,7 +295,7 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
       if (r.status === 401) { setErr("Sign out and back in to see your wellness data."); return; }
       if (!r.ok) throw new Error();
       setData(await r.json());
-    } catch (e) { setErr("Couldn't load your wellness data. Pull down to retry."); }
+    } catch (e) { setErr("Couldn't load your wellness data. Check your connection and try again."); }
   };
   useEffect(() => { load(); }, [athleteId]);
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 4000); return () => clearTimeout(t); }, [toast]);
@@ -225,112 +305,128 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
     const merged = mergeDaily(data.daily);
     const load = loadByDate(data.prs, data.workouts, ymdOf);
     const today = data.today;
-    const sc = scoreDay(merged, load, today);
-    const last = sc || (() => { for (let i = 1; i <= 7; i++) { const s = scoreDay(merged, load, ymdAdd(today, -i)); if (s) return s; } return null; })();
-    const series = (n) => Array.from({ length: n }, (_, i) => ymdAdd(today, -(n - 1 - i)));
-    const base = (f) => { const v = []; for (let i = 1; i <= 28; i++) { const d = merged[ymdAdd(today, -i)]; if (d && d[f] != null) v.push(d[f]); } if (v.length < 3) return null; v.sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
-    // Workout insight: today's lifting vs your recent sessions
+    const scoreCache = {};
+    const scoreOf = (dd) => (dd in scoreCache ? scoreCache[dd] : (scoreCache[dd] = scoreDay(merged, load, dd)));
+    const series = (n, end = today) => Array.from({ length: n }, (_, i) => ymdAdd(end, -(n - 1 - i)));
+    const baseAt = (f, at) => { const v = []; for (let i = 1; i <= 28; i++) { const x = merged[ymdAdd(at, -i)]; if (x && x[f] != null) v.push(Number(x[f])); } if (v.length < 3) return null; v.sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
     const sessions = {};
     data.prs.forEach((r) => { const s = (sessions[r.date] = sessions[r.date] || { sets: 0, vol: 0, lifts: new Set() }); s.sets++; s.lifts.add(r.lift); const w = parseFloat(r.weight), rp = parseInt(r.reps, 10); if (w > 0 && rp > 0) s.vol += w * rp; });
-    const sessDates = Object.keys(sessions).sort();
-    // Focus on the most recent training day, whether it has logged sets, a wearable workout, or both.
-    const wkDates = data.workouts.map((w) => ymdOf(w.start_at)).sort();
-    const lastSessDate = [sessDates[sessDates.length - 1], wkDates[wkDates.length - 1]].filter(Boolean).sort().pop() || null;
-    const prev = sessDates.filter((d) => d !== lastSessDate).slice(-8).map((d) => sessions[d]);
-    const avgSets = prev.length ? prev.reduce((a, s) => a + s.sets, 0) / prev.length : null;
-    const avgVol = prev.length ? prev.reduce((a, s) => a + s.vol, 0) / prev.length : null;
-    const wk = lastSessDate ? data.workouts.filter((w) => ymdOf(w.start_at) === lastSessDate) : [];
-    let acute = 0, chronic = 0; for (let i = 0; i < 28; i++) { const v = load[ymdAdd(today, -i)] || 0; if (i < 7) acute += v; chronic += v; }
-    const acwr = chronic >= 8 ? (acute / 7) / (chronic / 28) : null;
-    const checkedIn = !!merged[today]?.feel;
-    return { merged, load, today, sc, last, series, base, sessions, lastSessDate, avgSets, avgVol, wk, acwr, checkedIn };
+    const wkByDay = {};
+    data.workouts.forEach((w) => { const k = ymdOf(w.start_at); (wkByDay[k] = wkByDay[k] || []).push(w); });
+    const acwrAt = (at) => { let a = 0, c = 0; for (let i = 0; i < 28; i++) { const v = load[ymdAdd(at, -i)] || 0; if (i < 7) a += v; c += v; } return c >= 8 ? (a / 7) / (c / 28) : null; };
+    // Default view: today, or the latest day with a score this week.
+    let start = today;
+    if (!scoreOf(today)) for (let i = 1; i < 7; i++) { const dd = ymdAdd(today, -i); if (scoreOf(dd)) { start = dd; break; } }
+    return { merged, load, today, scoreOf, series, baseAt, sessions, wkByDay, acwrAt, start };
   }, [data]);
+
+  const day = sel || m?.start;
+  const sc = m && day ? m.scoreOf(day) : null;
+  // The room takes on the day's color.
+  useEffect(() => { if (view === "today") setMood(sc ? "wl-" + sc.band : "wl"); else setMood("wl"); }, [sc?.band, view, !!m]);
 
   if (err) return <div className="tfx wl"><div className="ir-err">{err}</div><button className="tfx-btn-ghost tfx-press" onClick={load}>Try again</button></div>;
   if (!data || !m) return <div className="tfx wl"><div className="tfx-card wl-skel" /><div className="tfx-card wl-skel is-short" /></div>;
 
-  const show = m.sc || m.last;
-  const isOld = !m.sc && m.last;
-  const col = show ? BAND[show.band] : "var(--tx3)";
-  const d = show?.day || m.merged[m.today] || {};
+  const isToday = day === m.today;
+  const col = sc ? BAND[sc.band] : "var(--tx3)";
+  const d = m.merged[day] || {};
   const connected = data.links.filter((l) => l.status !== "waiting");
-  const hrvB = m.base("hrv_ms"), rhrB = m.base("rhr");
-  const sess = m.lastSessDate ? m.sessions[m.lastSessDate] : null;
+  const hrvB = m.baseAt("hrv_ms", day), rhrB = m.baseAt("rhr", day);
   const pctVs = (a, b) => (a != null && b ? Math.round(((a - b) / b) * 100) : null);
+  const checkedIn = !!m.merged[m.today]?.feel;
+  const works = DEVICE_ORDER.filter((p) => p === "apple" || data.enabled?.[p]).map((p) => PROVIDERS[p].short === "Apple" ? "Apple Watch" : PROVIDERS[p].short);
+
+  // Workout insights for the picked day (lifting from the Iron Room + wearable workouts).
+  const sess = m.sessions[day] || null;
+  const wk = m.wkByDay[day] || [];
+  const prevSess = Object.keys(m.sessions).filter((x) => x < day).sort().slice(-8).map((x) => m.sessions[x]);
+  const avgVol = prevSess.length ? prevSess.reduce((a, s) => a + s.vol, 0) / prevSess.length : null;
+  const acwr = m.acwrAt(day);
+  const strip = m.series(7).map((x) => ({ d: x, score: m.scoreOf(x)?.score ?? null, isToday: x === m.today }));
 
   const S = m.series(range);
-  const pts = (f) => S.map((dd) => ({ d: dd, v: m.merged[dd]?.[f] ?? null }));
-  // Daily totals (calories, miles, steps) end yesterday: today isn't over yet.
-  const ptsDone = (f) => S.map((dd) => ymdAdd(dd, -1)).map((dd) => ({ d: dd, v: m.merged[dd]?.[f] ?? null }));
-  const scorePts = S.map((dd) => ({ d: dd, v: scoreDay(m.merged, m.load, dd)?.score ?? null }));
+  const pts = (f) => S.map((x) => ({ d: x, v: m.merged[x]?.[f] != null ? Number(m.merged[x][f]) : null }));
+  const ptsDone = (f) => S.map((x) => ymdAdd(x, -1)).map((x) => ({ d: x, v: m.merged[x]?.[f] != null ? Number(m.merged[x][f]) : null })); // totals end yesterday
+  const scorePts = S.map((x) => ({ d: x, v: m.scoreOf(x)?.score ?? null }));
+
+  let i = 0; const rise = () => ({ "--i": i++ });
 
   return (
     <div className="tfx wl">
       {toast && <div className="wl-toast" role="status">{toast}</div>}
       <header className="wl-head">
-        <div><div className="tfx-eyebrow">Wellness</div><h2>{view === "today" ? "Ready for the day" : "Trends"}</h2><p>{dayLabel(m.today)}{connected.length ? " · " + connected.map((l) => PROVIDERS[l.provider].short).join(", ") : ""}</p></div>
+        <div><div className="tfx-eyebrow">Wellness</div><h2>{view === "today" ? (isToday ? "Ready for the day" : dayLabel(day)) : "Trends"}</h2><p>{view === "today" ? (isToday ? dayLabel(day) : "Tap Today to come back") : `Last ${range} days`}{connected.length ? " · " + connected.map((l) => PROVIDERS[l.provider].short).join(", ") : ""}</p></div>
         <button className="wl-iconbtn tfx-press" onClick={() => setSheet("devices")} aria-label="Devices"><Icon name="smartphone" size={18} color="currentColor" /></button>
       </header>
       <div className="ir-seg" role="tablist" aria-label="View">
-        {[["today", "Today"], ["trends", "Trends"]].map(([k, l]) => <button key={k} role="tab" aria-selected={view === k} className={view === k ? "is-on" : ""} onClick={() => setView(k)}>{l}</button>)}
+        {[["today", "Day"], ["trends", "Trends"]].map(([k, l]) => <button key={k} role="tab" aria-selected={view === k} className={view === k ? "is-on" : ""} onClick={() => setView(k)}>{l}</button>)}
       </div>
 
       {view === "today" ? (<>
-        <section className="tfx-card wl-hero" style={{ "--c": col }}>
-          <Dial value={show?.score ?? null} color={col}>
+        <DayStrip days={strip} sel={day} onPick={setSel} />
+
+        <section key={"hero" + day} className="tfx-card wl-hero wl-in" style={{ "--c": col, ...rise() }}>
+          <Dial value={sc?.score ?? null} color={col} animKey={day}>
             <span className="wl-dial-lbl">Readiness</span>
-            <b className="tfx-num wl-score">{show ? show.score : "—"}</b>
-            <span className="wl-dial-sub">{show ? show.title : "No data yet"}</span>
+            <HeroScore score={sc?.score ?? null} animKey={day} />
+            <span className="wl-dial-sub">{sc ? sc.title : isToday ? "No data yet" : "No data"}</span>
           </Dial>
-          {show ? <p className="wl-tip">{show.tip}</p> : <p className="wl-tip">Do the 20-second check-in or connect a device to get your first score.</p>}
-          {isOld && <p className="wl-fine">From {dayLabel(show.date)}. Check in or sync to update today.</p>}
+          {sc ? <p className="wl-tip">{sc.tip}</p> : <p className="wl-tip">{isToday ? "Do the 20-second check-in or connect a device to get your score." : "Nothing was logged this day."}</p>}
           <div className="wl-srcs">
-            {(show?.sources || []).map((s) => <span key={s} className="wl-src">{PROVIDERS[s]?.short || s}</span>)}
-            {show?.provider != null && <span className="wl-src is-dim">{PROVIDERS[show.basis]?.short || "Device"} score {Math.round(show.provider)}</span>}
+            {(sc?.sources || []).map((s) => <span key={s} className="wl-src">{PROVIDERS[s]?.short || s}</span>)}
+            {sc?.provider != null && <span className="wl-src is-dim">{PROVIDERS[sc.basis]?.short || "Device"} score {Math.round(sc.provider)}</span>}
           </div>
-          <div className="wl-hero-act">
-            {!m.checkedIn && <button className="tfx-btn tfx-press" onClick={() => setSheet("checkin")}>Morning check-in</button>}
-            {m.checkedIn && <button className="tfx-btn-ghost tfx-press" onClick={() => setSheet("checkin")}>Update check-in</button>}
-            {!connected.length && <button className="tfx-btn-ghost tfx-press" onClick={() => setSheet("devices")}>Connect a device</button>}
-          </div>
+          {isToday && (
+            <div className="wl-hero-act">
+              <button className={(checkedIn ? "tfx-btn-ghost" : "tfx-btn") + " tfx-press"} onClick={() => setSheet("checkin")}>{checkedIn ? "Update check-in" : "Morning check-in"}</button>
+              {!connected.length && <button className="tfx-btn-ghost tfx-press" onClick={() => setSheet("devices")}>Connect a device</button>}
+            </div>
+          )}
         </section>
 
         <div className="wl-trio">
-          <div className="tfx-card wl-mini" style={{ "--c": "#8b7cf6" }}>
-            <Ring pct={d.sleep_min != null ? d.sleep_min / 480 : null} color="#8b7cf6"><Icon name="clock" size={16} color="currentColor" /></Ring>
-            <span>Sleep</span><b className="tfx-num">{fmtMin(d.sleep_min)}</b>
-            <small>{d.sleep_score != null ? "Score " + d.sleep_score : d.sleep_min != null ? Math.round((d.sleep_min / 480) * 100) + "% of 8h" : "No data"}</small>
-          </div>
-          <div className="tfx-card wl-mini" style={{ "--c": "#4cc38a" }}>
-            <Ring pct={d.hrv_ms != null && hrvB ? Math.min(1, (d.hrv_ms / hrvB) * 0.6) : d.hrv_ms != null ? 0.6 : null} color="#4cc38a"><Icon name="activity" size={16} color="currentColor" /></Ring>
-            <span>HRV</span><b className="tfx-num">{d.hrv_ms != null ? Math.round(d.hrv_ms) : "—"}<em>ms</em></b>
-            <small>{pctVs(d.hrv_ms, hrvB) != null ? (pctVs(d.hrv_ms, hrvB) >= 0 ? "+" : "") + pctVs(d.hrv_ms, hrvB) + "% vs normal" : d.hrv_ms != null ? "Learning your normal" : "Needs a wearable"}</small>
-          </div>
-          <div className="tfx-card wl-mini" style={{ "--c": "#e07a5f" }}>
-            <Ring pct={d.rhr != null && rhrB ? Math.min(1, Math.max(0.1, 0.6 - (d.rhr - rhrB) * 0.05)) : d.rhr != null ? 0.6 : null} color="#e07a5f"><Icon name="heart" size={16} color="currentColor" /></Ring>
-            <span>Resting HR</span><b className="tfx-num">{d.rhr != null ? Math.round(d.rhr) : "—"}<em>bpm</em></b>
-            <small>{d.rhr != null && rhrB ? (d.rhr - rhrB >= 0 ? "+" : "") + Math.round(d.rhr - rhrB) + " vs normal" : d.rhr != null ? "Learning your normal" : "Needs a wearable"}</small>
-          </div>
+          {[
+            { k: "sleep", c: "#8b7cf6", icon: "clock", label: "Sleep", val: fmtMin(d.sleep_min), unit: "", pct: d.sleep_min != null ? d.sleep_min / 480 : null,
+              sub: d.sleep_score != null ? "Score " + d.sleep_score : d.sleep_min != null ? Math.round((d.sleep_min / 480) * 100) + "% of 8h" : "No data" },
+            { k: "hrv", c: "#4cc38a", icon: "activity", label: "HRV", val: d.hrv_ms != null ? Math.round(d.hrv_ms) : "—", unit: "ms", pct: d.hrv_ms != null ? (hrvB ? Math.min(1, (d.hrv_ms / hrvB) * 0.6) : 0.6) : null,
+              sub: pctVs(d.hrv_ms, hrvB) != null ? (pctVs(d.hrv_ms, hrvB) >= 0 ? "+" : "") + pctVs(d.hrv_ms, hrvB) + "% vs normal" : d.hrv_ms != null ? "Learning your normal" : "Needs a wearable" },
+            { k: "rhr", c: "#e07a5f", icon: "heart", label: "Resting HR", val: d.rhr != null ? Math.round(d.rhr) : "—", unit: "bpm", pct: d.rhr != null ? (rhrB ? Math.min(1, Math.max(0.1, 0.6 - (d.rhr - rhrB) * 0.05)) : 0.6) : null,
+              sub: d.rhr != null && rhrB ? (d.rhr - rhrB >= 0 ? "+" : "") + Math.round(d.rhr - rhrB) + " vs normal" : d.rhr != null ? "Learning your normal" : "Needs a wearable" },
+          ].map((t) => (
+            <div key={t.k} className="tfx-card wl-mini wl-in" style={{ "--c": t.c, ...rise() }}>
+              <Ring pct={t.pct} color={t.c} animKey={day}><Icon name={t.icon} size={16} color="currentColor" /></Ring>
+              <span>{t.label}</span><b className="tfx-num">{t.val}{t.unit && <em>{t.unit}</em>}</b>
+              <small>{t.sub}</small>
+            </div>
+          ))}
         </div>
 
-        {(d.deep_min != null || d.rem_min != null || d.bedtime || d.resp_rate != null || d.spo2 != null || d.wrist_temp != null) && (() => {
+        {sc?.notes?.length > 0 && (
+          <section className="tfx-card wl-card wl-in" style={rise()}>
+            <div className="tfx-eyebrow">Insights</div>
+            <ul className="wl-notes">{sc.notes.map((t, k) => <li key={k}>{t}</li>)}</ul>
+          </section>
+        )}
+
+        {(d.deep_min != null || d.rem_min != null || d.bedtime || d.resp_rate != null || d.spo2 != null || d.wrist_temp != null || d.temp_dev != null) && (() => {
           const st = [["deep_min", "Deep", "is-deep"], ["rem_min", "REM", "is-rem"], ["light_min", "Core", "is-core"], ["awake_min", "Awake", "is-awake"]].filter(([f]) => d[f] != null);
-          const tot = st.reduce((a, [f]) => a + d[f], 0) || 1;
+          const tot = st.reduce((a, [f]) => a + Number(d[f]), 0) || 1;
           const tm = (t) => new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ });
-          const wb = m.base("wrist_temp"), rrB = m.base("resp_rate");
-          const tdev = d.temp_dev != null ? d.temp_dev : d.wrist_temp != null && wb != null ? d.wrist_temp - wb : null;
+          const wb = m.baseAt("wrist_temp", day), rrB = m.baseAt("resp_rate", day);
+          const tdev = d.temp_dev != null ? Number(d.temp_dev) : d.wrist_temp != null && wb != null ? d.wrist_temp - wb : null;
           return (
-            <section className="tfx-card wl-card">
-              <div className="wl-row"><div className="tfx-eyebrow">Last night</div>{d.bedtime && d.waketime && <span className="wl-fine tfx-num">{tm(d.bedtime)} → {tm(d.waketime)}</span>}</div>
+            <section className="tfx-card wl-card wl-in" style={rise()}>
+              <div className="wl-row"><div className="tfx-eyebrow">{isToday ? "Last night" : "Sleep"}</div>{d.bedtime && d.waketime && <span className="wl-fine tfx-num">{tm(d.bedtime)} → {tm(d.waketime)}</span>}</div>
               {st.length > 0 && (<>
-                <div className="wl-stages" aria-label="Sleep stages">{st.map(([f, , c]) => <i key={f} className={c} style={{ flexGrow: d[f] / tot }} />)}</div>
-                <div className="wl-legend">{st.map(([f, l, c]) => <span key={f}><i className={c} />{l} <b className="tfx-num">{fmtMin(d[f])}</b></span>)}</div>
+                <div className="wl-stages" aria-label="Sleep stages">{st.map(([f, , c], k) => <i key={f} className={c} style={{ flexGrow: Number(d[f]) / tot, "--k": k }} />)}</div>
+                <div className="wl-legend">{st.map(([f, l, c]) => <span key={f}><i className={c} />{l} <b className="tfx-num">{fmtMin(Number(d[f]))}</b></span>)}</div>
               </>)}
               {(d.resp_rate != null || d.spo2 != null || tdev != null) && (
                 <div className="wl-stats is-3s">
                   {d.resp_rate != null && <div><b className="tfx-num">{Number(d.resp_rate).toFixed(1)}</b><small>breaths/min{rrB != null ? ` · ${d.resp_rate - rrB >= 0 ? "+" : ""}${(d.resp_rate - rrB).toFixed(1)}` : ""}</small></div>}
                   {d.spo2 != null && <div><b className="tfx-num">{Math.round(d.spo2)}%</b><small>blood oxygen</small></div>}
-                  {tdev != null && <div><b className="tfx-num">{tdev >= 0 ? "+" : ""}{Number(tdev).toFixed(1)}°</b><small>temp vs normal</small></div>}
+                  {tdev != null && <div><b className="tfx-num">{tdev >= 0 ? "+" : ""}{tdev.toFixed(1)}°</b><small>temp vs normal</small></div>}
                 </div>
               )}
             </section>
@@ -338,25 +434,25 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
         })()}
 
         {(() => {
-          const yd = ymdAdd(m.today, -1), Y = m.merged[yd] || {};
-          const yW = data.workouts.filter((w) => ymdOf(w.start_at) === yd);
-          const has = ["active_kcal", "distance_mi", "steps", "exercise_min"].some((f) => Y[f] != null) || yW.length;
-          if (!has) return null;
-          const kcalAvg = (() => { const v = []; for (let i = 2; i <= 29; i++) { const x = m.merged[ymdAdd(m.today, -i)]?.active_kcal; if (x != null) v.push(x); } return v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null; })();
+          const yd = ymdAdd(day, -1), Y = m.merged[yd] || {};
+          const yW = m.wkByDay[yd] || [];
+          if (!["active_kcal", "distance_mi", "steps", "exercise_min"].some((f) => Y[f] != null) && !yW.length) return null;
+          const kv = []; for (let k = 2; k <= 29; k++) { const x = m.merged[ymdAdd(day, -k)]?.active_kcal; if (x != null) kv.push(Number(x)); }
+          const kcalAvg = kv.length >= 3 ? kv.reduce((a, b) => a + b, 0) / kv.length : null;
           return (
-            <section className="tfx-card wl-card">
-              <div className="wl-row"><div className="tfx-eyebrow">Yesterday</div><span className="wl-fine">{dayLabel(yd)}</span></div>
+            <section className="tfx-card wl-card wl-in" style={rise()}>
+              <div className="wl-row"><div className="tfx-eyebrow">{isToday ? "Yesterday" : "Day before"}</div><span className="wl-fine">{dayLabel(yd)}</span></div>
               <div className="wl-stats is-4">
                 <div><b className="tfx-num">{Y.active_kcal != null ? Math.round(Y.active_kcal).toLocaleString() : "—"}</b><small>active kcal</small></div>
                 <div><b className="tfx-num">{Y.distance_mi != null ? Number(Y.distance_mi).toFixed(1) : "—"}</b><small>miles</small></div>
                 <div><b className="tfx-num">{Y.steps != null ? (Y.steps >= 1000 ? (Y.steps / 1000).toFixed(1) + "k" : Math.round(Y.steps)) : "—"}</b><small>steps</small></div>
                 <div><b className="tfx-num">{Y.exercise_min != null ? Math.round(Y.exercise_min) : "—"}</b><small>exercise min</small></div>
               </div>
-              {Y.active_kcal != null && kcalAvg && <p className="wl-line">{(() => { const p = pctVs(Y.active_kcal, kcalAvg); return p >= 15 ? `You burned ${p}% more than your usual day. Refuel with extra carbs and protein today.` : p <= -15 ? `${Math.abs(p)}% less active than your usual day.` : "A normal activity day for you."; })()}</p>}
+              {Y.active_kcal != null && kcalAvg && <p className="wl-line">{(() => { const p = pctVs(Y.active_kcal, kcalAvg); return p >= 15 ? `${p}% more active than your usual day. Refuel with extra carbs and protein.` : p <= -15 ? `${Math.abs(p)}% less active than your usual day.` : "A normal activity day for you."; })()}</p>}
               {yW.length > 0 && (
                 <ul className="wl-wlist">
-                  {yW.map((w, i) => (
-                    <li key={i}><b>{w.sport || "Workout"}</b><span className="tfx-num">{[w.duration_min != null ? Math.round(w.duration_min) + " min" : null, w.distance_mi != null ? Number(w.distance_mi).toFixed(1) + " mi" : null, w.kcal != null ? w.kcal + " kcal" : null, w.avg_hr != null ? w.avg_hr + " bpm" : null].filter(Boolean).join(" · ")}</span></li>
+                  {yW.map((w, k) => (
+                    <li key={k}><b>{w.sport || "Workout"}</b><span className="tfx-num">{[w.duration_min != null ? Math.round(w.duration_min) + " min" : null, w.distance_mi != null ? Number(w.distance_mi).toFixed(1) + " mi" : null, w.kcal != null ? w.kcal + " kcal" : null, w.avg_hr != null ? w.avg_hr + " bpm" : null].filter(Boolean).join(" · ")}</span></li>
                   ))}
                 </ul>
               )}
@@ -364,18 +460,11 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
           );
         })()}
 
-        {show?.notes?.length > 0 && (
-          <section className="tfx-card wl-card">
-            <div className="tfx-eyebrow">Insights</div>
-            <ul className="wl-notes">{show.notes.map((t, i) => <li key={i}>{t}</li>)}</ul>
-          </section>
-        )}
-
-        {show?.parts?.length > 0 && (
-          <section className="tfx-card wl-card">
+        {sc?.parts?.length > 0 && (
+          <section className="tfx-card wl-card wl-in" style={rise()}>
             <div className="tfx-eyebrow">What's driving your score</div>
             <div className="wl-parts">
-              {show.parts.map((p) => (
+              {sc.parts.map((p) => (
                 <div key={p.key} className="wl-part" style={{ "--c": p.score == null ? "var(--tx3)" : BAND[bandOf(p.score)], "--p": p.score == null ? 0 : p.score / 100 }}>
                   <div className="wl-part-top"><span>{p.label}</span><b className="tfx-num">{p.value}</b></div>
                   <div className="wl-bar"><i /></div>
@@ -386,18 +475,18 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
           </section>
         )}
 
-        <section className="tfx-card wl-card wl-work">
-          <div className="wl-row"><div className="tfx-eyebrow">Workout insights</div>{m.lastSessDate && <span className="wl-fine">{m.lastSessDate === m.today ? "Today" : dayLabel(m.lastSessDate)}</span>}</div>
-          {sess ? (
+        <section className="tfx-card wl-card wl-work wl-in" style={rise()}>
+          <div className="wl-row"><div className="tfx-eyebrow">Workout</div><span className="wl-fine">{isToday ? "Today" : dayLabel(day)}</span></div>
+          {sess && (
             <div className="wl-stats">
               <div><b className="tfx-num">{sess.sets}</b><small>sets</small></div>
               <div><b className="tfx-num">{sess.lifts.size}</b><small>lifts</small></div>
               <div><b className="tfx-num">{sess.vol >= 1000 ? (sess.vol / 1000).toFixed(1) + "k" : Math.round(sess.vol)}</b><small>lb moved</small></div>
             </div>
-          ) : m.wk.length ? null : <p className="wl-empty">Log your sets in the Iron Room to see session insights here.</p>}
-          {sess && m.avgVol > 0 && <p className="wl-line">{(() => { const p = pctVs(sess.vol, m.avgVol); return p == null ? null : p >= 5 ? `${p}% more volume than your average session. Big day — prioritize protein and sleep tonight.` : p <= -5 ? `${Math.abs(p)}% less volume than your average session.` : "Right in line with your usual session volume."; })()}</p>}
-          {m.wk.map((w, i) => (
-            <div key={i} className="wl-wk">
+          )}
+          {sess && avgVol > 0 && <p className="wl-line">{(() => { const p = pctVs(sess.vol, avgVol); return p >= 5 ? `${p}% more volume than your average session. Prioritize protein and sleep tonight.` : p <= -5 ? `${Math.abs(p)}% less volume than your average session.` : "Right in line with your usual session volume."; })()}</p>}
+          {wk.map((w, k) => (
+            <div key={k} className="wl-wk">
               <div className="wl-row"><b>{w.sport || "Workout"}</b><span className="wl-fine">{PROVIDERS[w.source]?.short}</span></div>
               <div className="wl-stats is-4">
                 <div><b className="tfx-num">{w.duration_min != null ? Math.round(w.duration_min) : "—"}</b><small>min</small></div>
@@ -407,48 +496,54 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
                 <div><b className="tfx-num">{w.avg_hr ?? "—"}</b><small>avg bpm</small></div>
                 <div><b className="tfx-num">{w.kcal ?? (w.strain != null ? Number(w.strain).toFixed(1) : "—")}</b><small>{w.kcal != null ? "kcal" : "strain"}</small></div>
               </div>
-              {w.zones && (() => { const z = ["z1", "z2", "z3", "z4", "z5"].map((k) => Number(w.zones[k] || 0)); const t = z.reduce((a, b) => a + b, 0) || 1; return (
+              {w.zones && (() => { const z = ["z1", "z2", "z3", "z4", "z5"].map((x) => Number(w.zones[x] || 0)); const t = z.reduce((a, b) => a + b, 0) || 1; return (
                 <div className="wl-zones" aria-label="Heart rate zones">{z.map((v, j) => <i key={j} className={"is-z" + (j + 1)} style={{ flexGrow: v / t || 0.0001 }} title={`Zone ${j + 1}: ${Math.round(v)} min`} />)}</div>); })()}
             </div>
           ))}
-          {sess && !m.wk.length && <p className="wl-fine">Wear your watch or ring during class to add heart rate and calories here.</p>}
-          {onNavigate && <button className="wl-linkbtn" onClick={() => onNavigate("prs")}>Open the Iron Room →</button>}
+          {!sess && !wk.length && <p className="wl-empty">{isToday ? "Log your sets in the Iron Room and they show up here." : "No training logged this day."}</p>}
+          {sess && !wk.length && <p className="wl-fine">Wear your watch during class to add heart rate and calories.</p>}
+          {onNavigate && isToday && <button className="wl-linkbtn" onClick={() => onNavigate("prs")}>Open the Iron Room →</button>}
         </section>
 
-        <section className="tfx-card wl-card">
-          <div className="wl-row"><div className="tfx-eyebrow">Training load</div>{m.acwr != null && <b className="tfx-num wl-acwr">{m.acwr.toFixed(2)}×</b>}</div>
-          {m.acwr != null ? (<>
-            <div className="wl-gauge" style={{ "--p": Math.min(1, m.acwr / 2) }}><span className="wl-sweet" /><i /></div>
+        <section className="tfx-card wl-card wl-in" style={rise()}>
+          <div className="wl-row"><div className="tfx-eyebrow">Training load</div>{acwr != null && <b className="tfx-num wl-acwr">{acwr.toFixed(2)}×</b>}</div>
+          {acwr != null ? (<>
+            <div className="wl-gauge" style={{ "--p": Math.min(1, acwr / 2) }}><span className="wl-sweet" /><i /></div>
             <div className="wl-axis"><span>Light</span><span>Sweet spot 0.8–1.3</span><span>Spike</span></div>
-            <p className="wl-line">{m.acwr > 1.5 ? "This week is a big jump from your usual. Spikes like this are when injuries happen — keep intensity in check." : m.acwr > 1.3 ? "Building fast. Make sure sleep and food keep up." : m.acwr < 0.8 ? "Lighter than your usual week. Good for recovery; don't let it become a habit." : "Your last 7 days match your last 4 weeks. This is where you get better without breaking down."}</p>
-          </>) : <p className="wl-empty">Compares your last 7 days of training to your last 4 weeks. Shows up after a couple of weeks of logged sessions.</p>}
+            <p className="wl-line">{acwr > 1.5 ? "A big jump from your usual. Spikes like this are when injuries happen, so keep intensity in check." : acwr > 1.3 ? "Building fast. Make sure sleep and food keep up." : acwr < 0.8 ? "Lighter than your usual week. Good for recovery; don't let it become a habit." : "Your last 7 days match your last 4 weeks. This is where you get better without breaking down."}</p>
+          </>) : <p className="wl-empty">Compares your last 7 days of training with your last 4 weeks. Shows up after a couple of weeks of logged sessions.</p>}
         </section>
       </>) : (<>
         <div className="wl-range">
           {[7, 14, 30].map((n) => <button key={n} className={"tfx-chipbtn tfx-press" + (range === n ? " is-on" : "")} onClick={() => setRange(n)}>{n} days</button>)}
         </div>
-        <Trend title="Readiness" unit="" points={scorePts} color="#4cc38a" />
-        <Trend title="HRV" unit=" ms" points={pts("hrv_ms")} color="#4cc38a" baseline={hrvB} />
-        <Trend title="Resting heart rate" unit=" bpm" points={pts("rhr")} color="#e07a5f" goodUp={false} baseline={rhrB} />
-        <Trend title="Sleep" unit="" points={pts("sleep_min")} color="#8b7cf6" fmt={(v) => fmtMin(v)} baseline={480} />
-        <Trend title="VO2 max" unit="" points={pts("vo2max")} color="#4cc38a" fmt={(v) => Number(v).toFixed(1)} />
-        <Trend title="Active calories" unit=" kcal" points={ptsDone("active_kcal")} color="#e8863c" fmt={(v) => Math.round(v).toLocaleString()} />
-        <Trend title="Distance" unit=" mi" points={ptsDone("distance_mi")} color="#5aa9e6" fmt={(v) => Number(v).toFixed(1)} />
-        <Trend title="Steps" unit="" points={ptsDone("steps")} color="#e3b04b" fmt={(v) => (v >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.round(v))} />
+        <p className="wl-fine wl-hint">Drag across a chart to see each day.</p>
+        <Trend key={"r" + range} title="Readiness" unit="" points={scorePts} color="#4cc38a" />
+        <Trend key={"h" + range} title="HRV" unit=" ms" points={pts("hrv_ms")} color="#4cc38a" baseline={m.baseAt("hrv_ms", m.today)} />
+        <Trend key={"rh" + range} title="Resting heart rate" unit=" bpm" points={pts("rhr")} color="#e07a5f" goodUp={false} baseline={m.baseAt("rhr", m.today)} />
+        <Trend key={"s" + range} title="Sleep" unit="" points={pts("sleep_min")} color="#8b7cf6" fmt={(v) => fmtMin(v)} baseline={480} />
+        <Trend key={"v" + range} title="VO2 max" unit="" points={pts("vo2max")} color="#4cc38a" fmt={(v) => Number(v).toFixed(1)} />
+        <Trend key={"k" + range} title="Active calories" unit=" kcal" points={ptsDone("active_kcal")} color="#e8863c" fmt={(v) => Math.round(v).toLocaleString()} />
+        <Trend key={"d" + range} title="Distance" unit=" mi" points={ptsDone("distance_mi")} color="#5aa9e6" fmt={(v) => Number(v).toFixed(1)} />
+        <Trend key={"st" + range} title="Steps" unit="" points={ptsDone("steps")} color="#e3b04b" fmt={(v) => (v >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.round(v))} />
       </>)}
 
-      <section className="tfx-card wl-card wl-devrow">
-        <div><div className="tfx-eyebrow">Devices</div><p className="wl-line">{connected.length ? connected.map((l) => PROVIDERS[l.provider].name).join(" · ") : "No wearable yet. Apple Watch, Garmin, Oura, WHOOP and Ultrahuman work here."}</p></div>
+      <section className="tfx-card wl-card wl-devrow wl-in" style={rise()}>
+        <div><div className="tfx-eyebrow">Devices</div><p className="wl-line">{connected.length ? connected.map((l) => PROVIDERS[l.provider].name).join(" · ") : `No wearable yet. ${works.join(", ")} work${works.length === 1 ? "s" : ""} here.`}</p></div>
         <button className="tfx-btn-ghost tfx-press" onClick={() => setSheet("devices")}>{connected.length ? "Manage" : "Connect"}</button>
       </section>
 
-      {sheet === "checkin" && <CheckinSheet initial={m.merged[m.today]?.feel} onClose={() => setSheet(null)} onSaved={() => { setSheet(null); setToast("Check-in saved"); load(); }} />}
+      {sheet === "checkin" && <CheckinSheet initial={m.merged[m.today]?.feel} onClose={() => setSheet(null)} onSaved={() => { setSheet(null); setSel(m.today); setToast("Check-in saved"); load(); }} />}
       {sheet === "devices" && <DevicesSheet links={data.links} enabled={data.enabled} onClose={() => setSheet(null)} onChanged={load} />}
     </div>
   );
 }
 
-// Compact "Ready for the day" card for the athlete home screen.
+function HeroScore({ score, animKey }) {
+  const v = useCountUp(score, animKey);
+  return <b className="tfx-num wl-score">{score == null ? "—" : v}</b>;
+}
+
 export function WellnessHomeCard({ onOpen }) {
   const [s, setS] = useState(undefined);
   useEffect(() => {
@@ -469,7 +564,7 @@ export function WellnessHomeCard({ onOpen }) {
   const sc = s?.sc, col = sc ? BAND[sc.band] : "var(--tx3)";
   return (
     <button className="wl-home tfx-press" onClick={onOpen} style={{ "--c": col }}>
-      <Ring pct={sc ? sc.score / 100 : null} color={col} size={58} stroke={6}><span className="wl-home-n tfx-num">{sc ? sc.score : "—"}</span></Ring>
+      <Ring pct={sc ? sc.score / 100 : null} color={col} size={58} stroke={6} animKey={sc ? sc.score : "none"}><span className="wl-home-n tfx-num">{sc ? sc.score : "—"}</span></Ring>
       <span className="wl-home-txt">
         <span>Ready for the day</span>
         <b>{sc ? sc.title : "How are you today?"}</b>

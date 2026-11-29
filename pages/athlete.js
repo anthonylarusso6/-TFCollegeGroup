@@ -351,7 +351,7 @@ export default function Athlete(){
 
   // Room light: tint the living background to the current screen / tab / check-in result
   useEffect(()=>{
-    const TAB_MOOD={prs:"iron",habits:"habits",weight:"weight",stretching:"stretch",goals:"goals",body:"body",
+    const TAB_MOOD={wellness:"wl",prs:"iron",habits:"habits",weight:"weight",stretching:"stretch",goals:"goals",body:"body",
       verse:"faith",prayer:"faith",notes:"faith",bracelets:"faith",mygroup:"faith",private:"faith",mcastles:"faith",
       prfeed:"social",leaderboard:"social",anvil:"social",badges:"social",recap:"social",events:"social",
       callouts:"callouts",surprise:"celebrate"};

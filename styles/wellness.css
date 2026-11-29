@@ -170,3 +170,62 @@ html[data-theme="light"] .wl-home { background: #fff; border-color: rgba(0, 0, 0
 .wl-legend i { width: 9px; height: 9px; border-radius: 3px; }
 .wl-legend b { font-weight: 600; color: var(--tx); }
 .wl-stats.is-3s { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+
+/* ── Motion & life ─────────────────────────────────────────── */
+/* Background moods: the room takes on the day's readiness color. */
+html[data-mood="wl"]        { --amb-1: #3f6f6a; --amb-2: #4a5a7a; --amb-3: #2f4f5a; --amb-4: #26323a; }
+html[data-mood="wl-ready"]  { --amb-1: #2f8a5e; --amb-2: #3f7f6f; --amb-3: #2c5a4a; --amb-4: #1f3a30; }
+html[data-mood="wl-steady"] { --amb-1: #a07a35; --amb-2: #8a6a3a; --amb-3: #5a4a2a; --amb-4: #3a3020; }
+html[data-mood="wl-easy"]   { --amb-1: #a04a40; --amb-2: #8a4a4f; --amb-3: #5a2f30; --amb-4: #3a2222; }
+
+.wl-in { animation: wlRise 0.6s var(--ease-out) both; animation-delay: calc(var(--i, 0) * 70ms); }
+@keyframes wlRise { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
+
+/* Breathing aura behind the dial */
+.wl-aura { position: absolute; inset: 14%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--c) 32%, transparent), transparent 70%);
+  animation: wlBreathe 6s ease-in-out infinite; }
+@keyframes wlBreathe { 0%, 100% { transform: scale(0.92); opacity: 0.55; } 50% { transform: scale(1.12); opacity: 1; } }
+.wl-tick { stroke: var(--tx3); stroke-width: 1.2; stroke-linecap: round; opacity: 0.35; }
+.wl-arc { transition: stroke-dasharray 1.25s cubic-bezier(0.22, 1, 0.36, 1); }
+.wl-tipdot { opacity: 0; transition: opacity 0.4s ease 1.05s; filter: drop-shadow(0 0 6px var(--c)); stroke: var(--wl-card); stroke-width: 3; }
+.wl-tipdot.is-on { opacity: 1; }
+.wl-ring-arc { transition: stroke-dasharray 1s cubic-bezier(0.22, 1, 0.36, 1) 0.15s; }
+.wl-hero::before { animation: wlGlow 8s ease-in-out infinite; }
+@keyframes wlGlow { 0%, 100% { opacity: 0.65; } 50% { opacity: 1; } }
+
+/* Day strip */
+.wl-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.wl-day { display: grid; justify-items: center; gap: 6px; padding: 8px 0 10px; border-radius: 16px; cursor: pointer; border: 1px solid var(--wl-line); background: var(--wl-card); color: var(--tx2); }
+.wl-day small { font-family: var(--font-ui); font-size: 11px; font-weight: 650; letter-spacing: 0.02em; }
+.wl-day-dot { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-size: 12.5px; font-weight: 600; color: var(--tx);
+  border: 2.5px solid var(--c, var(--wl-trk)); background: color-mix(in srgb, var(--c, transparent) 14%, transparent); transition: transform 0.25s var(--spring); }
+.wl-day.is-empty .wl-day-dot { color: var(--tx3); border-style: dashed; }
+.wl-day.is-on { background: var(--wl-card2); border-color: color-mix(in srgb, var(--c, var(--tx3)) 55%, transparent); color: var(--tx); }
+.wl-day.is-on .wl-day-dot { transform: scale(1.1); box-shadow: 0 0 14px -2px var(--c, transparent); }
+
+/* Charts: draw in, then scrub */
+.wl-chart-wrap { position: relative; touch-action: pan-y; cursor: crosshair; }
+.wl-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: wlDraw 1.3s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards; }
+@keyframes wlDraw { to { stroke-dashoffset: 0; } }
+.wl-area { opacity: 0; animation: wlFade 0.8s ease 0.6s forwards; }
+@keyframes wlFade { to { opacity: 1; } }
+.wl-scrub { stroke: var(--tx2); stroke-width: 1; vector-effect: non-scaling-stroke; opacity: 0.6; }
+.wl-cursor { position: absolute; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; pointer-events: none; background: var(--c); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c) 25%, transparent);
+  transition: left 0.12s ease, top 0.12s ease, transform 0.2s var(--spring); }
+.wl-cursor.is-hover { transform: scale(1.35); }
+.wl-trend-when { display: block; margin-top: 2px; font-family: var(--font-ui); font-size: 11.5px; color: var(--tx3); }
+.wl-hint { margin: -4px 2px 0; }
+
+/* Bars and stages fill in */
+.wl-bar i { animation: wlGrowX 1s cubic-bezier(0.22, 1, 0.36, 1) both 0.25s; transform-origin: left center; }
+@keyframes wlGrowX { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.wl-stages i { animation: wlGrowX 0.9s cubic-bezier(0.22, 1, 0.36, 1) both; animation-delay: calc(0.2s + var(--k, 0) * 0.12s); transform-origin: left center; }
+.wl-gauge i { transition: left 1s cubic-bezier(0.22, 1, 0.36, 1); }
+.wl-score { transition: color 0.3s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wl-in, .wl-aura, .wl-hero::before, .wl-line, .wl-area, .wl-bar i, .wl-stages i { animation: none !important; }
+  .wl-line { stroke-dashoffset: 0; } .wl-area { opacity: 1; }
+  .wl-arc, .wl-ring-arc, .wl-tipdot, .wl-cursor { transition: none !important; }
+}
