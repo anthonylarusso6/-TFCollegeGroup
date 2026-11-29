@@ -148,7 +148,7 @@ function shortcutText(url) {
 - From last night's sleep (the last 24 hours, asleep samples only): sleep_hours (total asleep), deep_hours, rem_hours, core_hours, awake_hours (all in hours), bedtime (when I fell asleep) and wake_time (when I woke up), both as ISO 8601 dates.
 - From the last 24 hours: hrv (average heart rate variability in ms), resting_hr (most recent resting heart rate), respiratory_rate (average), spo2 (average blood oxygen), wrist_temp (most recent sleeping wrist temperature) and vo2max (most recent cardio fitness).
 - From yesterday (midnight to midnight): y_active_kcal (total active energy), y_distance_mi (total walking and running distance in miles), y_steps (total steps), y_exercise_min (total exercise minutes), y_flights (total flights climbed).
-Send numbers without units. If a value is missing, leave it out.`;
+Every value must be a single number, not a list of samples: use Calculate Statistics on each Find Health Samples result (Sum for sleep, stage hours, active energy, distance, steps, exercise minutes and flights; Average for heart rate variability, respiratory rate and blood oxygen; the most recent sample for resting heart rate, wrist temperature and VO2 max; earliest sleep start for bedtime and latest sleep end for wake time). Send numbers without units. If a value is missing, leave it out.`;
 }
 
 const SCALES = {
