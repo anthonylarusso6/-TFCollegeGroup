@@ -30,7 +30,7 @@ async function athleteBundle(db, req, aid, days) {
   const from = ymdAdd(today, -Math.max(days, 35));
   const [{ data: daily }, { data: workouts }, { data: prs }, { data: links }] = await Promise.all([
     db.from("wellness_daily").select("*").eq("athlete_id", aid).gte("date", from).order("date"),
-    db.from("wellness_workouts").select("id,source,start_at,end_at,sport,duration_min,avg_hr,max_hr,kcal,strain,zones").eq("athlete_id", aid).gte("start_at", from + "T00:00:00Z").order("start_at", { ascending: false }),
+    db.from("wellness_workouts").select("id,source,start_at,end_at,sport,duration_min,avg_hr,max_hr,kcal,strain,zones,distance_mi").eq("athlete_id", aid).gte("start_at", from + "T00:00:00Z").order("start_at", { ascending: false }),
     db.from("pr_log").select("date,lift,weight,reps,set_num").eq("athlete_id", aid).gte("date", from),
     db.from("wellness_links").select("provider,status,last_sync_at,last_error,ingest_key").eq("athlete_id", aid),
   ]);

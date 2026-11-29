@@ -260,6 +260,8 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
 
   const S = m.series(range);
   const pts = (f) => S.map((dd) => ({ d: dd, v: m.merged[dd]?.[f] ?? null }));
+  // Daily totals (calories, miles, steps) end yesterday: today isn't over yet.
+  const ptsDone = (f) => S.map((dd) => ymdAdd(dd, -1)).map((dd) => ({ d: dd, v: m.merged[dd]?.[f] ?? null }));
   const scorePts = S.map((dd) => ({ d: dd, v: scoreDay(m.merged, m.load, dd)?.score ?? null }));
 
   return (
@@ -311,6 +313,33 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
           </div>
         </div>
 
+        {(() => {
+          const yd = ymdAdd(m.today, -1), Y = m.merged[yd] || {};
+          const yW = data.workouts.filter((w) => ymdOf(w.start_at) === yd);
+          const has = ["active_kcal", "distance_mi", "steps", "exercise_min"].some((f) => Y[f] != null) || yW.length;
+          if (!has) return null;
+          const kcalAvg = (() => { const v = []; for (let i = 2; i <= 29; i++) { const x = m.merged[ymdAdd(m.today, -i)]?.active_kcal; if (x != null) v.push(x); } return v.length >= 3 ? v.reduce((a, b) => a + b, 0) / v.length : null; })();
+          return (
+            <section className="tfx-card wl-card">
+              <div className="wl-row"><div className="tfx-eyebrow">Yesterday</div><span className="wl-fine">{dayLabel(yd)}</span></div>
+              <div className="wl-stats is-4">
+                <div><b className="tfx-num">{Y.active_kcal != null ? Math.round(Y.active_kcal).toLocaleString() : "—"}</b><small>active kcal</small></div>
+                <div><b className="tfx-num">{Y.distance_mi != null ? Number(Y.distance_mi).toFixed(1) : "—"}</b><small>miles</small></div>
+                <div><b className="tfx-num">{Y.steps != null ? (Y.steps >= 1000 ? (Y.steps / 1000).toFixed(1) + "k" : Math.round(Y.steps)) : "—"}</b><small>steps</small></div>
+                <div><b className="tfx-num">{Y.exercise_min != null ? Math.round(Y.exercise_min) : "—"}</b><small>exercise min</small></div>
+              </div>
+              {Y.active_kcal != null && kcalAvg && <p className="wl-line">{(() => { const p = pctVs(Y.active_kcal, kcalAvg); return p >= 15 ? `You burned ${p}% more than your usual day. Refuel with extra carbs and protein today.` : p <= -15 ? `${Math.abs(p)}% less active than your usual day.` : "A normal activity day for you."; })()}</p>}
+              {yW.length > 0 && (
+                <ul className="wl-wlist">
+                  {yW.map((w, i) => (
+                    <li key={i}><b>{w.sport || "Workout"}</b><span className="tfx-num">{[w.duration_min != null ? Math.round(w.duration_min) + " min" : null, w.distance_mi != null ? Number(w.distance_mi).toFixed(1) + " mi" : null, w.kcal != null ? w.kcal + " kcal" : null, w.avg_hr != null ? w.avg_hr + " bpm" : null].filter(Boolean).join(" · ")}</span></li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          );
+        })()}
+
         {show?.notes?.length > 0 && (
           <section className="tfx-card wl-card">
             <div className="tfx-eyebrow">Insights</div>
@@ -348,8 +377,10 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
               <div className="wl-row"><b>{w.sport || "Workout"}</b><span className="wl-fine">{PROVIDERS[w.source]?.short}</span></div>
               <div className="wl-stats is-4">
                 <div><b className="tfx-num">{w.duration_min != null ? Math.round(w.duration_min) : "—"}</b><small>min</small></div>
+                {w.distance_mi != null
+                  ? <div><b className="tfx-num">{Number(w.distance_mi).toFixed(1)}</b><small>miles</small></div>
+                  : <div><b className="tfx-num">{w.max_hr ?? "—"}</b><small>max bpm</small></div>}
                 <div><b className="tfx-num">{w.avg_hr ?? "—"}</b><small>avg bpm</small></div>
-                <div><b className="tfx-num">{w.max_hr ?? "—"}</b><small>max bpm</small></div>
                 <div><b className="tfx-num">{w.kcal ?? (w.strain != null ? Number(w.strain).toFixed(1) : "—")}</b><small>{w.kcal != null ? "kcal" : "strain"}</small></div>
               </div>
               {w.zones && (() => { const z = ["z1", "z2", "z3", "z4", "z5"].map((k) => Number(w.zones[k] || 0)); const t = z.reduce((a, b) => a + b, 0) || 1; return (
@@ -376,7 +407,9 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
         <Trend title="HRV" unit=" ms" points={pts("hrv_ms")} color="#4cc38a" baseline={hrvB} />
         <Trend title="Resting heart rate" unit=" bpm" points={pts("rhr")} color="#e07a5f" goodUp={false} baseline={rhrB} />
         <Trend title="Sleep" unit="" points={pts("sleep_min")} color="#8b7cf6" fmt={(v) => fmtMin(v)} baseline={480} />
-        <Trend title="Steps" unit="" points={pts("steps")} color="#e3b04b" fmt={(v) => (v >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.round(v))} />
+        <Trend title="Active calories" unit=" kcal" points={ptsDone("active_kcal")} color="#e8863c" fmt={(v) => Math.round(v).toLocaleString()} />
+        <Trend title="Distance" unit=" mi" points={ptsDone("distance_mi")} color="#5aa9e6" fmt={(v) => Number(v).toFixed(1)} />
+        <Trend title="Steps" unit="" points={ptsDone("steps")} color="#e3b04b" fmt={(v) => (v >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.round(v))} />
       </>)}
 
       <section className="tfx-card wl-card wl-devrow">

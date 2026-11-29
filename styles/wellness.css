@@ -154,3 +154,7 @@ html[data-theme="light"] .wl-home { background: #fff; border-color: rgba(0, 0, 0
 .cwl-txt small { font-family: var(--font-ui); font-size: 12.5px; color: var(--tx2); }
 .cwl-more { display: grid; gap: 6px; margin-top: 6px; font-family: var(--font-ui); font-size: 13px; line-height: 1.45; color: var(--tx); }
 .cwl-more em { font-style: normal; font-size: 12px; color: var(--tx3); }
+.wl-wlist { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+.wl-wlist li { display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--wl-card2); font-family: var(--font-ui); font-size: 13.5px; }
+.wl-wlist b { color: var(--tx); font-weight: 650; }
+.wl-wlist span { color: var(--tx2); text-align: right; }
