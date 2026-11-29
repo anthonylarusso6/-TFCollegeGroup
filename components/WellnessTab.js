@@ -148,7 +148,6 @@ function shortcutText(url) {
 - From last night's sleep (the last 24 hours, asleep samples only): sleep_hours (total asleep), deep_hours, rem_hours, core_hours, awake_hours (all in hours), bedtime (when I fell asleep) and wake_time (when I woke up), both as ISO 8601 dates.
 - From the last 24 hours: hrv (average heart rate variability in ms), resting_hr (most recent resting heart rate), respiratory_rate (average), spo2 (average blood oxygen), wrist_temp (most recent sleeping wrist temperature) and vo2max (most recent cardio fitness).
 - From yesterday (midnight to midnight): y_active_kcal (total active energy), y_distance_mi (total walking and running distance in miles), y_steps (total steps), y_exercise_min (total exercise minutes), y_flights (total flights climbed).
-- workouts: a list of yesterday's workouts, each with type, start (ISO 8601 date), duration_min, calories, distance_mi, avg_hr and max_hr.
 Send numbers without units. If a value is missing, leave it out.`;
 }
 
@@ -267,7 +266,7 @@ function DevicesSheet({ links, enabled, onClose, onChanged }) {
         {apple && (
           <section className="wl-apple">
             <div className="tfx-eyebrow">Apple Watch · free, about 2 minutes</div>
-            <p>Apple doesn't let websites read Health, so a free Shortcut on your iPhone sends your sleep, recovery, activity and workouts here every morning.</p>
+            <p>Apple doesn't let websites read Health, so a free Shortcut on your iPhone sends your sleep, recovery and yesterday's activity here every morning.</p>
             <button className="tfx-btn tfx-press wl-wide" onClick={() => copy("desc")}>{copied === "desc" ? "Copied ✓" : "Copy shortcut description"}</button>
             <ol>
               <li>Open <b>Shortcuts</b>, tap <b>+</b>, and paste into the description box. It builds the shortcut with your private link already inside.{enabled?.appleShortcut && <> Or <a className="wl-linkbtn" href={enabled.appleShortcut} target="_blank" rel="noreferrer">get the ready-made shortcut</a> and paste your link when it asks.</>}</li>
