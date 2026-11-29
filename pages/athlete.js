@@ -77,7 +77,7 @@ export default function Athlete(){
     try{
       const q=new URLSearchParams(window.location.search);const w=q.get("wellness");
       if(!w)return;
-      const names={oura:"Oura",whoop:"WHOOP",ultrahuman:"Ultrahuman"};const n=names[q.get("p")]||"Your device";
+      const names={oura:"Oura",whoop:"WHOOP",ultrahuman:"Ultrahuman",garmin:"Garmin"};const n=names[q.get("p")]||"Your device";
       setWellnessNotice(w==="connected"?n+" connected":w==="denied"?"Connection cancelled":w==="expired"?"That link expired. Try connecting again.":"Couldn't connect "+n+". Try again.");
       wellnessReturnRef.current=true;
       window.history.replaceState(null,"",window.location.pathname);
