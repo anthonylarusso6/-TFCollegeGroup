@@ -313,6 +313,30 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
           </div>
         </div>
 
+        {(d.deep_min != null || d.rem_min != null || d.bedtime || d.resp_rate != null || d.spo2 != null || d.wrist_temp != null) && (() => {
+          const st = [["deep_min", "Deep", "is-deep"], ["rem_min", "REM", "is-rem"], ["light_min", "Core", "is-core"], ["awake_min", "Awake", "is-awake"]].filter(([f]) => d[f] != null);
+          const tot = st.reduce((a, [f]) => a + d[f], 0) || 1;
+          const tm = (t) => new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ });
+          const wb = m.base("wrist_temp"), rrB = m.base("resp_rate");
+          const tdev = d.temp_dev != null ? d.temp_dev : d.wrist_temp != null && wb != null ? d.wrist_temp - wb : null;
+          return (
+            <section className="tfx-card wl-card">
+              <div className="wl-row"><div className="tfx-eyebrow">Last night</div>{d.bedtime && d.waketime && <span className="wl-fine tfx-num">{tm(d.bedtime)} → {tm(d.waketime)}</span>}</div>
+              {st.length > 0 && (<>
+                <div className="wl-stages" aria-label="Sleep stages">{st.map(([f, , c]) => <i key={f} className={c} style={{ flexGrow: d[f] / tot }} />)}</div>
+                <div className="wl-legend">{st.map(([f, l, c]) => <span key={f}><i className={c} />{l} <b className="tfx-num">{fmtMin(d[f])}</b></span>)}</div>
+              </>)}
+              {(d.resp_rate != null || d.spo2 != null || tdev != null) && (
+                <div className="wl-stats is-3s">
+                  {d.resp_rate != null && <div><b className="tfx-num">{Number(d.resp_rate).toFixed(1)}</b><small>breaths/min{rrB != null ? ` · ${d.resp_rate - rrB >= 0 ? "+" : ""}${(d.resp_rate - rrB).toFixed(1)}` : ""}</small></div>}
+                  {d.spo2 != null && <div><b className="tfx-num">{Math.round(d.spo2)}%</b><small>blood oxygen</small></div>}
+                  {tdev != null && <div><b className="tfx-num">{tdev >= 0 ? "+" : ""}{Number(tdev).toFixed(1)}°</b><small>temp vs normal</small></div>}
+                </div>
+              )}
+            </section>
+          );
+        })()}
+
         {(() => {
           const yd = ymdAdd(m.today, -1), Y = m.merged[yd] || {};
           const yW = data.workouts.filter((w) => ymdOf(w.start_at) === yd);
@@ -407,6 +431,7 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
         <Trend title="HRV" unit=" ms" points={pts("hrv_ms")} color="#4cc38a" baseline={hrvB} />
         <Trend title="Resting heart rate" unit=" bpm" points={pts("rhr")} color="#e07a5f" goodUp={false} baseline={rhrB} />
         <Trend title="Sleep" unit="" points={pts("sleep_min")} color="#8b7cf6" fmt={(v) => fmtMin(v)} baseline={480} />
+        <Trend title="VO2 max" unit="" points={pts("vo2max")} color="#4cc38a" fmt={(v) => Number(v).toFixed(1)} />
         <Trend title="Active calories" unit=" kcal" points={ptsDone("active_kcal")} color="#e8863c" fmt={(v) => Math.round(v).toLocaleString()} />
         <Trend title="Distance" unit=" mi" points={ptsDone("distance_mi")} color="#5aa9e6" fmt={(v) => Number(v).toFixed(1)} />
         <Trend title="Steps" unit="" points={ptsDone("steps")} color="#e3b04b" fmt={(v) => (v >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.round(v))} />
