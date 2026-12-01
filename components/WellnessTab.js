@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "./Icon";
 import { smoothPath } from "../lib/chart";
 import { setMood } from "../lib/ambient";
-import { PROVIDERS, mergeDaily, loadByDate, scoreDay, ymdAdd } from "../lib/readiness";
+import { PROVIDERS, mergeDaily, loadByDate, scoreDay, ymdAdd, acwr as acwrOf } from "../lib/readiness";
 
 const TZ = "America/New_York";
 const ymdOf = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
@@ -312,7 +312,7 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
     data.prs.forEach((r) => { const s = (sessions[r.date] = sessions[r.date] || { sets: 0, vol: 0, lifts: new Set() }); s.sets++; s.lifts.add(r.lift); const w = parseFloat(r.weight), rp = parseInt(r.reps, 10); if (w > 0 && rp > 0) s.vol += w * rp; });
     const wkByDay = {};
     data.workouts.forEach((w) => { const k = ymdOf(w.start_at); (wkByDay[k] = wkByDay[k] || []).push(w); });
-    const acwrAt = (at) => { let a = 0, c = 0; for (let i = 0; i < 28; i++) { const v = load[ymdAdd(at, -i)] || 0; if (i < 7) a += v; c += v; } return c >= 8 ? (a / 7) / (c / 28) : null; };
+    const acwrAt = (at) => acwrOf(load, at);
     // Default view: today, or the latest day with a score this week.
     let start = today;
     if (!scoreOf(today)) for (let i = 1; i < 7; i++) { const dd = ymdAdd(today, -i); if (scoreOf(dd)) { start = dd; break; } }
@@ -337,9 +337,11 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
   const works = DEVICE_ORDER.filter((p) => p === "apple" || data.enabled?.[p]).map((p) => PROVIDERS[p].short === "Apple" ? "Apple Watch" : PROVIDERS[p].short);
 
   // Workout insights for the picked day (lifting from the Iron Room + wearable workouts).
-  const sess = m.sessions[day] || null;
-  const wk = m.wkByDay[day] || [];
-  const prevSess = Object.keys(m.sessions).filter((x) => x < day).sort().slice(-8).map((x) => m.sessions[x]);
+  const hasOwn = !!(m.sessions[day] || m.wkByDay[day]);
+  const wDay = hasOwn ? day : ymdAdd(day, -1);
+  const sess = m.sessions[wDay] || null;
+  const wk = m.wkByDay[wDay] || [];
+  const prevSess = Object.keys(m.sessions).filter((x) => x < wDay).sort().slice(-8).map((x) => m.sessions[x]);
   const avgVol = prevSess.length ? prevSess.reduce((a, s) => a + s.vol, 0) / prevSess.length : null;
   const acwr = m.acwrAt(day);
   const strip = m.series(7).map((x) => ({ d: x, score: m.scoreOf(x)?.score ?? null, isToday: x === m.today }));
@@ -371,6 +373,7 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
             <HeroScore score={sc?.score ?? null} animKey={day} />
             <span className="wl-dial-sub">{sc ? sc.title : isToday ? "No data yet" : "No data"}</span>
           </Dial>
+          {sc && <p className="wl-basis">Last night's sleep · recovery · yesterday's training</p>}
           {sc ? <p className="wl-tip">{sc.tip}</p> : <p className="wl-tip">{isToday ? "Do the 20-second check-in or connect a device to get your score." : "Nothing was logged this day."}</p>}
           <div className="wl-srcs">
             {(sc?.sources || []).map((s) => <span key={s} className="wl-src">{PROVIDERS[s]?.short || s}</span>)}
@@ -475,7 +478,7 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
         )}
 
         <section className="tfx-card wl-card wl-work wl-in" style={rise()}>
-          <div className="wl-row"><div className="tfx-eyebrow">Workout</div><span className="wl-fine">{isToday ? "Today" : dayLabel(day)}</span></div>
+          <div className="wl-row"><div className="tfx-eyebrow">{wDay === day ? "Workout" : "Yesterday's workout"}</div><span className="wl-fine">{wDay === m.today ? "Today" : dayLabel(wDay)}</span></div>
           {sess && (
             <div className="wl-stats">
               <div><b className="tfx-num">{sess.sets}</b><small>sets</small></div>
@@ -499,7 +502,7 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
                 <div className="wl-zones" aria-label="Heart rate zones">{z.map((v, j) => <i key={j} className={"is-z" + (j + 1)} style={{ flexGrow: v / t || 0.0001 }} title={`Zone ${j + 1}: ${Math.round(v)} min`} />)}</div>); })()}
             </div>
           ))}
-          {!sess && !wk.length && <p className="wl-empty">{isToday ? "Log your sets in the Iron Room and they show up here." : "No training logged this day."}</p>}
+          {!sess && !wk.length && <p className="wl-empty">{isToday ? "No workout yesterday. Log your sets in the Iron Room and they show up here." : "No training logged this day or the day before."}</p>}
           {sess && !wk.length && <p className="wl-fine">Wear your watch during class to add heart rate and calories.</p>}
           {onNavigate && isToday && <button className="wl-linkbtn" onClick={() => onNavigate("prs")}>Open the Iron Room →</button>}
         </section>

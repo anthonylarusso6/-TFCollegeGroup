@@ -229,3 +229,4 @@ html[data-mood="wl-easy"]   { --amb-1: #a04a40; --amb-2: #8a4a4f; --amb-3: #5a2f
   .wl-line { stroke-dashoffset: 0; } .wl-area { opacity: 1; }
   .wl-arc, .wl-ring-arc, .wl-tipdot, .wl-cursor { transition: none !important; }
 }
+.wl-basis { position: relative; margin: -2px 0 0; font-family: var(--font-ui); font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; color: var(--tx3); }
