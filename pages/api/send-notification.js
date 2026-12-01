@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import webpush from "../../lib/webpush";
+import { activeSubs, sendToSubs } from "../../lib/pushSend";
 import { actionSecretOk, requireSession } from "../../lib/apiGuard";
 
 const supabase = createClient(
@@ -22,31 +22,12 @@ export default async function handler(req, res) {
   const body = String(req.body?.body || "").slice(0, 500);
 
   try {
-    const { data } = await supabase.from("announcements")
-      .select("message")
-      .eq("type", "push_sub")
-      .eq("day", String(athleteId))
-      .eq("active", true)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (!data?.message) return res.status(200).json({ ok: true, sent: false, reason: "no_sub" });
-
-    let sub;
-    try { sub = JSON.parse(data.message); } catch {
-      await supabase.from("announcements").update({ active: false })
-        .eq("type", "push_sub").eq("day", String(athleteId));
-      return res.status(200).json({ ok: true, sent: false, reason: "bad_sub" });
-    }
-    await webpush.sendNotification(sub, JSON.stringify({ title, body, url: url || "/athlete" }));
-    return res.status(200).json({ ok: true, sent: true });
+    // Every device this athlete has turned notifications on for.
+    const subs = await activeSubs(supabase, athleteId);
+    if (!subs.length) return res.status(200).json({ ok: true, sent: false, reason: "no_sub" });
+    const r = await sendToSubs(supabase, subs, { title, body, url }, { ttl: 24 * 3600 });
+    return res.status(200).json({ ok: true, sent: r.sent > 0, ...r });
   } catch (e) {
-    // If subscription is expired/invalid, deactivate it
-    if (e.statusCode === 410 || e.statusCode === 404 || e.statusCode === 400 || e.statusCode === 401) {
-      await supabase.from("announcements").update({ active: false })
-        .eq("type", "push_sub").eq("day", String(athleteId));
-    }
     return res.status(200).json({ ok: true, sent: false, error: e.message });
   }
 }

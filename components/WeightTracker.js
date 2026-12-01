@@ -206,8 +206,10 @@ export default function WeightTracker({ athleteId, onWeighed }) {
     setNotifLoading(true);
     try {
       const reg = await navigator.serviceWorker.getRegistration();
-      if (reg) { const sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); }
-      await fetch("/api/subscribe", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ athleteId }) });
+      let endpoint = null;
+      if (reg) { const sub = await reg.pushManager.getSubscription(); if (sub) { endpoint = sub.endpoint; await sub.unsubscribe(); } }
+      // Turn off this phone only; the athlete's other devices keep their reminders.
+      await fetch("/api/subscribe", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ athleteId, endpoint }) });
       setNotifState("idle");
     } catch (e) {}
     setNotifLoading(false);

@@ -1,64 +1,24 @@
+// After class (Mon/Tue/Thu/Fri, 11:30 AM ET in winter): log your weight.
+// In season only; skips athletes who already logged weight today.
 import { createClient } from "@supabase/supabase-js";
-import webpush from "../../../lib/webpush";
+import { activeSubs, sendToSubs, inSeason, logRun, cronAuthorized, ymdET, dowET } from "../../../lib/pushSend";
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
-);
+const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
 export default async function handler(req, res) {
   if (req.method !== "GET") return res.status(405).end();
-
-  const auth = req.headers.authorization;
-  if (process.env.CRON_SECRET && auth !== `Bearer ${process.env.CRON_SECRET}`) {
-    return res.status(401).json({ error: "Unauthorized" });
+  if (!cronAuthorized(req)) return res.status(401).json({ error: "Unauthorized" });
+  const today = ymdET();
+  let out;
+  if (![1, 2, 4, 5].includes(dowET())) out = { skipped: "not a class day" };
+  else if (!(await inSeason(db, today)).on) out = { skipped: "out of season" };
+  else {
+    const subs = await activeSubs(db);
+    const { data: logs } = await db.from("weight_log").select("athlete_id").eq("date", today);
+    const done = new Set((logs || []).map((l) => String(l.athlete_id)));
+    const todo = subs.filter((s) => !done.has(String(s.day)));
+    out = { ...(await sendToSubs(db, todo, { title: "⚖️ Log Your Weight", body: "Great work today. Don't forget to log your weight before you leave!", url: "/athlete" }, { ttl: 4 * 3600 })), skipped: subs.length - todo.length };
   }
-
-  const estNow = new Date(new Date().toLocaleString("en-US", { timeZone: "America/New_York" }));
-  const today = estNow.getFullYear() + "-" + String(estNow.getMonth() + 1).padStart(2, "0") + "-" + String(estNow.getDate()).padStart(2, "0");
-  const dow = estNow.getDay(); // 1=Mon, 2=Tue, 4=Thu, 5=Fri
-
-  // Only fire on class days
-  if (![1, 2, 4, 5].includes(dow)) return res.status(200).json({ ok: true, skipped: true, reason: "not a class day" });
-
-  const msg = {
-    title: "⚖️ Log Your Weight",
-    body: "Great work today — don't forget to log your weight before you leave!",
-    url: "/athlete",
-  };
-
-  // Fetch all active push subscriptions
-  const { data: subs } = await supabase.from("announcements")
-    .select("day, message")
-    .eq("type", "push_sub")
-    .eq("active", true);
-
-  if (!subs?.length) return res.status(200).json({ ok: true, sent: 0 });
-
-  // Skip athletes who already logged weight today
-  const athleteIds = subs.map(s => s.day);
-  const { data: todayLogs } = await supabase.from("weight_log")
-    .select("athlete_id")
-    .eq("date", today)
-    .in("athlete_id", athleteIds);
-
-  const alreadyLogged = new Set((todayLogs || []).map(l => String(l.athlete_id)));
-
-  let sent = 0, skipped = 0, failed = 0;
-  for (const sub of subs) {
-    if (alreadyLogged.has(sub.day)) { skipped++; continue; }
-    try {
-      const pushSub = JSON.parse(sub.message);
-      await webpush.sendNotification(pushSub, JSON.stringify(msg));
-      sent++;
-    } catch (e) {
-      if (e.statusCode === 410 || e.statusCode === 404) {
-        await supabase.from("announcements").update({ active: false })
-          .eq("type", "push_sub").eq("day", sub.day);
-      }
-      failed++;
-    }
-  }
-
-  return res.status(200).json({ ok: true, sent, skipped, failed });
+  await logRun(db, "session-end-reminder", out).catch(() => {});
+  return res.status(200).json({ ok: true, ...out });
 }

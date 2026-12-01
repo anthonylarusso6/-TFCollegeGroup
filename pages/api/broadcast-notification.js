@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import webpush from "../../lib/webpush";
+import { activeSubs, sendToSubs } from "../../lib/pushSend";
 import { actionSecretOk, requireSession } from "../../lib/apiGuard";
 
 const supabase = createClient(
@@ -23,33 +23,10 @@ export default async function handler(req, res) {
   const url = safeUrl(req.body?.url);
 
   try {
-    const { data: subs } = await supabase
-      .from("announcements")
-      .select("day, message")
-      .eq("type", "push_sub")
-      .eq("active", true);
-
-    if (!subs?.length) return res.status(200).json({ ok: true, sent: 0, total: 0 });
-
-    let sent = 0, failed = 0;
-    for (const sub of subs) {
-      try {
-        const pushSub = JSON.parse(sub.message);
-        await webpush.sendNotification(
-          pushSub,
-          JSON.stringify({ title, body: body || "", url: url || "/athlete" })
-        );
-        sent++;
-      } catch (e) {
-        if (e.statusCode === 410 || e.statusCode === 404) {
-          await supabase.from("announcements").update({ active: false })
-            .eq("type", "push_sub").eq("day", sub.day);
-        }
-        failed++;
-      }
-    }
-
-    return res.status(200).json({ ok: true, sent, failed, total: subs.length });
+    const subs = await activeSubs(supabase);
+    if (!subs.length) return res.status(200).json({ ok: true, sent: 0, total: 0 });
+    const r = await sendToSubs(supabase, subs, { title, body, url }, { ttl: 24 * 3600 });
+    return res.status(200).json({ ok: true, ...r, total: subs.length });
   } catch (e) {
     return res.status(500).json({ error: e.message });
   }
