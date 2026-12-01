@@ -74,7 +74,7 @@ export default async function handler(req, res) {
         const today = ymdET(), from = ymdAdd(today, -35);
         const [{ data: aths }, { data: daily }, { data: prs }, { data: wk }, { data: links }] = await Promise.all([
           db.from("athletes").select("id,name,photo_url,role,status").eq("status", "active"),
-          db.from("wellness_daily").select("athlete_id,date,source,readiness,sleep_min,sleep_score,hrv_ms,rhr,resp_rate,temp_dev,wrist_temp,bedtime,steps,active_kcal,strain,feel").gte("date", from),
+          db.from("wellness_daily").select("athlete_id,date,source,readiness,sleep_min,sleep_score,hrv_ms,rhr,resp_rate,temp_dev,wrist_temp,bedtime,steps,active_kcal,strain,exercise_min,feel").gte("date", from),
           db.from("pr_log").select("athlete_id,date").gte("date", from),
           db.from("wellness_workouts").select("athlete_id,source,start_at,end_at,duration_min").gte("start_at", from + "T00:00:00Z"),
           db.from("wellness_links").select("athlete_id,provider,status"),
@@ -85,7 +85,7 @@ export default async function handler(req, res) {
         const team = (aths || []).map((a) => {
           const pf = prefOf(a.id);
           const merged = mergeDaily((daily || []).filter((r) => r.athlete_id === a.id), pf);
-          const load = loadByDate((prs || []).filter((r) => r.athlete_id === a.id), pickWorkouts((wk || []).filter((w) => w.athlete_id === a.id), pf), toY);
+          const load = loadByDate((prs || []).filter((r) => r.athlete_id === a.id), pickWorkouts((wk || []).filter((w) => w.athlete_id === a.id), pf), toY, merged);
           const sc = scoreDay(merged, load, today);
           return {
             id: a.id, name: a.name, photo_url: a.photo_url, role: a.role,

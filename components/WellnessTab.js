@@ -401,7 +401,7 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
     if (!data) return null;
     const merged = mergeDaily(data.daily, data.prefs);
     const workouts = pickWorkouts(data.workouts, data.prefs);
-    const load = loadByDate(data.prs, workouts, ymdOf);
+    const load = loadByDate(data.prs, workouts, ymdOf, merged);
     const today = data.today;
     const scoreCache = {};
     const scoreOf = (dd) => (dd in scoreCache ? scoreCache[dd] : (scoreCache[dd] = scoreDay(merged, load, dd)));
@@ -436,10 +436,12 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
   const works = DEVICE_ORDER.filter((p) => p === "apple" || data.enabled?.[p]).map((p) => PROVIDERS[p].short === "Apple" ? "Apple Watch" : PROVIDERS[p].short);
 
   // Workout insights for the picked day (lifting from the Iron Room + wearable workouts).
-  const hasOwn = !!(m.sessions[day] || m.wkByDay[day]);
+  const exOf = (x) => (m.merged[x]?.exercise_min != null && Number(m.merged[x].exercise_min) > 0 ? m.merged[x] : null);
+  const hasOwn = !!(m.sessions[day] || m.wkByDay[day] || (!isToday && exOf(day)));
   const wDay = hasOwn ? day : ymdAdd(day, -1);
   const sess = m.sessions[wDay] || null;
   const wk = m.wkByDay[wDay] || [];
+  const watchDay = !sess && !wk.length ? exOf(wDay) : null; // watch exercise when no workout was recorded
   const prevSess = Object.keys(m.sessions).filter((x) => x < wDay).sort().slice(-8).map((x) => m.sessions[x]);
   const avgVol = prevSess.length ? prevSess.reduce((a, s) => a + s.vol, 0) / prevSess.length : null;
   const acwr = m.acwrAt(day);
@@ -614,8 +616,17 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
                 <div className="wl-zones" aria-label="Heart rate zones">{z.map((v, j) => <i key={j} className={"is-z" + (j + 1)} style={{ flexGrow: v / t || 0.0001 }} title={`Zone ${j + 1}: ${Math.round(v)} min`} />)}</div>); })()}
             </div>
           ))}
-          {!sess && !wk.length && <p className="wl-empty">{isToday ? "No workout yesterday. Log your sets in the Iron Room and they show up here." : "No training logged this day or the day before."}</p>}
-          {sess && !wk.length && <p className="wl-fine">Wear your watch during class to add heart rate and calories.</p>}
+          {watchDay && (<>
+            <div className="wl-stats is-4">
+              <div><b className="tfx-num">{Math.round(watchDay.exercise_min)}</b><small>exercise min</small></div>
+              <div><b className="tfx-num">{watchDay.active_kcal != null ? Math.round(watchDay.active_kcal).toLocaleString() : "—"}</b><small>active kcal</small></div>
+              <div><b className="tfx-num">{watchDay.distance_mi != null ? Number(watchDay.distance_mi).toFixed(1) : "—"}</b><small>miles</small></div>
+              <div><b className="tfx-num">{watchDay.steps != null ? (watchDay.steps >= 1000 ? (watchDay.steps / 1000).toFixed(1) + "k" : Math.round(watchDay.steps)) : "—"}</b><small>steps</small></div>
+            </div>
+            <p className="wl-fine">From your {PROVIDERS[watchDay.from?.exercise_min]?.name || "watch"}. Log your lifts in the Iron Room to see sets and volume too.</p>
+          </>)}
+          {!sess && !wk.length && !watchDay && <p className="wl-empty">{isToday ? "No workout yesterday. Log your sets in the Iron Room and they show up here." : "No training logged this day or the day before."}</p>}
+          {sess && !wk.length && !exOf(wDay) && <p className="wl-fine">Wear your watch during class to add heart rate and calories.</p>}
           {onNavigate && isToday && <button className="wl-linkbtn" onClick={() => onNavigate("prs")}>Open the Iron Room →</button>}
         </section>
 
@@ -671,7 +682,7 @@ export function WellnessHomeCard({ onOpen }) {
         if (!r.ok) { if (live) setS(null); return; }
         const j = await r.json();
         const merged = mergeDaily(j.daily, j.prefs);
-        const sc = scoreDay(merged, loadByDate(j.prs, pickWorkouts(j.workouts, j.prefs), ymdOf), j.today);
+        const sc = scoreDay(merged, loadByDate(j.prs, pickWorkouts(j.workouts, j.prefs), ymdOf, merged), j.today);
         if (live) setS({ sc, checked: !!merged[j.today]?.feel, devices: j.links.filter((l) => l.status !== "waiting").length });
         if (live && !autoTried.current) { autoTried.current = true; maybeAutoSync(j.links); }
       } catch (e) { if (live) setS(null); }
