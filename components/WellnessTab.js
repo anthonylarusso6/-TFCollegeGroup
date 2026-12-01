@@ -435,6 +435,18 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
           );
         })()}
 
+        {isToday && ["active_kcal", "distance_mi", "steps", "exercise_min"].some((f) => d[f] != null) && (
+          <section className="tfx-card wl-card wl-in" style={rise()}>
+            <div className="wl-row"><div className="tfx-eyebrow">Today so far</div>{d.updated_at && <span className="wl-fine">as of {new Date(d.updated_at).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: TZ })}</span>}</div>
+            <div className="wl-stats is-4">
+              <div><b className="tfx-num">{d.active_kcal != null ? Math.round(d.active_kcal).toLocaleString() : "—"}</b><small>active kcal</small></div>
+              <div><b className="tfx-num">{d.distance_mi != null ? Number(d.distance_mi).toFixed(1) : "—"}</b><small>miles</small></div>
+              <div><b className="tfx-num">{d.steps != null ? (d.steps >= 1000 ? (d.steps / 1000).toFixed(1) + "k" : Math.round(d.steps)) : "—"}</b><small>steps</small></div>
+              <div><b className="tfx-num">{d.exercise_min != null ? Math.round(d.exercise_min) : "—"}</b><small>exercise min</small></div>
+            </div>
+          </section>
+        )}
+
         {(() => {
           const yd = ymdAdd(day, -1), Y = m.merged[yd] || {};
           const yW = m.wkByDay[yd] || [];
