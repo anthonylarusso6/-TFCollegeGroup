@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "./Icon";
 import { smoothPath } from "../lib/chart";
 import { setMood } from "../lib/ambient";
-import { PROVIDERS, mergeDaily, loadByDate, scoreDay, ymdAdd, acwr as acwrOf } from "../lib/readiness";
+import { PROVIDERS, mergeDaily, loadByDate, scoreDay, ymdAdd, acwr as acwrOf, pickWorkouts } from "../lib/readiness";
 
 const TZ = "America/New_York";
 const ymdOf = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
@@ -142,13 +142,13 @@ function Trend({ title, unit, points, color, fmt = (v) => Math.round(v), goodUp 
   );
 }
 
-// The text an athlete pastes into Shortcuts ("Describe your shortcut"), with their link filled in.
-function shortcutText(url) {
-  return `Make a shortcut called TF Health Sync that sends my Apple Health data to ${url} as a POST request with a JSON body. Don't ask me anything when it runs. Include these fields:
-- From last night's sleep (the last 24 hours, asleep samples only): sleep_hours (total asleep), deep_hours, rem_hours, core_hours, awake_hours (all in hours), bedtime (when I fell asleep) and wake_time (when I woke up), both as ISO 8601 dates.
-- From the last 24 hours: hrv (average heart rate variability in ms), resting_hr (most recent resting heart rate), respiratory_rate (average), spo2 (average blood oxygen), wrist_temp (most recent sleeping wrist temperature) and vo2max (most recent cardio fitness).
-- From yesterday (midnight to midnight): y_active_kcal (total active energy), y_distance_mi (total walking and running distance in miles), y_steps (total steps), y_exercise_min (total exercise minutes), y_flights (total flights climbed).
-Every value must be a single number, not a list of samples: use Calculate Statistics on each Find Health Samples result (Sum for sleep, stage hours, active energy, distance, steps, exercise minutes and flights; Average for heart rate variability, respiratory rate and blood oxygen; the most recent sample for resting heart rate, wrist temperature and VO2 max; earliest sleep start for bedtime and latest sleep end for wake time). Send numbers without units. If a value is missing, leave it out.`;
+// Text an athlete pastes into Shortcuts ("Describe a shortcut"), with their link filled in.
+// The shortcut sends raw Health readings; the app adds them up (Shortcuts' own
+// math step tended to send empty numbers). Two short descriptions build more
+// reliably than one long one.
+function shortcutText(url, which) {
+  if (which === "sleep") return `Make a shortcut called TF Sleep Sync. Find my Heart Rate Variability, Resting Heart Rate and Respiratory Rate samples from the last 24 hours. Find my Sleep Analysis samples from the last 24 hours where the value is asleep, and add up their durations in hours. Send one POST request to ${url} with a JSON body: hrv, resting_hr and respiratory_rate set to those samples, and sleep_hours set to the hours asleep. Then run TF Activity Sync.`;
+  return `Make a shortcut called TF Activity Sync. Find my Active Energy, Walking + Running Distance in miles, Steps, Exercise Minutes and Flights Climbed samples from yesterday, midnight to midnight, and the same five from today since midnight. Send one POST request to ${url} with a JSON body: y_active_kcal, y_distance_mi, y_steps, y_exercise_min and y_flights set to yesterday's samples, and t_active_kcal, t_distance_mi, t_steps, t_exercise_min and t_flights set to today's samples.`;
 }
 
 const SCALES = {
@@ -203,7 +203,38 @@ function CheckinSheet({ initial, onClose, onSaved }) {
   );
 }
 
-function DevicesSheet({ links, enabled, onClose, onChanged }) {
+// Two devices? Pick which one to trust for recovery and for activity.
+function SourcePicker({ links, prefs, onSaved }) {
+  const have = Array.from(new Set(links.filter((l) => l.status !== "waiting" && l.status !== "pending").map((l) => l.provider)));
+  const [v, setV] = useState({ recovery_source: prefs?.recovery_source || "auto", activity_source: prefs?.activity_source || "auto" });
+  const [busy, setBusy] = useState("");
+  if (have.length < 2) return null;
+  const save = async (k, val) => {
+    setV((o) => ({ ...o, [k]: val })); setBusy(k);
+    try { await fetch("/api/wellness", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "prefs", [k]: val }) }); onSaved(); } catch (e) {}
+    setBusy("");
+  };
+  const row = (k, label, hint) => (
+    <div className="wl-q">
+      <span>{label} <em className="wl-fine">{hint}</em></span>
+      <div className="wl-scale wl-pick" role="radiogroup" aria-label={label}>
+        {["auto", ...have].map((p) => (
+          <button key={p} role="radio" aria-checked={v[k] === p} className={"tfx-press" + (v[k] === p ? " is-on" : "")} disabled={busy === k} onClick={() => save(k, p)}>{p === "auto" ? "Auto" : PROVIDERS[p]?.short === "Apple" ? "Watch" : PROVIDERS[p]?.short}</button>
+        ))}
+      </div>
+    </div>
+  );
+  return (
+    <section className="wl-apple wl-sources">
+      <div className="tfx-eyebrow">You wear more than one</div>
+      {row("recovery_source", "Sleep & recovery from", "sleep, HRV, resting HR, temp")}
+      {row("activity_source", "Activity & workouts from", "steps, calories, miles, workouts")}
+      <p className="wl-fine">If the chosen device has nothing for a day, the other one fills in.</p>
+    </section>
+  );
+}
+
+function DevicesSheet({ links, enabled, prefs, onClose, onChanged }) {
   const [apple, setApple] = useState(null), [busy, setBusy] = useState(""), [msg, setMsg] = useState(""), [copied, setCopied] = useState("");
   const [uh, setUh] = useState(false), [uhEmail, setUhEmail] = useState("");
   const linkOf = (p) => links.find((l) => l.provider === p);
@@ -217,7 +248,7 @@ function DevicesSheet({ links, enabled, onClose, onChanged }) {
   const connect = async (p) => { if (p === "ultrahuman" && !uh) { setUh(true); setApple(null); return; } setBusy(p); setMsg(""); try { const j = await post({ action: "connect", provider: p, email: p === "ultrahuman" ? uhEmail : undefined }); if (p === "ultrahuman") setUh(false); if (j.url) { try { sessionStorage.setItem("tf_wellness_return", "1"); } catch (e) {} window.location.href = j.url; } else onChanged(); } catch (e) { setMsg(e.message); } setBusy(""); };
   const disconnect = async (p) => { if (!window.confirm(`Disconnect ${PROVIDERS[p].name}? Data already synced stays.`)) return; setBusy(p); try { await post({ action: "disconnect", provider: p }); if (p === "apple") setApple(null); onChanged(); } catch (e) { setMsg(e.message); } setBusy(""); };
   const copy = async (what) => {
-    const text = what === "desc" ? shortcutText(apple) : apple;
+    const text = what === "act" ? shortcutText(apple, "activity") : what === "sleep" ? shortcutText(apple, "sleep") : apple;
     try { await navigator.clipboard.writeText(text); setCopied(what); setTimeout(() => setCopied(""), 2200); }
     catch (e) { setMsg("Couldn't copy automatically. Press and hold the link to copy it."); }
   };
@@ -228,6 +259,7 @@ function DevicesSheet({ links, enabled, onClose, onChanged }) {
         <div className="cs-grab" aria-hidden="true" />
         <div className="wl-sheet-head"><div><div className="tfx-eyebrow">Devices</div><h3>Connect your wearable</h3></div><button className="cs-x tfx-press" onClick={onClose} aria-label="Close">✕</button></div>
         <p className="wl-sub">Only you and your coaches can see your data. Disconnect any time.</p>
+        <SourcePicker links={links} prefs={prefs} onSaved={onChanged} />
         <div className="wl-devs">
           {DEVICE_ORDER.filter((p) => p === "apple" || enabled?.[p] || linkOf(p)).map((p) => {
             const l = linkOf(p), on = l && l.status !== "waiting";
@@ -244,7 +276,7 @@ function DevicesSheet({ links, enabled, onClose, onChanged }) {
                     if (/^not JSON/.test(l.last_error)) return "Last upload " + t + " wasn't JSON. Set Request Body to JSON.";
                     return "Last sync " + t + " had a problem. Try again.";
                   })()}</small>}
-                  <small>{l?.status === "reconnect" ? "Needs reconnecting" : on ? (l.last_sync_at ? "Synced " + new Date(l.last_sync_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Connected") : l?.status === "waiting" ? "Waiting for first upload" : avail ? "Not connected" : "Coming soon"}</small>
+                  <small>{l?.status === "reconnect" ? "Needs reconnecting" : on ? "Connected" : l?.status === "waiting" ? "Waiting for first upload" : avail ? "Not connected" : "Coming soon"}</small>
                 </div>
                 {p === "apple"
                   ? <button className="tfx-btn-ghost tfx-press wl-dev-btn" disabled={busy === p} onClick={() => openApple(false)}>{appleLink ? "Setup" : "Set up"}</button>
@@ -272,14 +304,19 @@ function DevicesSheet({ links, enabled, onClose, onChanged }) {
         )}
         {apple && (
           <section className="wl-apple">
-            <div className="tfx-eyebrow">Apple Watch · free, about 2 minutes</div>
-            <p>Apple doesn't let websites read Health, so a free Shortcut on your iPhone sends your sleep, recovery and yesterday's activity here every morning.</p>
-            <button className="tfx-btn tfx-press wl-wide" onClick={() => copy("desc")}>{copied === "desc" ? "Copied ✓" : "Copy shortcut description"}</button>
+            <div className="tfx-eyebrow">Apple Watch · free, about 5 minutes</div>
+            <p>Apple doesn't let websites read Health, so free Shortcuts on your iPhone send it here.</p>
             <ol>
-              <li>Open <b>Shortcuts</b>, tap <b>+</b>, and paste into the description box. It builds the shortcut with your private link already inside.{enabled?.appleShortcut && <> Or <a className="wl-linkbtn" href={enabled.appleShortcut} target="_blank" rel="noreferrer">get the ready-made shortcut</a> and paste your link when it asks.</>}</li>
-              <li>Run it once and tap <b>Allow</b> for each Health item.</li>
-              <li><b>Automation</b> tab → <b>+</b> → <b>Alarm</b> → <b>Is Stopped</b> → <b>Run Immediately</b> → pick <b>TF Health Sync</b>. It now runs every morning when you turn off your alarm.</li>
+              <li><b>Settings → Apps → Shortcuts → Advanced</b> → turn on <b>Allow Sharing Large Amounts of Data</b>.</li>
+              <li><b>Health</b> app → your picture → <b>Apps → Shortcuts → Turn On All</b>.</li>
+              <li>Tap <b>Copy activity shortcut</b>, open <b>Shortcuts</b>, tap <b>+</b> and paste. It sends calories, miles, steps and exercise minutes.</li>
+              <li>If your watch is how you track sleep, tap <b>Copy sleep shortcut</b> and do the same. Skip it if a ring tracks your sleep.</li>
+              <li><b>Automation</b> → <b>+</b> → <b>App</b> → pick an app you open every morning (like Messages) → <b>Is Opened</b> → <b>Run Immediately</b> → pick <b>TF Sleep Sync</b> (or <b>TF Activity Sync</b> if you skipped sleep). Your iPhone only shares Health data while it's unlocked, so this beats an alarm trigger.</li>
             </ol>
+            <div className="wl-row-btns">
+              <button className="tfx-btn tfx-press" onClick={() => copy("act")}>{copied === "act" ? "Copied ✓" : "Copy activity shortcut"}</button>
+              <button className="tfx-btn-ghost tfx-press" onClick={() => copy("sleep")}>{copied === "sleep" ? "Copied ✓" : "Copy sleep shortcut"}</button>
+            </div>
             <div className="wl-url"><code>{apple}</code><button className="tfx-btn-ghost tfx-press" onClick={() => copy("link")}>{copied === "link" ? "Copied" : "Copy link"}</button></div>
             <p className="wl-fine">Wear your watch to sleep. Already use Health Auto Export? Paste the same link into a REST API automation there.</p>
             <p className="wl-fine">This link is private to you. Anyone with it can add data to your account. <button className="wl-linkbtn" onClick={() => openApple(true)}>Make a new link</button>{appleLink && <> · <button className="wl-linkbtn" onClick={() => disconnect("apple")}>Disconnect</button></>}</p>
@@ -308,8 +345,9 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
 
   const m = useMemo(() => {
     if (!data) return null;
-    const merged = mergeDaily(data.daily);
-    const load = loadByDate(data.prs, data.workouts, ymdOf);
+    const merged = mergeDaily(data.daily, data.prefs);
+    const workouts = pickWorkouts(data.workouts, data.prefs);
+    const load = loadByDate(data.prs, workouts, ymdOf);
     const today = data.today;
     const scoreCache = {};
     const scoreOf = (dd) => (dd in scoreCache ? scoreCache[dd] : (scoreCache[dd] = scoreDay(merged, load, dd)));
@@ -318,7 +356,7 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
     const sessions = {};
     data.prs.forEach((r) => { const s = (sessions[r.date] = sessions[r.date] || { sets: 0, vol: 0, lifts: new Set() }); s.sets++; s.lifts.add(r.lift); const w = parseFloat(r.weight), rp = parseInt(r.reps, 10); if (w > 0 && rp > 0) s.vol += w * rp; });
     const wkByDay = {};
-    data.workouts.forEach((w) => { const k = ymdOf(w.start_at); (wkByDay[k] = wkByDay[k] || []).push(w); });
+    workouts.forEach((w) => { const k = ymdOf(w.start_at); (wkByDay[k] = wkByDay[k] || []).push(w); });
     const acwrAt = (at) => acwrOf(load, at);
     // Default view: today, or the latest day with a score this week.
     let start = today;
@@ -555,7 +593,7 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
       </section>
 
       {sheet === "checkin" && <CheckinSheet initial={m.merged[m.today]?.feel} onClose={() => setSheet(null)} onSaved={() => { setSheet(null); setSel(m.today); setToast("Check-in saved"); load(); }} />}
-      {sheet === "devices" && <DevicesSheet links={data.links} enabled={data.enabled} onClose={() => setSheet(null)} onChanged={load} />}
+      {sheet === "devices" && <DevicesSheet links={data.links} enabled={data.enabled} prefs={data.prefs} onClose={() => setSheet(null)} onChanged={load} />}
     </div>
   );
 }
@@ -574,8 +612,8 @@ export function WellnessHomeCard({ onOpen }) {
         const r = await fetch("/api/wellness?days=35");
         if (!r.ok) { if (live) setS(null); return; }
         const j = await r.json();
-        const merged = mergeDaily(j.daily);
-        const sc = scoreDay(merged, loadByDate(j.prs, j.workouts, ymdOf), j.today);
+        const merged = mergeDaily(j.daily, j.prefs);
+        const sc = scoreDay(merged, loadByDate(j.prs, pickWorkouts(j.workouts, j.prefs), ymdOf), j.today);
         if (live) setS({ sc, checked: !!merged[j.today]?.feel, devices: j.links.filter((l) => l.status !== "waiting").length });
       } catch (e) { if (live) setS(null); }
     })();

@@ -233,3 +233,5 @@ html[data-mood="wl-easy"]   { --amb-1: #a04a40; --amb-2: #8a4a4f; --amb-3: #5a2f
 .wl-dev-last { font-weight: 600; }
 .wl-dev-last.is-ok { color: var(--green) !important; }
 .wl-dev-last.is-warn { color: #e3b04b !important; }
+.wl-pick { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
+.wl-sources .wl-q > span em { font-style: normal; font-weight: 500; margin-left: 4px; }

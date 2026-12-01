@@ -12,7 +12,7 @@ import crypto from "crypto";
 import { admin, sessionFrom } from "../../../lib/serverAuth";
 import { saveDaily, ymdET, newIngestKey } from "../../../lib/wellnessServer";
 import { ADAPTERS, providerStatus, redirectUri } from "../../../lib/wellnessProviders";
-import { mergeDaily, loadByDate, scoreDay, ymdAdd } from "../../../lib/readiness";
+import { mergeDaily, loadByDate, scoreDay, ymdAdd, pickWorkouts } from "../../../lib/readiness";
 
 const PROVIDERS = ["apple", "oura", "whoop", "ultrahuman", "garmin"];
 const SYNC_GAP_MS = 10 * 60 * 1000;
@@ -34,7 +34,8 @@ async function athleteBundle(db, req, aid, days) {
     db.from("pr_log").select("date,lift,weight,reps,set_num").eq("athlete_id", aid).gte("date", from),
     db.from("wellness_links").select("provider,status,last_sync_at,last_error,ingest_key").eq("athlete_id", aid),
   ]);
-  return { today, daily: (daily || []).map(({ raw, ...r }) => r), workouts: workouts || [], prs: prs || [], links: (links || []).filter((l) => l.status !== "pending").map((l) => linkView(l, req)), enabled: providerStatus() };
+  const { data: prefs } = await db.from("wellness_prefs").select("recovery_source,activity_source").eq("athlete_id", aid).maybeSingle();
+  return { today, daily: (daily || []).map(({ raw, ...r }) => r), workouts: workouts || [], prs: prs || [], links: (links || []).filter((l) => l.status !== "pending").map((l) => linkView(l, req)), enabled: providerStatus(), prefs: prefs || { recovery_source: "auto", activity_source: "auto" } };
 }
 
 async function syncLinks(db, aid, only) {
@@ -73,15 +74,18 @@ export default async function handler(req, res) {
         const today = ymdET(), from = ymdAdd(today, -35);
         const [{ data: aths }, { data: daily }, { data: prs }, { data: wk }, { data: links }] = await Promise.all([
           db.from("athletes").select("id,name,photo_url,role,status").eq("status", "active"),
-          db.from("wellness_daily").select("athlete_id,date,source,readiness,sleep_min,sleep_score,hrv_ms,rhr,temp_dev,steps,strain,feel").gte("date", from),
+          db.from("wellness_daily").select("athlete_id,date,source,readiness,sleep_min,sleep_score,hrv_ms,rhr,resp_rate,temp_dev,wrist_temp,bedtime,steps,active_kcal,strain,feel").gte("date", from),
           db.from("pr_log").select("athlete_id,date").gte("date", from),
-          db.from("wellness_workouts").select("athlete_id,start_at,duration_min").gte("start_at", from + "T00:00:00Z"),
+          db.from("wellness_workouts").select("athlete_id,source,start_at,end_at,duration_min").gte("start_at", from + "T00:00:00Z"),
           db.from("wellness_links").select("athlete_id,provider,status"),
         ]);
+        const { data: allPrefs } = await db.from("wellness_prefs").select("athlete_id,recovery_source,activity_source");
+        const prefOf = (id) => (allPrefs || []).find((p) => p.athlete_id === id) || null;
         const toY = (t) => ymdET(new Date(t));
         const team = (aths || []).map((a) => {
-          const merged = mergeDaily((daily || []).filter((r) => r.athlete_id === a.id));
-          const load = loadByDate((prs || []).filter((r) => r.athlete_id === a.id), (wk || []).filter((w) => w.athlete_id === a.id), toY);
+          const pf = prefOf(a.id);
+          const merged = mergeDaily((daily || []).filter((r) => r.athlete_id === a.id), pf);
+          const load = loadByDate((prs || []).filter((r) => r.athlete_id === a.id), pickWorkouts((wk || []).filter((w) => w.athlete_id === a.id), pf), toY);
           const sc = scoreDay(merged, load, today);
           return {
             id: a.id, name: a.name, photo_url: a.photo_url, role: a.role,
@@ -139,15 +143,32 @@ export default async function handler(req, res) {
       const state = Array.from(crypto.randomBytes(8), (b) => "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"[b % 57]).join("");
       const { data: cur } = await db.from("wellness_links").select("status").eq("athlete_id", aid).eq("provider", p).maybeSingle();
       const row = { athlete_id: aid, provider: p, oauth_state: state, oauth_state_at: new Date().toISOString() };
+      let challenge;
+      if (ad.pkce) { // Garmin: PKCE verifier kept server-side until the athlete comes back
+        row.oauth_verifier = crypto.randomBytes(48).toString("base64url");
+        challenge = crypto.createHash("sha256").update(row.oauth_verifier).digest("base64url");
+      }
       if (!cur) row.status = "pending";
       const { error } = await db.from("wellness_links").upsert(row, { onConflict: "athlete_id,provider" });
       if (error) throw error;
-      return res.json({ url: ad.authorizeUrl(state, redirectUri(req, p)) });
+      return res.json({ url: ad.authorizeUrl(state, redirectUri(req, p), challenge) });
     }
 
     if (action === "sync") {
       const r = await syncLinks(db, aid, req.body.provider || null);
       return res.json({ ok: true, results: r });
+    }
+
+    if (action === "prefs") {
+      const ok = (v) => v === "auto" || PROVIDERS.includes(v);
+      const rec = req.body.recovery_source, act = req.body.activity_source;
+      if ((rec != null && !ok(rec)) || (act != null && !ok(act))) return res.status(400).json({ error: "bad_request" });
+      const row = { athlete_id: aid, updated_at: new Date().toISOString() };
+      if (rec != null) row.recovery_source = rec;
+      if (act != null) row.activity_source = act;
+      const { error } = await db.from("wellness_prefs").upsert(row, { onConflict: "athlete_id" });
+      if (error) throw error;
+      return res.json({ ok: true });
     }
 
     if (action === "disconnect") {
