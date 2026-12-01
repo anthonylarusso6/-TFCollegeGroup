@@ -23,6 +23,12 @@ export default async function handler(req, res) {
         return res.status(400).json({ error: "bad_json", note: "Set Request Body to JSON in Get Contents of URL." });
       }
     }
+    // "?for=today": a copy of the yesterday shortcut pointed at today. Its y_* totals belong to today.
+    if (String(req.query.for || "").toLowerCase() === "today" && body && typeof body === "object" && !Array.isArray(body)) {
+      const t = {};
+      for (const [k, v] of Object.entries(body)) t[/^y_/i.test(k) ? "t_" + k.slice(2) : k] = v;
+      body = t;
+    }
     const { days, workouts } = parseAppleIngest(body);
     const nDays = await saveDaily(db, link.athlete_id, "apple", days);
     const nW = await saveWorkouts(db, link.athlete_id, "apple", workouts);
