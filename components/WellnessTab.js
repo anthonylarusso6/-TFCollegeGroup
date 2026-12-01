@@ -237,6 +237,13 @@ function DevicesSheet({ links, enabled, onClose, onChanged }) {
                 <span className={"wl-dev-ic is-" + p} aria-hidden="true">{PROVIDERS[p].short.slice(0, 1)}</span>
                 <div className="wl-dev-txt">
                   <b>{PROVIDERS[p].name}</b>
+                  {l?.last_sync_at && <small className={"wl-dev-last" + (l.last_error ? " is-warn" : " is-ok")}>{(() => {
+                    const t = new Date(l.last_sync_at).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });
+                    if (!l.last_error) return "✓ Last data " + t;
+                    if (/^nothing recognized/.test(l.last_error)) return "Last upload " + t + " had no numbers. Check the shortcut.";
+                    if (/^not JSON/.test(l.last_error)) return "Last upload " + t + " wasn't JSON. Set Request Body to JSON.";
+                    return "Last sync " + t + " had a problem. Try again.";
+                  })()}</small>}
                   <small>{l?.status === "reconnect" ? "Needs reconnecting" : on ? (l.last_sync_at ? "Synced " + new Date(l.last_sync_at).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Connected") : l?.status === "waiting" ? "Waiting for first upload" : avail ? "Not connected" : "Coming soon"}</small>
                 </div>
                 {p === "apple"
