@@ -16,12 +16,20 @@ export default async function handler(req, res) {
   if (!link) return res.status(404).json({ error: "unknown_link" });
   try {
     let body = req.body;
-    if (typeof body === "string") { try { body = JSON.parse(body); } catch (e) { return res.status(400).json({ error: "bad_json" }); } }
+    if (typeof body === "string") {
+      try { body = JSON.parse(body); }
+      catch (e) {
+        await db.from("wellness_links").update({ last_sync_at: new Date().toISOString(), last_error: "not JSON: " + body.slice(0, 1500) }).eq("athlete_id", link.athlete_id).eq("provider", "apple");
+        return res.status(400).json({ error: "bad_json", note: "Set Request Body to JSON in Get Contents of URL." });
+      }
+    }
     const { days, workouts } = parseAppleIngest(body);
     const nDays = await saveDaily(db, link.athlete_id, "apple", days);
     const nW = await saveWorkouts(db, link.athlete_id, "apple", workouts);
-    await db.from("wellness_links").update({ status: "connected", last_sync_at: new Date().toISOString(), last_error: null }).eq("athlete_id", link.athlete_id).eq("provider", "apple");
-    return res.json({ ok: true, days: nDays, workouts: nW });
+    // Nothing recognized? Keep a short preview of what arrived so setup problems can be fixed.
+    const preview = !nDays && !nW ? "nothing recognized: " + (typeof body === "string" ? body : JSON.stringify(body)).slice(0, 1500) : null;
+    await db.from("wellness_links").update({ status: "connected", last_sync_at: new Date().toISOString(), last_error: preview }).eq("athlete_id", link.athlete_id).eq("provider", "apple");
+    return res.json({ ok: true, days: nDays, workouts: nW, note: !nDays && !nW ? "Nothing recognized. Send fields like sleep_hours, hrv and resting_hr as numbers." : undefined });
   } catch (e) {
     await db.from("wellness_links").update({ last_error: String(e?.message || e).slice(0, 300) }).eq("athlete_id", link.athlete_id).eq("provider", "apple");
     return res.status(500).json({ error: "server_error" });
