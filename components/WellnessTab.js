@@ -142,6 +142,39 @@ function Trend({ title, unit, points, color, fmt = (v) => Math.round(v), goodUp 
   );
 }
 
+// ── Apple: the app can start the athlete's shortcut ────────────────────────
+// Opening TF College hands off to Shortcuts (phone is unlocked, so Health is
+// readable); the athlete taps "◀ TF College" to come back and the page refreshes.
+const AUTO_KEY = "tf_apple_autosync", NAME_KEY = "tf_apple_shortcut", LAST_KEY = "tf_apple_last_run";
+const AUTO_GAP_MS = 3 * 3600 * 1000;
+const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+const isIOS = () => typeof navigator !== "undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent || "");
+export function appleShortcutName() { return lsGet(NAME_KEY) || "TF Activity Sync"; }
+export function runAppleShortcut() {
+  lsSet(LAST_KEY, String(Date.now()));
+  window.location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(appleShortcutName());
+}
+// Called when the app opens: runs the shortcut if auto-sync is on and it's been a while.
+function maybeAutoSync(links) {
+  if (!isIOS() || lsGet(AUTO_KEY) !== "1") return false;
+  const apple = (links || []).find((l) => l.provider === "apple");
+  if (!apple) return false;
+  const last = Math.max(Number(lsGet(LAST_KEY) || 0), apple.last_sync_at ? new Date(apple.last_sync_at).getTime() : 0);
+  if (Date.now() - last < AUTO_GAP_MS) return false;
+  runAppleShortcut();
+  return true;
+}
+// Reload when the athlete comes back to the app (e.g. from Shortcuts).
+function useOnReturn(fn) {
+  useEffect(() => {
+    let lastRun = Date.now();
+    const h = () => { if (document.visibilityState === "visible" && Date.now() - lastRun > 4000) { lastRun = Date.now(); fn(); } };
+    document.addEventListener("visibilitychange", h);
+    return () => document.removeEventListener("visibilitychange", h);
+  }, []);
+}
+
 // Text an athlete pastes into Shortcuts ("Describe a shortcut"), with their link filled in.
 // The shortcut sends raw Health readings; the app adds them up (Shortcuts' own
 // math step tended to send empty numbers). Two short descriptions build more
@@ -234,6 +267,25 @@ function SourcePicker({ links, prefs, onSaved }) {
   );
 }
 
+function AutoSyncSetting() {
+  const [on, setOn] = useState(lsGet(AUTO_KEY) === "1");
+  const [name, setName] = useState(appleShortcutName());
+  return (
+    <div className="wl-auto">
+      <label className="wl-switch">
+        <input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); lsSet(AUTO_KEY, e.target.checked ? "1" : null); }} />
+        <span><b>Sync when I open TF College</b><small>Runs your shortcut, then tap "◀ TF College" to come back. At most every 3 hours.</small></span>
+      </label>
+      <div className="wl-scale wl-pick" role="radiogroup" aria-label="Which shortcut">
+        {["TF Activity Sync", "TF Sleep Sync"].map((n) => (
+          <button key={n} role="radio" aria-checked={name === n} className={"tfx-press" + (name === n ? " is-on" : "")} onClick={() => { setName(n); lsSet(NAME_KEY, n); }}>{n.replace("TF ", "")}</button>
+        ))}
+      </div>
+      <button className="tfx-btn-ghost tfx-press wl-wide" onClick={runAppleShortcut}>Run it now</button>
+    </div>
+  );
+}
+
 function DevicesSheet({ links, enabled, prefs, onClose, onChanged }) {
   const [apple, setApple] = useState(null), [busy, setBusy] = useState(""), [msg, setMsg] = useState(""), [copied, setCopied] = useState("");
   const [uh, setUh] = useState(false), [uhEmail, setUhEmail] = useState("");
@@ -311,12 +363,13 @@ function DevicesSheet({ links, enabled, prefs, onClose, onChanged }) {
               <li><b>Health</b> app → your picture → <b>Apps → Shortcuts → Turn On All</b>.</li>
               <li>Tap <b>Copy activity shortcut</b>, open <b>Shortcuts</b>, tap <b>+</b> and paste. It sends calories, miles, steps and exercise minutes.</li>
               <li>If your watch is how you track sleep, tap <b>Copy sleep shortcut</b> and do the same. Skip it if a ring tracks your sleep.</li>
-              <li><b>Automation</b> → <b>+</b> → <b>App</b> → pick an app you open every morning (like Messages) → <b>Is Opened</b> → <b>Run Immediately</b> → pick <b>TF Sleep Sync</b> (or <b>TF Activity Sync</b> if you skipped sleep). Your iPhone only shares Health data while it's unlocked, so this beats an alarm trigger.</li>
+              <li>Turn on <b>Sync when I open TF College</b> below. Opening the app then sends your latest numbers (your phone is unlocked, so Health can be read) and you tap <b>◀ TF College</b> to come back.</li>
             </ol>
             <div className="wl-row-btns">
               <button className="tfx-btn tfx-press" onClick={() => copy("act")}>{copied === "act" ? "Copied ✓" : "Copy activity shortcut"}</button>
               <button className="tfx-btn-ghost tfx-press" onClick={() => copy("sleep")}>{copied === "sleep" ? "Copied ✓" : "Copy sleep shortcut"}</button>
             </div>
+            <AutoSyncSetting />
             <div className="wl-url"><code>{apple}</code><button className="tfx-btn-ghost tfx-press" onClick={() => copy("link")}>{copied === "link" ? "Copied" : "Copy link"}</button></div>
             <p className="wl-fine">Wear your watch to sleep. Already use Health Auto Export? Paste the same link into a REST API automation there.</p>
             <p className="wl-fine">This link is private to you. Anyone with it can add data to your account. <button className="wl-linkbtn" onClick={() => openApple(true)}>Make a new link</button>{appleLink && <> · <button className="wl-linkbtn" onClick={() => disconnect("apple")}>Disconnect</button></>}</p>
@@ -341,6 +394,7 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
     } catch (e) { setErr("Couldn't load your wellness data. Check your connection and try again."); }
   };
   useEffect(() => { load(); }, [athleteId]);
+  useOnReturn(() => load());
   useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(""), 4000); return () => clearTimeout(t); }, [toast]);
 
   const m = useMemo(() => {
@@ -403,6 +457,7 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
       {toast && <div className="wl-toast" role="status">{toast}</div>}
       <header className="wl-head">
         <div><div className="tfx-eyebrow">Wellness</div><h2>{view === "today" ? (isToday ? "Ready for the day" : dayLabel(day)) : "Trends"}</h2><p>{view === "today" ? (isToday ? dayLabel(day) : "Tap Today to come back") : `Last ${range} days`}{connected.length ? " · " + connected.map((l) => PROVIDERS[l.provider].short).join(", ") : ""}</p></div>
+        {isIOS() && data?.links?.some((l) => l.provider === "apple") && <button className="wl-iconbtn tfx-press" onClick={runAppleShortcut} aria-label="Sync Apple Watch now" title="Sync Apple Watch now"><Icon name="refreshCw" size={17} color="currentColor" /></button>}
         <button className="wl-iconbtn tfx-press" onClick={() => setSheet("devices")} aria-label="Devices"><Icon name="smartphone" size={18} color="currentColor" /></button>
       </header>
       <div className="ir-seg" role="tablist" aria-label="View">
@@ -605,6 +660,9 @@ function HeroScore({ score, animKey }) {
 
 export function WellnessHomeCard({ onOpen }) {
   const [s, setS] = useState(undefined);
+  const [tick, setTick] = useState(0);
+  const autoTried = useRef(false);
+  useOnReturn(() => setTick((t) => t + 1));
   useEffect(() => {
     let live = true;
     (async () => {
@@ -615,10 +673,11 @@ export function WellnessHomeCard({ onOpen }) {
         const merged = mergeDaily(j.daily, j.prefs);
         const sc = scoreDay(merged, loadByDate(j.prs, pickWorkouts(j.workouts, j.prefs), ymdOf), j.today);
         if (live) setS({ sc, checked: !!merged[j.today]?.feel, devices: j.links.filter((l) => l.status !== "waiting").length });
+        if (live && !autoTried.current) { autoTried.current = true; maybeAutoSync(j.links); }
       } catch (e) { if (live) setS(null); }
     })();
     return () => { live = false; };
-  }, []);
+  }, [tick]);
   if (s === undefined) return null;
   const sc = s?.sc, col = sc ? BAND[sc.band] : "var(--tx3)";
   return (

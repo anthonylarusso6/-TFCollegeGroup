@@ -235,3 +235,14 @@ html[data-mood="wl-easy"]   { --amb-1: #a04a40; --amb-2: #8a4a4f; --amb-3: #5a2f
 .wl-dev-last.is-warn { color: #e3b04b !important; }
 .wl-pick { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); }
 .wl-sources .wl-q > span em { font-style: normal; font-weight: 500; margin-left: 4px; }
+/* Apple auto-sync setting */
+.wl-auto { display: grid; gap: 10px; padding: 12px; border-radius: 14px; background: var(--wl-card2, var(--glass)); border: 1px solid var(--wl-line, var(--glass-line)); }
+.wl-switch { display: flex; align-items: flex-start; gap: 12px; cursor: pointer; }
+.wl-switch input { appearance: none; -webkit-appearance: none; flex-shrink: 0; width: 46px; height: 28px; margin: 2px 0 0; border-radius: 999px; position: relative; cursor: pointer;
+  background: var(--track, rgba(127,127,127,0.3)) !important; border: 0 !important; transition: background 0.2s ease; }
+.wl-switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.3); transition: transform 0.2s var(--spring); }
+.wl-switch input:checked { background: #4cc38a !important; }
+.wl-switch input:checked::after { transform: translateX(18px); }
+.wl-switch span { display: grid; gap: 2px; font-family: var(--font-ui); }
+.wl-switch b { font-size: 14.5px; color: var(--tx); }
+.wl-switch small { font-size: 12.5px; line-height: 1.4; color: var(--tx2); }
