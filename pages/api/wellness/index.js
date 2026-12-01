@@ -138,6 +138,9 @@ export default async function handler(req, res) {
         // Partner-style providers (no OAuth): link by the email on the athlete's account.
         const email = String(req.body.email || "").trim().toLowerCase();
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: "email_required" });
+        // One Ultrahuman account per athlete: nobody can link a teammate's ring.
+        const { data: taken } = await db.from("wellness_links").select("athlete_id").eq("provider", p).eq("ext_user_id", email).neq("athlete_id", aid).limit(1);
+        if (taken?.length) return res.status(409).json({ error: "email_taken" });
         await db.from("wellness_links").upsert({ athlete_id: aid, provider: p, status: "connected", ext_user_id: email }, { onConflict: "athlete_id,provider" });
         const r = await syncLinks(db, aid, p);
         if (r[p] === "error") {
