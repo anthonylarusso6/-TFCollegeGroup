@@ -293,7 +293,7 @@ function DevicesSheet({ links, enabled, prefs, onClose, onChanged }) {
   const post = async (body) => {
     const r = await fetch("/api/wellness", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error === "not_configured" ? "This one isn't switched on yet. Coach Ant is setting it up." : j.error === "email_required" ? "Enter the email on your Ultrahuman account." : r.status === 401 ? "Sign out and back in, then try again." : "Something went wrong. Try again.");
+    if (!r.ok) throw new Error(j.error === "not_configured" ? "This one isn't switched on yet. Coach Ant is setting it up." : j.error === "email_required" ? "Enter the email on your Ultrahuman account." : j.error === "uh_not_found" ? "Ultrahuman didn't find data for that email. Check the spelling, and make sure data sharing is allowed in the Ultrahuman app." : r.status === 401 ? "Sign out and back in, then try again." : "Something went wrong. Try again.");
     return j;
   };
   const openApple = async (reset) => { setUh(false); setBusy("apple"); setMsg(""); try { const j = await post({ action: reset ? "apple-reset" : "apple" }); setApple(j.uploadUrl); onChanged(); } catch (e) { setMsg(e.message); } setBusy(""); };
@@ -342,11 +342,13 @@ function DevicesSheet({ links, enabled, prefs, onClose, onChanged }) {
         {uh && (
           <section className="wl-apple">
             <div className="tfx-eyebrow">Ultrahuman Ring</div>
-            <ol>
-              <li>In the Ultrahuman app, go to <b>Profile → Settings → Partner ID</b>.</li>
-              <li>Enter the code <b className="tfx-num">{enabled?.ultrahumanCode || "from Coach Ant"}</b> and save.</li>
-              <li>Type the email on your Ultrahuman account below.</li>
-            </ol>
+            {enabled?.ultrahumanCode ? (
+              <ol>
+                <li>In the Ultrahuman app, go to <b>Profile → Settings → Partner ID</b>.</li>
+                <li>Enter the code <b className="tfx-num">{enabled.ultrahumanCode}</b> and save.</li>
+                <li>Type the email on your Ultrahuman account below.</li>
+              </ol>
+            ) : <p>Type the email on your Ultrahuman account. Your ring's sleep, HRV, resting heart rate and recovery sync every morning.</p>}
             <input className="tfx-field wl-email" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={uhEmail} onChange={(e) => setUhEmail(e.target.value)} aria-label="Ultrahuman account email" />
             <div className="wl-row-btns">
               <button className="tfx-btn tfx-press" disabled={busy === "ultrahuman"} onClick={() => connect("ultrahuman")}>{busy === "ultrahuman" ? "Connecting…" : "Connect Ultrahuman"}</button>

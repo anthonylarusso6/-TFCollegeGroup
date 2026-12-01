@@ -140,6 +140,13 @@ export default async function handler(req, res) {
         if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return res.status(400).json({ error: "email_required" });
         await db.from("wellness_links").upsert({ athlete_id: aid, provider: p, status: "connected", ext_user_id: email }, { onConflict: "athlete_id,provider" });
         const r = await syncLinks(db, aid, p);
+        if (r[p] === "error") {
+          const { data: l } = await db.from("wellness_links").select("last_error").eq("athlete_id", aid).eq("provider", p).maybeSingle();
+          if (/^404/.test(l?.last_error || "")) { // wrong email or sharing not allowed: don't leave a dead link behind
+            await db.from("wellness_links").delete().eq("athlete_id", aid).eq("provider", p);
+            return res.status(400).json({ error: "uh_not_found" });
+          }
+        }
         return res.json({ ok: true, sync: r[p] });
       }
       // Short single-use state (WHOOP requires 8 characters), matched on return.

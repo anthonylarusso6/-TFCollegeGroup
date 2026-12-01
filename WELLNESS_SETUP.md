@@ -38,15 +38,18 @@ dashboard. WHOOP reviews it by hand and wants specific answers, and you must hav
 tested with at least one member first.
 
 ## Ultrahuman
-Preferred: **sign-in** (athletes tap Connect and log in with Ultrahuman).
-1. At https://vision.ultrahuman.com/developer-docs (OAuth tab) create an OAuth app with
-   redirect URL `https://www.tfcollegegroup.com/api/wellness/callback/ultrahuman`.
-2. Set `ULTRAHUMAN_CLIENT_ID` and `ULTRAHUMAN_CLIENT_SECRET`.
+Quickest (free, no approval): a **personal API token**.
+1. Log in at https://vision.ultrahuman.com/developer with your Ultrahuman account and
+   create a Personal API token.
+2. Set `ULTRAHUMAN_API_TOKEN` to it in Vercel, then redeploy.
+3. In the app: Wellness → Devices → Ultrahuman → Connect, and type your Ultrahuman email.
+Your own ring works right away. Other athletes' rings work once they allow data sharing
+with you in the Ultrahuman app; if Ultrahuman gives you a partner code, also set
+`ULTRAHUMAN_PARTNER_CODE` and the app shows athletes where to enter it.
 
-Fallback: the UltraSignal partner token. Set `ULTRAHUMAN_API_TOKEN` and
-`ULTRAHUMAN_PARTNER_CODE`. Athletes enter the code in the Ultrahuman app
-(Profile → Settings → Partner ID) and type their Ultrahuman email in Wellness → Devices.
-Ultrahuman may ask you to apply as a partner first.
+Later, for one-tap sign-in: create an OAuth app in the developer portal with redirect URL
+`https://www.tfcollegegroup.com/api/wellness/callback/ultrahuman` and set
+`ULTRAHUMAN_CLIENT_ID` and `ULTRAHUMAN_CLIENT_SECRET`.
 
 ## Garmin
 1. Apply for the free **Starter** tier of the Garmin Connect Developer Program:
