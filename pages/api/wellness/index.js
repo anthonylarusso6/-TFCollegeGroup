@@ -12,7 +12,7 @@ import crypto from "crypto";
 import { admin, sessionFrom } from "../../../lib/serverAuth";
 import { saveDaily, ymdET, newIngestKey } from "../../../lib/wellnessServer";
 import { ADAPTERS, providerStatus, redirectUri } from "../../../lib/wellnessProviders";
-import { mergeDaily, loadByDate, scoreDay, ymdAdd, pickWorkouts } from "../../../lib/readiness";
+import { mergeDaily, loadByDate, scoreDay, ymdAdd, pickWorkouts, calibration } from "../../../lib/readiness";
 
 const PROVIDERS = ["apple", "oura", "whoop", "ultrahuman", "garmin"];
 const SYNC_GAP_MS = 10 * 60 * 1000;
@@ -86,11 +86,14 @@ export default async function handler(req, res) {
           const pf = prefOf(a.id);
           const merged = mergeDaily((daily || []).filter((r) => r.athlete_id === a.id), pf);
           const load = loadByDate((prs || []).filter((r) => r.athlete_id === a.id), pickWorkouts((wk || []).filter((w) => w.athlete_id === a.id), pf), toY, merged);
-          const sc = scoreDay(merged, load, today);
+          const cal = calibration(merged, today);
+          const sc = cal.done ? scoreDay(merged, load, today) : null;
           return {
             id: a.id, name: a.name, photo_url: a.photo_url, role: a.role,
             devices: (links || []).filter((l) => l.athlete_id === a.id).map((l) => l.provider),
             today: sc ? { score: sc.score, band: sc.band, notes: sc.notes, sleep_min: sc.day.sleep_min ?? null, sources: sc.sources } : null,
+            learning: !cal.done && cal.days > 0 ? cal.days : null,
+            early: cal.early ? cal.days : null,
           };
         });
         return res.json({ today, team });

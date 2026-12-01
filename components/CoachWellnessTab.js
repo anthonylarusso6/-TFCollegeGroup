@@ -21,7 +21,8 @@ export default function CoachWellnessTab() {
   if (!d) return <div className="tfx wl"><div className="tfx-card wl-skel is-short" /><div className="tfx-card wl-skel" /></div>;
   const rows = [...d.team].sort((a, b) => (a.today?.score ?? 999) - (b.today?.score ?? 999));
   const count = (b) => d.team.filter((a) => a.today?.band === b).length;
-  const none = d.team.filter((a) => !a.today).length;
+  const none = d.team.filter((a) => !a.today && !a.learning).length;
+  const learning = d.team.filter((a) => a.learning).length;
   const withDevice = d.team.filter((a) => a.devices.length).length;
   return (
     <div className="tfx wl">
@@ -31,7 +32,7 @@ export default function CoachWellnessTab() {
       </header>
       <div className="wl-stats is-4 cwl-sum">
         {["ready", "steady", "easy"].map((b) => <div key={b} style={{ "--c": BAND[b] }}><b className="tfx-num">{count(b)}</b><small>{LABEL[b]}</small></div>)}
-        <div><b className="tfx-num">{none}</b><small>No data</small></div>
+        <div><b className="tfx-num">{none + learning}</b><small>{learning ? `${learning} learning` : "No data"}</small></div>
       </div>
       <section className="tfx-card wl-card">
         <div className="tfx-eyebrow">Lowest first</div>
@@ -40,10 +41,10 @@ export default function CoachWellnessTab() {
             const t = a.today, col = t ? BAND[t.band] : "var(--tx3)", isOpen = open === a.id;
             return (
               <button key={a.id} className={"cwl-row tfx-press" + (isOpen ? " is-open" : "")} style={{ "--c": col }} onClick={() => setOpen(isOpen ? null : a.id)} aria-expanded={isOpen}>
-                <span className="cwl-score tfx-num">{t ? t.score : "—"}</span>
+                <span className="cwl-score tfx-num">{t ? t.score : a.learning ? a.learning + "d" : "—"}</span>
                 <span className="cwl-txt">
                   <b>{a.name}</b>
-                  <small>{t ? LABEL[t.band] + (t.sleep_min != null ? " · slept " + fmtMin(t.sleep_min) : "") : "No check-in or device data today"}</small>
+                  <small>{t ? LABEL[t.band] + (a.early ? " · early read" : "") + (t.sleep_min != null ? " · slept " + fmtMin(t.sleep_min) : "") : a.learning ? `Learning their normal · day ${a.learning} of 7` : "No check-in or device data today"}</small>
                   {isOpen && (
                     <span className="cwl-more">
                       {t?.notes?.length ? t.notes.map((n, i) => <span key={i}>{n}</span>) : <span>{t ? "Nothing flagged." : "Ask them to do the morning check-in."}</span>}

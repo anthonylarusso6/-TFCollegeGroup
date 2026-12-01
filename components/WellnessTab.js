@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "./Icon";
 import { smoothPath } from "../lib/chart";
 import { setMood } from "../lib/ambient";
-import { PROVIDERS, mergeDaily, loadByDate, scoreDay, ymdAdd, acwr as acwrOf, pickWorkouts } from "../lib/readiness";
+import { PROVIDERS, mergeDaily, loadByDate, scoreDay, ymdAdd, acwr as acwrOf, pickWorkouts, calibration, CALIBRATION_DAYS, CALIBRATION_MIN } from "../lib/readiness";
 
 const TZ = "America/New_York";
 const ymdOf = (t) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(t));
@@ -404,7 +404,9 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
     const load = loadByDate(data.prs, workouts, ymdOf, merged);
     const today = data.today;
     const scoreCache = {};
-    const scoreOf = (dd) => (dd in scoreCache ? scoreCache[dd] : (scoreCache[dd] = scoreDay(merged, load, dd)));
+    // No score or advice until the athlete has 14 days of data.
+    const calOf = (dd) => calibration(merged, dd);
+    const scoreOf = (dd) => (dd in scoreCache ? scoreCache[dd] : (scoreCache[dd] = calOf(dd).done ? scoreDay(merged, load, dd) : null));
     const series = (n, end = today) => Array.from({ length: n }, (_, i) => ymdAdd(end, -(n - 1 - i)));
     const baseAt = (f, at) => { const v = []; for (let i = 1; i <= 28; i++) { const x = merged[ymdAdd(at, -i)]; if (x && x[f] != null) v.push(Number(x[f])); } if (v.length < 3) return null; v.sort((a, b) => a - b); return v[Math.floor(v.length / 2)]; };
     const sessions = {};
@@ -415,7 +417,7 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
     // Default view: today, or the latest day with a score this week.
     let start = today;
     if (!scoreOf(today)) for (let i = 1; i < 7; i++) { const dd = ymdAdd(today, -i); if (scoreOf(dd)) { start = dd; break; } }
-    return { merged, load, today, scoreOf, series, baseAt, sessions, wkByDay, acwrAt, start };
+    return { merged, load, today, scoreOf, calOf, series, baseAt, sessions, wkByDay, acwrAt, start };
   }, [data]);
 
   const day = sel || m?.start;
@@ -427,6 +429,7 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
   if (!data || !m) return <div className="tfx wl"><div className="tfx-card wl-skel" /><div className="tfx-card wl-skel is-short" /></div>;
 
   const isToday = day === m.today;
+  const cal = m.calOf(day);
   const col = sc ? BAND[sc.band] : "var(--tx3)";
   const d = m.merged[day] || {};
   const connected = data.links.filter((l) => l.status !== "waiting");
@@ -470,13 +473,22 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
         <DayStrip days={strip} sel={day} onPick={setSel} />
 
         <section key={"hero" + day} className="tfx-card wl-hero wl-in" style={{ "--c": col, ...rise() }}>
+          {!cal.done ? (
+            <Dial value={(cal.days / CALIBRATION_MIN) * 100} color="#6aa7c8" animKey={day}>
+              <span className="wl-dial-lbl">Learning your normal</span>
+              <b className="tfx-num wl-score wl-cal">{cal.days}<small>/{CALIBRATION_MIN}</small></b>
+              <span className="wl-dial-sub wl-cal-sub">days of data</span>
+            </Dial>
+          ) : (
           <Dial value={sc?.score ?? null} color={col} animKey={day}>
             <span className="wl-dial-lbl">Readiness</span>
             <HeroScore score={sc?.score ?? null} animKey={day} />
             <span className="wl-dial-sub">{sc ? sc.title : isToday ? "No data yet" : "No data"}</span>
           </Dial>
+          )}
           {sc && <p className="wl-basis">Last night's sleep · recovery · yesterday's training</p>}
-          {sc ? <p className="wl-tip">{sc.tip}</p> : <p className="wl-tip">{isToday ? "Do the 20-second check-in or connect a device to get your score." : "Nothing was logged this day."}</p>}
+          {cal.early && sc && <span className="wl-early">Early read · day {cal.days} of {CALIBRATION_DAYS} · sharpens at {CALIBRATION_DAYS} days</span>}
+          {!cal.done ? <p className="wl-tip">{cal.days === 0 ? "Wear your device every day (or do the morning check-in). Your readiness score starts after 7 days of data and sharpens by day 14." : `${CALIBRATION_MIN - cal.days} more day${CALIBRATION_MIN - cal.days === 1 ? "" : "s"} of data until your first readiness score. Keep wearing your device to sleep.`}</p> : sc ? <p className="wl-tip">{sc.tip}</p> : <p className="wl-tip">{isToday ? "Do the 20-second check-in or connect a device to get your score." : "Nothing was logged this day."}</p>}
           <div className="wl-srcs">
             {(sc?.sources || []).map((s) => <span key={s} className="wl-src">{PROVIDERS[s]?.short || s}</span>)}
             {sc?.provider != null && <span className="wl-src is-dim">{PROVIDERS[sc.basis]?.short || "Device"} score {Math.round(sc.provider)}</span>}
@@ -682,22 +694,24 @@ export function WellnessHomeCard({ onOpen }) {
         if (!r.ok) { if (live) setS(null); return; }
         const j = await r.json();
         const merged = mergeDaily(j.daily, j.prefs);
-        const sc = scoreDay(merged, loadByDate(j.prs, pickWorkouts(j.workouts, j.prefs), ymdOf, merged), j.today);
-        if (live) setS({ sc, checked: !!merged[j.today]?.feel, devices: j.links.filter((l) => l.status !== "waiting").length });
+        const cal = calibration(merged, j.today);
+        const sc = cal.done ? scoreDay(merged, loadByDate(j.prs, pickWorkouts(j.workouts, j.prefs), ymdOf, merged), j.today) : null;
+        if (live) setS({ sc, cal, checked: !!merged[j.today]?.feel, devices: j.links.filter((l) => l.status !== "waiting").length });
         if (live && !autoTried.current) { autoTried.current = true; maybeAutoSync(j.links); }
       } catch (e) { if (live) setS(null); }
     })();
     return () => { live = false; };
   }, [tick]);
   if (s === undefined) return null;
-  const sc = s?.sc, col = sc ? BAND[sc.band] : "var(--tx3)";
+  const sc = s?.sc, cal = s?.cal, learning = cal && !cal.done && cal.days > 0;
+  const col = sc ? BAND[sc.band] : learning ? "#6aa7c8" : "var(--tx3)";
   return (
     <button className="wl-home tfx-press" onClick={onOpen} style={{ "--c": col }}>
-      <Ring pct={sc ? sc.score / 100 : null} color={col} size={58} stroke={6} animKey={sc ? sc.score : "none"}><span className="wl-home-n tfx-num">{sc ? sc.score : "—"}</span></Ring>
+      <Ring pct={sc ? sc.score / 100 : learning ? cal.days / cal.min : null} color={col} size={58} stroke={6} animKey={sc ? sc.score : learning ? "l" + cal.days : "none"}><span className="wl-home-n tfx-num">{sc ? sc.score : learning ? cal.days : "—"}</span></Ring>
       <span className="wl-home-txt">
-        <span>Ready for the day</span>
-        <b>{sc ? sc.title : "How are you today?"}</b>
-        <small>{sc ? sc.tip : s?.devices ? "Waiting on your device to sync." : "20-second check-in or connect your watch or ring."}</small>
+        <span>{learning ? "Learning your normal" : "Ready for the day"}</span>
+        <b>{sc ? sc.title + (cal?.early ? " · early read" : "") : learning ? `Day ${cal.days} of ${cal.min}` : "How are you today?"}</b>
+        <small>{sc ? sc.tip : learning ? "Your first readiness score comes after 7 days of data." : s?.devices ? "Waiting on your device to sync." : "20-second check-in or connect your watch or ring."}</small>
       </span>
       <Icon name="chevronRight" size={18} color="currentColor" />
     </button>
