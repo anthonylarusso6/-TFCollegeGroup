@@ -6,7 +6,7 @@ import { BG, PUR, RED, GREEN, GOLD, STEEL, ORANGE, ATHLETE_SAFE_COLS } from "../
 import { getTier, BRACELETS } from "../lib/teams";
 import { nowEST } from "../lib/dates";
 import { ErrorBoundary } from "../components/ErrorBoundary";
-import WellnessTab, { WellnessHomeCard, autoSyncAppleOnOpen } from "../components/WellnessTab";
+import WellnessTab, { WellnessHomeCard, autoSyncAppleOnOpen, AppleSyncOverlay } from "../components/WellnessTab";
 import DailyWord from "../components/DailyWord";
 import ClassCountdown from "../components/ClassCountdown";
 import Goals from "../components/Goals";
@@ -1063,6 +1063,7 @@ export default function Athlete(){
     return(
       <>
         <Head><title>Check In — TF College Group</title></Head>
+        <AppleSyncOverlay/>
         <div style={{minHeight:"100vh",background:"transparent",fontFamily:"Georgia, serif",maxWidth:480,margin:"0 auto",padding:"3rem 1.5rem 2rem",textAlign:"center",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center"}}>
           {/* Top accent line */}
           <div style={{position:"fixed",top:0,left:0,right:0,height:3,background:"linear-gradient(90deg,transparent,"+accentColor+",transparent)",maxWidth:480,margin:"0 auto"}}/>
@@ -1194,6 +1195,7 @@ export default function Athlete(){
       <>
         <style>{`@keyframes tfSlideFromRight{from{transform:translateX(52px) scale(0.98);opacity:0}to{transform:translateX(0) scale(1);opacity:1}}@keyframes tfSlideFromLeft{from{transform:translateX(-52px) scale(0.98);opacity:0}to{transform:translateX(0) scale(1);opacity:1}}@keyframes tfJiggle{0%{transform:rotate(-1.5deg) scale(1.03)}100%{transform:rotate(1.5deg) scale(1.03)}}`}</style>
         <Head><title>{selectedAthlete.name} — TF College Group</title></Head>
+        <AppleSyncOverlay/>
         {milestone&&(
           <div className="tfx ag-ms" onClick={()=>setMilestone(null)} style={{"--c":milestone.color}} role="dialog" aria-label="Milestone reached">
             <div className="ag-ms-in">

@@ -29,6 +29,9 @@ export default async function handler(req, res) {
       for (const [k, v] of Object.entries(body)) t[/^y_/i.test(k) ? "t_" + k.slice(2) : k] = v;
       body = t;
     }
+    // Keep the latest upload (this athlete's own data) so setup problems can be seen and fixed.
+    await db.from("wellness_links").update({ last_payload: (typeof body === "string" ? body : JSON.stringify(body)).slice(0, 4000), last_payload_at: new Date().toISOString() })
+      .eq("athlete_id", link.athlete_id).eq("provider", "apple").then(() => {}, () => {});
     const { days, workouts } = parseAppleIngest(body);
     const nDays = await saveDaily(db, link.athlete_id, "apple", days);
     const nW = await saveWorkouts(db, link.athlete_id, "apple", workouts);

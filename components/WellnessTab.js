@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "./Icon";
 import { smoothPath } from "../lib/chart";
 import { setMood } from "../lib/ambient";
+import { hSuccess } from "../lib/haptics";
 import { PROVIDERS, mergeDaily, loadByDate, scoreDay, ymdAdd, acwr as acwrOf, pickWorkouts, calibration, CALIBRATION_DAYS, CALIBRATION_MIN } from "../lib/readiness";
 
 const TZ = "America/New_York";
@@ -154,6 +155,7 @@ const isIOS = () => typeof navigator !== "undefined" && /iPhone|iPad|iPod/.test(
 export function appleShortcutName() { return lsGet(NAME_KEY) || "TF Activity Sync"; }
 export function runAppleShortcut() {
   lsSet(LAST_KEY, String(Date.now()));
+  try { sessionStorage.setItem("tf_apple_syncing", String(Date.now())); } catch (e) {}
   window.location.href = "shortcuts://run-shortcut?name=" + encodeURIComponent(appleShortcutName());
 }
 // Called when the app opens: runs the shortcut if auto-sync is on and it's been a while.
@@ -762,6 +764,7 @@ export function MorningBrief({ onOpenWellness, onData }) {
   const [j, setJ] = useState(undefined);
   const [tick, setTick] = useState(0);
   useOnReturn(() => setTick((t) => t + 1));
+  useEffect(() => { const h = () => setTick((t) => t + 1); window.addEventListener("tf-wellness-updated", h); return () => window.removeEventListener("tf-wellness-updated", h); }, []);
   useEffect(() => {
     let live = true;
     fetch("/api/wellness?days=35").then((r) => (r.ok ? r.json() : null)).then((x) => {
@@ -848,5 +851,53 @@ export function MorningBrief({ onOpenWellness, onData }) {
         </div>
       </div>
     </section>
+  );
+}
+
+// While the Apple shortcut runs: a "Syncing your Apple Watch…" screen when the
+// athlete lands back in the app, until the new data arrives (or it gives up).
+export function AppleSyncOverlay() {
+  const [st, setSt] = useState(null); // null | "syncing" | "done" | "failed"
+  useEffect(() => {
+    let timer = null, stopped = false;
+    const check = async () => {
+      let since = 0; try { since = Number(sessionStorage.getItem("tf_apple_syncing") || 0); } catch (e) {}
+      if (!since || Date.now() - since > 3 * 60 * 1000) { setSt(null); return; }
+      if (document.visibilityState !== "visible") return;
+      setSt("syncing");
+      const until = Date.now() + 25000;
+      const poll = async () => {
+        if (stopped) return;
+        try {
+          const r = await fetch("/api/wellness?days=7");
+          const j = r.ok ? await r.json() : null;
+          const a = j?.links?.find((l) => l.provider === "apple");
+          if (a?.last_sync_at && new Date(a.last_sync_at).getTime() >= since - 5000) {
+            try { sessionStorage.removeItem("tf_apple_syncing"); } catch (e) {}
+            setSt("done"); hSuccess();
+            window.dispatchEvent(new Event("tf-wellness-updated"));
+            timer = setTimeout(() => setSt(null), 1400); return;
+          }
+        } catch (e) {}
+        if (Date.now() > until) { try { sessionStorage.removeItem("tf_apple_syncing"); } catch (e) {} setSt("failed"); timer = setTimeout(() => setSt(null), 4000); return; }
+        timer = setTimeout(poll, 1500);
+      };
+      poll();
+    };
+    check();
+    const onVis = () => { if (document.visibilityState === "visible") { clearTimeout(timer); check(); } };
+    document.addEventListener("visibilitychange", onVis);
+    return () => { stopped = true; clearTimeout(timer); document.removeEventListener("visibilitychange", onVis); };
+  }, []);
+  if (!st) return null;
+  return (
+    <div className={"wl-syncov is-" + st} role="status" aria-live="polite">
+      <div className="wl-syncov-card">
+        {st === "syncing" && <span className="wl-syncov-spin" aria-hidden="true" />}
+        {st === "done" && <span className="wl-syncov-ok" aria-hidden="true">✓</span>}
+        <b>{st === "syncing" ? "Syncing your Apple Watch…" : st === "done" ? "Apple Watch synced" : "Sync didn't finish"}</b>
+        <small>{st === "syncing" ? "Pulling today's and yesterday's activity" : st === "done" ? "Your insights are up to date" : "Tap Sync now on Insights to try again"}</small>
+      </div>
+    </div>
   );
 }
