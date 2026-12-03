@@ -5,8 +5,10 @@
 //   POST { action: "create", kind, id, pin, approvePin? }     → { token } | { error }
 //   POST { action: "change", newPin, athleteId? } + Bearer    → { ok } (athlete: own PIN; coach: reset an athlete's)
 //   POST { action: "refresh" } + Bearer                       → { token } (renews a valid session)
+//   POST { action: "linked" } + Bearer                        → { token, role, sub } for the same person's other account
 // Athlete PINs live in athletes.pin (hidden from the public key); coach PINs in
 // the private app_pins table. 5 wrong PINs locks an account for 10 minutes.
+import { coachForAthlete, athleteForCoach } from "../../lib/linkedAccounts";
 import { admin, signToken, sessionFrom, pinHash, newSalt, validPin, sameStr, lockedFor, recordFail, clearFails } from "../../lib/serverAuth";
 
 const COACHES = ["ant", "kevin", "mcastles"];
@@ -100,6 +102,16 @@ export default async function handler(req, res) {
       if (!s || (s.role !== "athlete" && s.role !== "coach")) return res.status(401).json({ error: "signin_required" });
       if (s.role === "athlete") { const a = await athleteRow(db, s.sub); if (!a || a.status === "archived") return res.status(401).json({ error: "signin_required" }); }
       return res.json({ token: signToken({ role: s.role, sub: s.sub }) });
+    }
+
+    // Same person, other account (Coach Ant ⇄ his athlete profile): trade a valid session for the linked one.
+    if (action === "linked") {
+      const s = sessionFrom(req);
+      if (!s) return res.status(401).json({ error: "signin_required" });
+      const other = s.role === "athlete" ? { role: "coach", sub: coachForAthlete(s.sub) } : s.role === "coach" ? { role: "athlete", sub: athleteForCoach(s.sub) } : null;
+      if (!other?.sub) return res.status(404).json({ error: "not_linked" });
+      if (other.role === "athlete") { const a = await athleteRow(db, other.sub); if (!a || a.status === "archived") return res.status(404).json({ error: "not_linked" }); }
+      return res.json({ token: signToken(other), role: other.role, sub: other.sub });
     }
 
     if (action === "change") {

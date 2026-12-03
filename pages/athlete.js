@@ -68,7 +68,8 @@ import { hTap, hSuccess, hError, hCelebrate } from "../lib/haptics";
 import Head from "next/head";
 import { supabase } from "../lib/supabase";
 import { ensurePushSync } from "../lib/push";
-import { authApi, setSession, loadSavedSession, clearCurrent, currentToken, authErrorText } from "../lib/session";
+import { authApi, setSession, loadSavedSession, clearCurrent, currentToken, authErrorText, linkedSignIn } from "../lib/session";
+import { LINKED } from "../lib/linkedAccounts";
 import { loadSeason, isBeforeSeason, fmtFirstClass } from "../lib/season";
 import { setMood } from "../lib/ambient";
 
@@ -232,6 +233,17 @@ export default function Athlete(){
     let cached=null,rid=null,resumable=false,resumed=false;
     try{cached=JSON.parse(localStorage.getItem("tf_roster_cache")||"null");}catch(e){}
     try{rid=localStorage.getItem("tf_last_athlete");resumable=!!(rid&&loadSavedSession("athlete_"+rid));}catch(e){}
+    // Signed in as the same person's coach account here (Coach Ant ⇄ Anthony LaRusso)? Use that.
+    if(!resumable){
+      for(const l of LINKED){
+        let has=false;try{has=!!localStorage.getItem("tf_session_coach_"+l.coach);}catch(e){}
+        if(has&&(await linkedSignIn("coach_"+l.coach,"athlete_"+l.athlete))){
+          rid=l.athlete;resumable=!!loadSavedSession("athlete_"+rid);
+          try{localStorage.setItem("tf_last_athlete",rid);}catch(e){}
+          break;
+        }
+      }
+    }
     if(Array.isArray(cached)&&cached.length){
       setAthletes(cached);
       const me=resumable&&cached.find(x=>String(x.id)===String(rid));
@@ -318,8 +330,17 @@ export default function Athlete(){
     };
     const r=await passkeyServerLogin(res);
     if(r.token){
-      if(r.kind!=="athlete"){setBioMsg("That's a coach Face ID. Use Coach sign in at the top.");return false;}
-      const athlete=await findAth(r.id);
+      let aid=r.id;
+      if(r.kind!=="athlete"){
+        // A coach who is also on the roster (Coach Ant): his face signs in his athlete profile.
+        const l=LINKED.find(x=>x.coach===r.id);
+        if(!l){setBioMsg("That's a coach Face ID. Use Coach sign in at the top.");return false;}
+        setSession("coach_"+r.id,r.token);
+        const tok=await linkedSignIn("coach_"+r.id,"athlete_"+l.athlete);
+        if(!tok){setBioMsg(passkeyLoginText(null));return false;}
+        aid=l.athlete;r.token=tok;
+      }
+      const athlete=await findAth(aid);
       if(!athlete){setBioMsg(passkeyLoginText({error:"not_found"}));return false;}
       // The face decides who signs in, whatever name was tapped.
       if(!exp||String(exp.id)!==String(athlete.id))primeAthlete(athlete);

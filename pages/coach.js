@@ -4,7 +4,8 @@ import { passkeyAvailable, passkeySignIn, passkeyRegister, rememberPasskey, isCa
 // useLayoutEffect warns during SSR; fall back to useEffect on the server.
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import { BG, PUR, RED, GREEN, GOLD, STEEL, ORANGE, ATHLETE_SAFE_COLS } from "../lib/constants";
-import { authApi, setSession, loadSavedSession, clearCurrent, authErrorText } from "../lib/session";
+import { authApi, setSession, loadSavedSession, clearCurrent, authErrorText, linkedSignIn } from "../lib/session";
+import { LINKED, athleteForCoach } from "../lib/linkedAccounts";
 import { isFemale } from "../lib/teams";
 import { nowEST } from "../lib/dates";
 import { ErrorBoundary } from "../components/ErrorBoundary";
@@ -174,6 +175,21 @@ export default function Coach(){
   // Face ID support is checked on load so Quick Sign In shows before a name is picked
   useEffect(()=>{passkeyAvailable().then(setBioAvail);},[]);
   useEffect(()=>keepPasskeyReady(),[]); // Face ID challenge ready before the tap
+  // Straight in when this device is already signed in: as this coach, or as the
+  // same person's athlete account (Coach Ant ⇄ Anthony LaRusso).
+  useEffect(()=>{(async()=>{
+    let last=null;try{last=localStorage.getItem("tf_last_coach");}catch(e){}
+    if(last&&loadSavedSession("coach_"+last)){
+      setSelectedCoach(last);const nav=coachNavFor(last);completeCoachAuth(nav.role,nav.tab);
+      authApi({action:"refresh"}).then(r=>{if(r.token)setSession("coach_"+last,r.token);}).catch(()=>{});
+      return;
+    }
+    for(const l of LINKED){
+      if(await linkedSignIn("athlete_"+l.athlete,"coach_"+l.coach)){
+        setSelectedCoach(l.coach);const nav=coachNavFor(l.coach);completeCoachAuth(nav.role,nav.tab);return;
+      }
+    }
+  })();},[]);
   useEffect(()=>{if(authed)prefetchTabs();},[authed]);
   useEffect(()=>{
     if(!selectedCoach)return;
@@ -453,6 +469,7 @@ export default function Coach(){
   };
 
   const completeCoachAuth=(role,tab)=>{
+    try{localStorage.setItem("tf_last_coach",role);}catch(e){}
     setAuthed(true);setCoachRole(role);if(tab)setTab(tab);setPin("");setEditingPins(false);slideDirRef.current=0;
     try{const s=localStorage.getItem("tf_pinned_coach_"+role);setPinnedTabs(s?JSON.parse(s):(role==="kevin"?["mindset","attendance"]:["roster","inbox","attendance"]));}catch(e){}
     try{const storedOrder=localStorage.getItem("tf_more_order_coach_"+role);const defaultOrder=ALL_TABS.map(t=>t.id);const raw=storedOrder?JSON.parse(storedOrder):defaultOrder;const seen=new Set();const initOrder=raw.filter(id=>{if(seen.has(id))return false;seen.add(id);return true;});const newTabs=defaultOrder.filter(id=>!seen.has(id));const fullOrder=[...initOrder,...newTabs];setMoreOrder(fullOrder);moreOrderRef.current=fullOrder;}catch(e){}
@@ -470,7 +487,13 @@ export default function Coach(){
     // The server checks the Face ID and says whose it is.
     const r=await passkeyServerLogin(res);
     if(r.token){
-      if(r.kind!=="coach"){setBioSetupMsg("That Face ID belongs to an athlete account. Pick your name and use your PIN.");return false;}
+      if(r.kind!=="coach"){
+        const cid=LINKED.find(l=>String(l.athlete)===String(r.id))?.coach;
+        if(!cid){setBioSetupMsg("That Face ID belongs to an athlete account. Pick your name and use your PIN.");return false;}
+        setSession("athlete_"+r.id,r.token);
+        if(!(await linkedSignIn("athlete_"+r.id,"coach_"+cid))){setBioSetupMsg(passkeyLoginText(null));return false;}
+        setSelectedCoach(cid);setBioSetupMsg("");const nav=coachNavFor(cid);completeCoachAuth(nav.role,nav.tab);return true;
+      }
       setSession("coach_"+r.id,r.token);setSelectedCoach(r.id);
       rememberPasskey("tf_bio_coach_"+r.id,res.credId);setBioCredId(res.credId);
       setBioSetupMsg("");
@@ -681,7 +704,7 @@ export default function Coach(){
               <b>{coachRole==="mcastles"?"MCastles":coachRole==="kevin"?"Coach Kevin":"Coach Ant"}</b>
               <small>{dayName} · <span className={isClassDay?"is-on":""}>{isClassDay?"Class day":"No class"}</span> · {athletes.filter(a=>a.status==="active").length} active</small>
             </div>
-            <button className="cs-out tfx-press" onClick={()=>{clearCurrent();setAuthed(false);}}>Sign out</button>
+            <button className="cs-out tfx-press" onClick={()=>{try{localStorage.removeItem("tf_last_coach");}catch(e){}clearCurrent();setAuthed(false);}}>Sign out</button>
           </div>
         </header>
 
