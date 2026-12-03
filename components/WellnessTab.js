@@ -146,7 +146,8 @@ function Trend({ title, unit, points, color, fmt = (v) => Math.round(v), goodUp 
 // Opening TF College hands off to Shortcuts (phone is unlocked, so Health is
 // readable); the athlete taps "◀ TF College" to come back and the page refreshes.
 const AUTO_KEY = "tf_apple_autosync", NAME_KEY = "tf_apple_shortcut", LAST_KEY = "tf_apple_last_run";
-const AUTO_GAP_MS = 3 * 3600 * 1000;
+const AUTO_GAP_MS = 30 * 60 * 1000;   // since the last data that actually arrived
+const RETRY_GAP_MS = 10 * 60 * 1000;  // since the last try (a failed run retries soon, never loops)
 const lsGet = (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lsSet = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
 const isIOS = () => typeof navigator !== "undefined" && /iPhone|iPad|iPod/.test(navigator.userAgent || "");
@@ -162,14 +163,15 @@ function maybeAutoSync(links) {
   if (!isIOS() || lsGet(AUTO_KEY) === "0") return false;
   const apple = (links || []).find((l) => l.provider === "apple");
   if (!apple || apple.status === "waiting") return false;
-  const last = Math.max(Number(lsGet(LAST_KEY) || 0), apple.last_sync_at ? new Date(apple.last_sync_at).getTime() : 0);
-  if (Date.now() - last < AUTO_GAP_MS) return false;
+  const arrived = apple.last_sync_at ? new Date(apple.last_sync_at).getTime() : 0;
+  if (Date.now() - arrived < AUTO_GAP_MS) return false;
+  if (Date.now() - Number(lsGet(LAST_KEY) || 0) < RETRY_GAP_MS) return false;
   runAppleShortcut();
   return true;
 }
 // Run from the athlete page as soon as someone is signed in, whatever screen
 // they land on (check-in, habits, profile), and again when they come back to
-// the app later. Cheap: one small request; the shortcut runs at most every 3 hours.
+// the app later. Cheap: one small request; runs when the last data is 30+ minutes old.
 let appleCheckAt = 0;
 export async function autoSyncAppleOnOpen() {
   if (!isIOS() || lsGet(AUTO_KEY) === "0" || Date.now() - appleCheckAt < 60 * 1000) return;
@@ -794,6 +796,9 @@ export function MorningBrief({ onOpenWellness, onData }) {
   if (j === undefined) return <div className="tfx-card wl-skel is-short" />;
   if (!m) return null;
   const { cal, sc, night: n, Y, yW, sess } = m;
+  const apple = (j.links || []).find((l) => l.provider === "apple" && l.status !== "waiting");
+  const appleAt = apple?.last_sync_at ? new Date(apple.last_sync_at) : null;
+  const appleStale = apple && (!appleAt || Date.now() - appleAt.getTime() > 30 * 60 * 1000);
   const col = sc ? BAND[sc.band] : "#6aa7c8";
   const hasNight = n.sleep_min != null || n.hrv_ms != null || n.rhr != null;
   const hasY = sess || yW.length || Y.active_kcal != null || Y.exercise_min != null || Y.steps != null;
@@ -805,12 +810,18 @@ export function MorningBrief({ onOpenWellness, onData }) {
           <span className="wl-home-n tfx-num">{sc ? sc.score : cal.days}</span>
         </Ring>
         <span className="wl-home-txt">
-          <span>{sc ? "Ready for the day" + (cal.early ? " · early read" : "") : "Learning your normal"}</span>
+          <span>{"Insights · " + (sc ? "ready for the day" + (cal.early ? " (early read)" : "") : "learning your normal")}</span>
           <b>{sc ? sc.title : `Day ${cal.days} of ${cal.min}`}</b>
           <small>{sc ? sc.tip : cal.days === 0 ? (m.devices ? "Wear your device to sleep. Your score starts after 7 days of data." : "Connect your watch or ring. Your score starts after 7 days of data.") : `${cal.min - cal.days} more day${cal.min - cal.days === 1 ? "" : "s"} until your first readiness score.`}</small>
         </span>
         <Icon name="chevronRight" size={18} color="currentColor" />
       </button>
+      {apple && (
+        <div className={"wl-brief-sync" + (appleStale ? " is-stale" : "")}>
+          <span>Apple Watch · {appleAt ? (appleStale ? "last data " : "synced ") + appleAt.toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" }) : "no data yet"}</span>
+          {appleStale && <button className="tfx-btn tfx-press" onClick={runAppleShortcut}><Icon name="refreshCw" size={14} color="currentColor" /> Sync now</button>}
+        </div>
+      )}
       <div className="wl-brief-grid">
         <div className="wl-brief-col">
           <div className="tfx-eyebrow">Last night</div>

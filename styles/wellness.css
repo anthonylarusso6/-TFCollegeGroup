@@ -261,3 +261,6 @@ html[data-mood="wl-easy"]   { --amb-1: #a04a40; --amb-2: #8a4a4f; --amb-3: #5a2f
 .wl-brief-stats div { display: grid; min-width: 0; }
 .wl-brief-stats b { font-size: 17px; line-height: 1.2; white-space: nowrap; }
 .wl-brief-stats small { font-family: var(--font-ui); font-size: 11px; color: var(--tx3); }
+.wl-brief-sync { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-family: var(--font-ui); font-size: 12px; color: var(--tx3); }
+.wl-brief-sync.is-stale span { color: var(--tx2); }
+.wl-brief-sync .tfx-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; font-size: 12.5px; min-height: 0; }

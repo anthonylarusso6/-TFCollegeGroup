@@ -797,7 +797,7 @@ export default function Athlete(){
   // Apple Watch: hand off to the athlete's shortcut as soon as they're in (any screen), and on coming back later.
   useEffect(()=>{
     if((screen!=="profile"&&screen!=="checkin")||!selectedAthlete?.id)return;
-    const t=setTimeout(()=>autoSyncAppleOnOpen(),1200); // let the check-in land first
+    const t=setTimeout(()=>autoSyncAppleOnOpen(),0); // the check-in is already saved by the time this screen shows
     const onVis=()=>{if(document.visibilityState==="visible")autoSyncAppleOnOpen();};
     document.addEventListener("visibilitychange",onVis);
     return()=>{clearTimeout(t);document.removeEventListener("visibilitychange",onVis);};
@@ -1121,7 +1121,7 @@ export default function Athlete(){
               <div style={{width:"100%",maxWidth:360,display:"flex",flexDirection:"column",gap:11}}>
                 <div style={{fontSize:12,color:"#777",letterSpacing:"0.02em",marginBottom:2}}>{isWeighDay?"Two quick things before you go 👇":"One quick thing before you go 👇"}</div>
                 <button onClick={()=>{const first=isWeighDay?"weight":"habits";setPostCheckinStep(first);setScreen("profile");setTab(first);slideDirRef.current=0;}} style={{width:"100%",padding:"18px",borderRadius:14,border:"none",background:"linear-gradient(135deg,#E8720C,#C0392B)",color:"#fff",fontSize:15,fontWeight:800,cursor:"pointer",fontFamily:"Georgia, serif",letterSpacing:"0.04em",textTransform:"uppercase",boxShadow:"0 6px 30px #E8720C44"}}>
-                  {isWeighDay?"Log weight & habits →":"Log today's habits →"}
+                  {isWeighDay?"Log weight, then insights →":"Insights & habits →"}
                 </button>
                 <button onClick={()=>{setPostCheckinStep(null);setScreen("profile");setTab("profile");slideDirRef.current=0;}} style={{width:"100%",padding:"13px",borderRadius:12,border:"1px solid rgba(255,255,255,0.12)",background:"transparent",color:"#777",fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"Georgia, serif"}}>
                   Skip for now
@@ -1312,7 +1312,7 @@ export default function Athlete(){
                 {habitsDoneToday===false&&(
                   <button className="tfx-card ag-row is-tap tfx-press" style={{"--c":"var(--violet)"}} onClick={()=>{slideDirRef.current=0;setTab("habits");}}>
                     <span className="ag-tile"><Icon name="droplet" size={18}/></span>
-                    <span className="ag-row-txt"><b>Log today's habits</b><small>Water · nutrition · sleep → keep your streak alive</small></span>
+                    <span className="ag-row-txt"><b>Insights & habits</b><small>Last night, yesterday's workout · water, nutrition, sleep</small></span>
                     <span className="ag-chev" aria-hidden="true">›</span>
                   </button>
                 )}
@@ -1677,7 +1677,7 @@ export default function Athlete(){
                   <div className="tfx tfx-card wt-step tfx-rise">
                     <div style={{minWidth:0}}>
                       <div className="tfx-eyebrow">✓ Checked in · {_weigh?"Step 2 of 2":"Last step"}</div>
-                      <b>Log today's habits</b>
+                      <b>Insights & today's habits</b>
                     </div>
                     <button className="tfx-btn-ghost tfx-press" onClick={()=>{setPostCheckinStep(null);slideDirRef.current=0;setTab("profile");}}>Done</button>
                   </div>
