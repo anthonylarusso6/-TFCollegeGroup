@@ -157,13 +157,29 @@ export function runAppleShortcut() {
 }
 // Called when the app opens: runs the shortcut if auto-sync is on and it's been a while.
 function maybeAutoSync(links) {
-  if (!isIOS() || lsGet(AUTO_KEY) !== "1") return false;
+  // On by default once the Apple Watch has sent data; only an explicit "off" stops it
+  // (this phone's storage can be wiped by iOS, which must not switch syncing off).
+  if (!isIOS() || lsGet(AUTO_KEY) === "0") return false;
   const apple = (links || []).find((l) => l.provider === "apple");
-  if (!apple) return false;
+  if (!apple || apple.status === "waiting") return false;
   const last = Math.max(Number(lsGet(LAST_KEY) || 0), apple.last_sync_at ? new Date(apple.last_sync_at).getTime() : 0);
   if (Date.now() - last < AUTO_GAP_MS) return false;
   runAppleShortcut();
   return true;
+}
+// Run from the athlete page as soon as someone is signed in, whatever screen
+// they land on (check-in, habits, profile), and again when they come back to
+// the app later. Cheap: one small request; the shortcut runs at most every 3 hours.
+let appleCheckAt = 0;
+export async function autoSyncAppleOnOpen() {
+  if (!isIOS() || lsGet(AUTO_KEY) === "0" || Date.now() - appleCheckAt < 60 * 1000) return;
+  appleCheckAt = Date.now();
+  try {
+    const r = await fetch("/api/wellness?days=7");
+    if (!r.ok) return;
+    const j = await r.json();
+    maybeAutoSync(j.links);
+  } catch (e) {}
 }
 // Reload when the athlete comes back to the app (e.g. from Shortcuts).
 function useOnReturn(fn) {
@@ -268,12 +284,12 @@ function SourcePicker({ links, prefs, onSaved }) {
 }
 
 function AutoSyncSetting() {
-  const [on, setOn] = useState(lsGet(AUTO_KEY) === "1");
+  const [on, setOn] = useState(lsGet(AUTO_KEY) !== "0");
   const [name, setName] = useState(appleShortcutName());
   return (
     <div className="wl-auto">
       <label className="wl-switch">
-        <input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); lsSet(AUTO_KEY, e.target.checked ? "1" : null); }} />
+        <input type="checkbox" checked={on} onChange={(e) => { setOn(e.target.checked); lsSet(AUTO_KEY, e.target.checked ? "1" : "0"); }} />
         <span><b>Sync when I open TF College</b><small>Runs your shortcut, then tap "◀ TF College" to come back. At most every 3 hours.</small></span>
       </label>
       <div className="wl-scale wl-pick" role="radiogroup" aria-label="Which shortcut">

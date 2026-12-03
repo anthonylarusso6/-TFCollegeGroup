@@ -6,7 +6,7 @@ import { BG, PUR, RED, GREEN, GOLD, STEEL, ORANGE, ATHLETE_SAFE_COLS } from "../
 import { getTier, BRACELETS } from "../lib/teams";
 import { nowEST } from "../lib/dates";
 import { ErrorBoundary } from "../components/ErrorBoundary";
-import WellnessTab, { WellnessHomeCard } from "../components/WellnessTab";
+import WellnessTab, { WellnessHomeCard, autoSyncAppleOnOpen } from "../components/WellnessTab";
 import DailyWord from "../components/DailyWord";
 import ClassCountdown from "../components/ClassCountdown";
 import Goals from "../components/Goals";
@@ -794,6 +794,14 @@ export default function Athlete(){
   useEffect(()=>{if(screen==="roster"||screen==="signup")clearCurrent();},[screen]);
   // Remember who signed in on this phone so next time opens straight to their profile.
   useEffect(()=>{if(screen==="profile"||screen==="checkin")prefetchTabs();},[screen]);
+  // Apple Watch: hand off to the athlete's shortcut as soon as they're in (any screen), and on coming back later.
+  useEffect(()=>{
+    if((screen!=="profile"&&screen!=="checkin")||!selectedAthlete?.id)return;
+    const t=setTimeout(()=>autoSyncAppleOnOpen(),1200); // let the check-in land first
+    const onVis=()=>{if(document.visibilityState==="visible")autoSyncAppleOnOpen();};
+    document.addEventListener("visibilitychange",onVis);
+    return()=>{clearTimeout(t);document.removeEventListener("visibilitychange",onVis);};
+  },[screen,selectedAthlete?.id]);
   useEffect(()=>{
     if((screen==="profile"||screen==="checkin")&&selectedAthlete?.id&&currentToken()){try{localStorage.setItem("tf_last_athlete",String(selectedAthlete.id));}catch(e){}}
   },[screen,selectedAthlete?.id]);
