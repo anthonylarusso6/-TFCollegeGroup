@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { supabase } from "../lib/supabase";
 import { pulseMood } from "../lib/ambient";
 import { hSuccess, hTap } from "../lib/haptics";
+import { MorningBrief } from "./WellnessTab";
 
 // Ring colors (SVG attributes, not inline styles — unaffected by legacy light-mode rules)
 const WATER = "#6e9cc6"; // dusty blue
@@ -59,7 +60,7 @@ function Rings({ water, food, sleep, size = 172, stroke = 12, gap = 4 }) {
   );
 }
 
-export default function HabitsTab({ athleteId, onComplete }) {
+export default function HabitsTab({ athleteId, onComplete, onOpenWellness }) {
   const today = ymd(estDate());
   const [logMap, setLogMap] = useState({});
   const [water, setWater] = useState(false);
@@ -67,6 +68,9 @@ export default function HabitsTab({ athleteId, onComplete }) {
   const [sleep, setSleep] = useState(null); // number | null
   const [status, setStatus] = useState("idle"); // idle | pending | saving | saved | error
   const [loadError, setLoadError] = useState("");
+  const [loaded, setLoaded] = useState(false);
+  const [device, setDevice] = useState(null); // { sleepHours, sleepFrom } from the ring/watch
+  const [sleepFrom, setSleepFrom] = useState(null); // device name when sleep was filled in from it
 
   const dirty = useRef(false);
   const timer = useRef(null);
@@ -90,6 +94,7 @@ export default function HabitsTab({ athleteId, onComplete }) {
       const t = map[today];
       if (t) { setWater(t.water); setFood(t.nutrition); setSleep(t.sleep); }
       wasComplete.current = isComplete(t);
+      setLoaded(true);
     } catch (e) {
       setLoadError("Couldn't load your habits.");
     }
@@ -135,9 +140,14 @@ export default function HabitsTab({ athleteId, onComplete }) {
   useEffect(() => () => { if (timer.current) { clearTimeout(timer.current); flush(); } }, []);
 
   const touch = () => { dirty.current = true; };
+  // Sleep comes from the ring or watch when the athlete hasn't entered it today.
+  useEffect(() => {
+    if (!loaded || !device?.sleepHours || device.sleepHours <= 0 || typeof sleep === "number") return;
+    touch(); setSleep(Math.min(12, device.sleepHours)); setSleepFrom(device.sleepFrom || "device");
+  }, [loaded, device]);
   const toggleWater = () => { touch(); hTap(); setWater((w) => !w); };
   const toggleFood = () => { touch(); hTap(); setFood((f) => !f); };
-  const setSleepVal = (v) => { touch(); setSleep(v); };
+  const setSleepVal = (v) => { touch(); setSleep(v); setSleepFrom(null); };
 
   const doneCount = (water ? 1 : 0) + (food ? 1 : 0) + (typeof sleep === "number" && sleep > 0 ? 1 : 0);
   const shown = { ...logMap, [today]: { water, nutrition: food, sleep } };
@@ -156,6 +166,8 @@ export default function HabitsTab({ athleteId, onComplete }) {
       </header>
 
       {loadError && <div className="tfx-card tfx-hb-err">{loadError}</div>}
+
+      <MorningBrief onOpenWellness={onOpenWellness} onData={setDevice} />
 
       <div className={"tfx-card tfx-hb-hero" + (doneCount === 3 ? " is-complete" : "")}>
         <div className="tfx-hb-dial">
@@ -188,7 +200,7 @@ export default function HabitsTab({ athleteId, onComplete }) {
         <div className={"tfx-card tfx-hb-sleep" + (typeof sleep === "number" && sleep > 0 ? " is-done" : "")} style={{ "--c": SLEEP }}>
           <div className="tfx-hb-sleep-top">
             <span className="tfx-hb-ico" aria-hidden="true">😴</span>
-            <span className="tfx-hb-txt"><b>Sleep</b><small>Hours last night · goal {SLEEP_GOAL}h</small></span>
+            <span className="tfx-hb-txt"><b>Sleep</b><small>{sleepFrom ? `From your ${sleepFrom === "device" ? "device" : sleepFrom} · adjust if it's off` : `Hours last night · goal ${SLEEP_GOAL}h`}</small></span>
             <span className="tfx-hb-sleepval tfx-num">{typeof sleep === "number" ? <>{sleep}<small>h</small></> : <small className="is-unset">not set</small>}</span>
           </div>
           <input type="range" min="0" max="12" step="0.5" className={"tfx-range" + (typeof sleep === "number" ? "" : " is-unset")}

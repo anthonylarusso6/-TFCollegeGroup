@@ -721,7 +721,7 @@ export function WellnessHomeCard({ onOpen }) {
     return () => { live = false; };
   }, [tick]);
   if (s === undefined) return null;
-  const sc = s?.sc, cal = s?.cal, learning = cal && !cal.done && cal.days > 0;
+  const sc = s?.sc, cal = s?.cal, learning = cal && !cal.done;
   const col = sc ? BAND[sc.band] : learning ? "#6aa7c8" : "var(--tx3)";
   return (
     <button className="wl-home tfx-press" onClick={onOpen} style={{ "--c": col }}>
@@ -733,5 +733,93 @@ export function WellnessHomeCard({ onOpen }) {
       </span>
       <Icon name="chevronRight" size={18} color="currentColor" />
     </button>
+  );
+}
+
+// "Your morning" — readiness (or how far along "learning your normal" is), last
+// night's sleep and yesterday's training in one card. Shown on the habits
+// screen so the morning log and the overnight data live together.
+// onData({ sleepHours, sleepFrom }) lets the habits screen fill in sleep.
+export function MorningBrief({ onOpenWellness, onData }) {
+  const [j, setJ] = useState(undefined);
+  const [tick, setTick] = useState(0);
+  useOnReturn(() => setTick((t) => t + 1));
+  useEffect(() => {
+    let live = true;
+    fetch("/api/wellness?days=35").then((r) => (r.ok ? r.json() : null)).then((x) => {
+      if (!live) return;
+      setJ(x);
+      if (x) bgSync(x.links, () => setTick((t) => t + 1));
+    }).catch(() => live && setJ(null));
+    return () => { live = false; };
+  }, [tick]);
+  const m = useMemo(() => {
+    if (!j) return null;
+    const merged = mergeDaily(j.daily, j.prefs);
+    const workouts = pickWorkouts(j.workouts, j.prefs);
+    const load = loadByDate(j.prs, workouts, ymdOf, merged);
+    const cal = calibration(merged, j.today);
+    const sc = cal.done ? scoreDay(merged, load, j.today) : null;
+    const yd = ymdAdd(j.today, -1);
+    const sess = j.prs.filter((r) => r.date === yd);
+    let vol = 0; const lifts = new Set();
+    sess.forEach((r) => { lifts.add(r.lift); const w = parseFloat(r.weight), rp = parseInt(r.reps, 10); if (w > 0 && rp > 0) vol += w * rp; });
+    return { merged, cal, sc, today: j.today, yd, night: merged[j.today] || {}, Y: merged[yd] || {}, yW: workouts.filter((w) => ymdOf(w.start_at) === yd), sess: sess.length ? { sets: sess.length, lifts: lifts.size, vol } : null, devices: j.links.filter((l) => l.status !== "waiting").length };
+  }, [j]);
+  const sentRef = useRef(null);
+  useEffect(() => {
+    if (!m || !onData) return;
+    const min = m.night.sleep_min;
+    const key = min == null ? "none" : String(min);
+    if (sentRef.current === key) return;
+    sentRef.current = key;
+    onData({ sleepHours: min != null ? Math.round((Number(min) / 60) * 2) / 2 : null, sleepFrom: PROVIDERS[m.night.from?.sleep_min]?.name || null });
+  }, [m]);
+  if (j === undefined) return <div className="tfx-card wl-skel is-short" />;
+  if (!m) return null;
+  const { cal, sc, night: n, Y, yW, sess } = m;
+  const col = sc ? BAND[sc.band] : "#6aa7c8";
+  const hasNight = n.sleep_min != null || n.hrv_ms != null || n.rhr != null;
+  const hasY = sess || yW.length || Y.active_kcal != null || Y.exercise_min != null || Y.steps != null;
+  const k = (v) => (v >= 1000 ? (v / 1000).toFixed(1) + "k" : Math.round(v));
+  return (
+    <section className="tfx-card wl-brief" style={{ "--c": col }}>
+      <button className="wl-brief-top tfx-press" onClick={onOpenWellness}>
+        <Ring pct={sc ? sc.score / 100 : cal.days / cal.min} color={col} size={58} stroke={6} animKey={sc ? sc.score : "l" + cal.days}>
+          <span className="wl-home-n tfx-num">{sc ? sc.score : cal.days}</span>
+        </Ring>
+        <span className="wl-home-txt">
+          <span>{sc ? "Ready for the day" + (cal.early ? " · early read" : "") : "Learning your normal"}</span>
+          <b>{sc ? sc.title : `Day ${cal.days} of ${cal.min}`}</b>
+          <small>{sc ? sc.tip : cal.days === 0 ? (m.devices ? "Wear your device to sleep. Your score starts after 7 days of data." : "Connect your watch or ring. Your score starts after 7 days of data.") : `${cal.min - cal.days} more day${cal.min - cal.days === 1 ? "" : "s"} until your first readiness score.`}</small>
+        </span>
+        <Icon name="chevronRight" size={18} color="currentColor" />
+      </button>
+      <div className="wl-brief-grid">
+        <div className="wl-brief-col">
+          <div className="tfx-eyebrow">Last night</div>
+          {hasNight ? (
+            <div className="wl-brief-stats">
+              <div><b className="tfx-num">{fmtMin(n.sleep_min)}</b><small>sleep</small></div>
+              <div><b className="tfx-num">{n.hrv_ms != null ? Math.round(n.hrv_ms) : "—"}</b><small>HRV ms</small></div>
+              <div><b className="tfx-num">{n.rhr != null ? Math.round(n.rhr) : "—"}</b><small>resting HR</small></div>
+            </div>
+          ) : <p className="wl-fine">No sleep data yet today.</p>}
+        </div>
+        <div className="wl-brief-col">
+          <div className="tfx-eyebrow">Yesterday</div>
+          {hasY ? (<>
+            <div className="wl-brief-stats">
+              {sess
+                ? <><div><b className="tfx-num">{sess.sets}</b><small>sets</small></div><div><b className="tfx-num">{k(sess.vol)}</b><small>lb moved</small></div></>
+                : <div><b className="tfx-num">{Y.exercise_min != null ? Math.round(Y.exercise_min) : "—"}</b><small>exercise min</small></div>}
+              <div><b className="tfx-num">{Y.active_kcal != null ? k(Y.active_kcal) : "—"}</b><small>active kcal</small></div>
+              <div><b className="tfx-num">{Y.distance_mi != null ? Number(Y.distance_mi).toFixed(1) : "—"}</b><small>miles</small></div>
+            </div>
+            {yW.length > 0 && <p className="wl-fine">{yW.map((w) => (w.sport || "Workout") + (w.duration_min != null ? " · " + Math.round(w.duration_min) + " min" : "")).join(", ")}</p>}
+          </>) : <p className="wl-fine">No workout logged yesterday.</p>}
+        </div>
+      </div>
+    </section>
   );
 }

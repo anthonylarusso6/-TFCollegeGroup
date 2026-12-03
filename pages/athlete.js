@@ -1675,7 +1675,7 @@ export default function Athlete(){
                   </div>
                 );
               })()}
-              <HabitsTab athleteId={selectedAthlete.id} onComplete={()=>setHabitsDoneToday(true)}/>
+              <HabitsTab athleteId={selectedAthlete.id} onComplete={()=>setHabitsDoneToday(true)} onOpenWellness={()=>{slideDirRef.current=0;setTab("wellness");}}/>
             </>)}
 
             {tab==="surprise"&&<SurpriseTab athleteName={selectedAthlete.name}/>}
