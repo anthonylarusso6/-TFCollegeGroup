@@ -8,6 +8,7 @@
     "start": "next start"
   },
   "dependencies": {
+    "@simplewebauthn/server": "^13.3.3",
     "@supabase/supabase-js": "^2.39.0",
     "next": "^16.2.4",
     "pg": "^8.21.0",

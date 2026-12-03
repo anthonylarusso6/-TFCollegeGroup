@@ -383,6 +383,19 @@ function DevicesSheet({ links, enabled, prefs, onClose, onChanged }) {
 }
 
 
+// Pull fresh ring/watch data in the background after the saved data is on screen.
+// Calls `then` only if something new arrived. One try per 10 minutes per phone.
+let lastBgSync = 0;
+function bgSync(links, then) {
+  const due = (links || []).some((l) => l.provider !== "apple" && l.status !== "waiting" && (!l.last_sync_at || Date.now() - new Date(l.last_sync_at).getTime() > 10 * 60 * 1000));
+  if (!due || Date.now() - lastBgSync < 10 * 60 * 1000) return;
+  lastBgSync = Date.now();
+  fetch("/api/wellness", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "sync" }) })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => { if (j && Object.values(j.results || {}).includes("ok")) then(); })
+    .catch(() => {});
+}
+
 export default function WellnessTab({ athleteId, notice, onNavigate }) {
   const [data, setData] = useState(null), [err, setErr] = useState(""), [view, setView] = useState("today"), [range, setRange] = useState(14);
   const [sheet, setSheet] = useState(null), [toast, setToast] = useState(notice || ""), [sel, setSel] = useState(null);
@@ -392,7 +405,9 @@ export default function WellnessTab({ athleteId, notice, onNavigate }) {
       const r = await fetch("/api/wellness?days=60");
       if (r.status === 401) { setErr("Sign out and back in to see your wellness data."); return; }
       if (!r.ok) throw new Error();
-      setData(await r.json());
+      const j = await r.json();
+      setData(j);
+      bgSync(j.links, load);
     } catch (e) { setErr("Couldn't load your wellness data. Check your connection and try again."); }
   };
   useEffect(() => { load(); }, [athleteId]);
@@ -700,6 +715,7 @@ export function WellnessHomeCard({ onOpen }) {
         const sc = cal.done ? scoreDay(merged, loadByDate(j.prs, pickWorkouts(j.workouts, j.prefs), ymdOf, merged), j.today) : null;
         if (live) setS({ sc, cal, checked: !!merged[j.today]?.feel, devices: j.links.filter((l) => l.status !== "waiting").length });
         if (live && !autoTried.current) { autoTried.current = true; maybeAutoSync(j.links); }
+        if (live) bgSync(j.links, () => setTick((t) => t + 1));
       } catch (e) { if (live) setS(null); }
     })();
     return () => { live = false; };

@@ -1,6 +1,6 @@
 // v1776642403
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
-import { passkeyAvailable, passkeySignIn, passkeyRegister, rememberPasskey, isCancel, passkeyErrorText } from "../lib/passkey";
+import { passkeyAvailable, passkeySignIn, passkeyRegister, rememberPasskey, isCancel, passkeyErrorText, passkeyServerLogin, passkeyLoginText, passkeyCount, keepPasskeyReady } from "../lib/passkey";
 // useLayoutEffect warns during SSR; fall back to useEffect on the server.
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import { BG, PUR, RED, GREEN, GOLD, STEEL, ORANGE, ATHLETE_SAFE_COLS } from "../lib/constants";
@@ -8,36 +8,70 @@ import { authApi, setSession, loadSavedSession, clearCurrent, authErrorText } fr
 import { isFemale } from "../lib/teams";
 import { nowEST } from "../lib/dates";
 import { ErrorBoundary } from "../components/ErrorBoundary";
-import ProgramUpload from "../components/ProgramUpload";
-import IronRoomTab from "../components/IronRoomTab";
-import CoachHabitsTab from "../components/CoachHabitsTab";
-import CoachWellnessTab from "../components/CoachWellnessTab";
-import CalloutsTab from "../components/CalloutsTab";
-import InjuriesTab from "../components/InjuriesTab";
-import PrayersTab from "../components/PrayersTab";
-import PhotosTab from "../components/PhotosTab";
-import EngagementTab from "../components/EngagementTab";
-import MCastlesPostTab from "../components/MCastlesPostTab";
-import AnvilTab from "../components/AnvilTab";
-import CoachLeaderboardTab from "../components/CoachLeaderboardTab";
-import GoalsTab from "../components/GoalsTab";
-import QrTab from "../components/QrTab";
 import RosterTab from "../components/RosterTab";
-import CoachAttendanceTab from "../components/CoachAttendanceTab";
 import OverviewTab from "../components/OverviewTab";
-import WeightsTab from "../components/WeightsTab";
-import InboxTab from "../components/InboxTab";
 import Head from "next/head";
 import { supabase } from "../lib/supabase";
-import Accountability from "../components/Accountability";
-import FellowshipFriday from "../components/FellowshipFriday";
-import MindsetMonday from "../components/MindsetMonday";
-import CultureEvents from "../components/CultureEvents";
 import Icon from "../components/Icon";
 import EmptyState from "../components/EmptyState";
+import dynamic from "next/dynamic";
+// Tabs load when first opened (and quietly in the background after sign-in).
+const TAB_LOADERS = {
+  ProgramUpload: () => import("../components/ProgramUpload"),
+  IronRoomTab: () => import("../components/IronRoomTab"),
+  CoachHabitsTab: () => import("../components/CoachHabitsTab"),
+  CoachWellnessTab: () => import("../components/CoachWellnessTab"),
+  CalloutsTab: () => import("../components/CalloutsTab"),
+  InjuriesTab: () => import("../components/InjuriesTab"),
+  PrayersTab: () => import("../components/PrayersTab"),
+  PhotosTab: () => import("../components/PhotosTab"),
+  EngagementTab: () => import("../components/EngagementTab"),
+  MCastlesPostTab: () => import("../components/MCastlesPostTab"),
+  AnvilTab: () => import("../components/AnvilTab"),
+  CoachLeaderboardTab: () => import("../components/CoachLeaderboardTab"),
+  GoalsTab: () => import("../components/GoalsTab"),
+  QrTab: () => import("../components/QrTab"),
+  CoachAttendanceTab: () => import("../components/CoachAttendanceTab"),
+  WeightsTab: () => import("../components/WeightsTab"),
+  InboxTab: () => import("../components/InboxTab"),
+  Accountability: () => import("../components/Accountability"),
+  FellowshipFriday: () => import("../components/FellowshipFriday"),
+  MindsetMonday: () => import("../components/MindsetMonday"),
+  CultureEvents: () => import("../components/CultureEvents"),
+  TeamsView: () => import("../components/TeamsView"),
+};
+const lazyTab = (load) => dynamic(load, { loading: () => <div className="tfx-tab-loading" aria-busy="true" /> });
+const ProgramUpload = lazyTab(TAB_LOADERS.ProgramUpload);
+const IronRoomTab = lazyTab(TAB_LOADERS.IronRoomTab);
+const CoachHabitsTab = lazyTab(TAB_LOADERS.CoachHabitsTab);
+const CoachWellnessTab = lazyTab(TAB_LOADERS.CoachWellnessTab);
+const CalloutsTab = lazyTab(TAB_LOADERS.CalloutsTab);
+const InjuriesTab = lazyTab(TAB_LOADERS.InjuriesTab);
+const PrayersTab = lazyTab(TAB_LOADERS.PrayersTab);
+const PhotosTab = lazyTab(TAB_LOADERS.PhotosTab);
+const EngagementTab = lazyTab(TAB_LOADERS.EngagementTab);
+const MCastlesPostTab = lazyTab(TAB_LOADERS.MCastlesPostTab);
+const AnvilTab = lazyTab(TAB_LOADERS.AnvilTab);
+const CoachLeaderboardTab = lazyTab(TAB_LOADERS.CoachLeaderboardTab);
+const GoalsTab = lazyTab(TAB_LOADERS.GoalsTab);
+const QrTab = lazyTab(TAB_LOADERS.QrTab);
+const CoachAttendanceTab = lazyTab(TAB_LOADERS.CoachAttendanceTab);
+const WeightsTab = lazyTab(TAB_LOADERS.WeightsTab);
+const InboxTab = lazyTab(TAB_LOADERS.InboxTab);
+const Accountability = lazyTab(TAB_LOADERS.Accountability);
+const FellowshipFriday = lazyTab(TAB_LOADERS.FellowshipFriday);
+const MindsetMonday = lazyTab(TAB_LOADERS.MindsetMonday);
+const CultureEvents = lazyTab(TAB_LOADERS.CultureEvents);
+const TeamsView = lazyTab(TAB_LOADERS.TeamsView);
+let tabsPrefetched = false;
+function prefetchTabs() {
+  if (tabsPrefetched || typeof window === "undefined") return;
+  tabsPrefetched = true;
+  const run = () => Object.values(TAB_LOADERS).forEach((l) => l().catch(() => {}));
+  if ("requestIdleCallback" in window) window.requestIdleCallback(run, { timeout: 4000 }); else setTimeout(run, 1500);
+}
 import { hTap } from "../lib/haptics";
 import { useMood } from "../lib/ambient";
-import TeamsView from "../components/TeamsView";
 
 
 
@@ -139,6 +173,8 @@ export default function Coach(){
 
   // Face ID support is checked on load so Quick Sign In shows before a name is picked
   useEffect(()=>{passkeyAvailable().then(setBioAvail);},[]);
+  useEffect(()=>keepPasskeyReady(),[]); // Face ID challenge ready before the tap
+  useEffect(()=>{if(authed)prefetchTabs();},[authed]);
   useEffect(()=>{
     if(!selectedCoach)return;
     setBioCredId(null);setShowBioOffer(false);
@@ -184,11 +220,13 @@ export default function Coach(){
     if(ann&&ann.length>0){setCurrentAnnouncement(ann[0]);setAnnouncement(ann[0].message);}
     }catch(e){console.error("loadAll error:",e);}
     setLoading(false);
-    // Load secondary data independently — won't block main load
-    try{const{data}=await supabase.from("weight_log").select("*").order("date",{ascending:false});if(data)setWeightLogs(data);}catch(e){}
-    try{const{data}=await supabase.from("pr_log").select("*").order("date",{ascending:false});if(data)setPrLogs(data);}catch(e){}
-    try{const{data}=await supabase.from("announcements").select("day,message").eq("type","anvil_prize").eq("active",true);if(data){const m={};data.forEach(r=>{try{m[r.day]=JSON.parse(r.message);}catch(e){}});setAnvilPrizes(m);}}catch(e){}
-    await loadMusicVotes();
+    // Secondary data loads at the same time, without blocking the first screen.
+    await Promise.all([
+      (async()=>{try{const{data}=await supabase.from("weight_log").select("*").order("date",{ascending:false});if(data)setWeightLogs(data);}catch(e){}})(),
+      (async()=>{try{const{data}=await supabase.from("pr_log").select("*").order("date",{ascending:false});if(data)setPrLogs(data);}catch(e){}})(),
+      (async()=>{try{const{data}=await supabase.from("announcements").select("day,message").eq("type","anvil_prize").eq("active",true);if(data){const m={};data.forEach(r=>{try{m[r.day]=JSON.parse(r.message);}catch(e){}});setAnvilPrizes(m);}}catch(e){}})(),
+      loadMusicVotes(),
+    ]);
   };
 
   const loadMusicVotes=async()=>{
@@ -429,19 +467,27 @@ export default function Coach(){
     let res;
     try{res=await passkeySignIn();}
     catch(e){if(!isCancel(e))setBioSetupMsg(passkeyErrorText(e));return false;}
+    // The server checks the Face ID and says whose it is.
+    const r=await passkeyServerLogin(res);
+    if(r.token){
+      if(r.kind!=="coach"){setBioSetupMsg("That Face ID belongs to an athlete account. Pick your name and use your PIN.");return false;}
+      setSession("coach_"+r.id,r.token);setSelectedCoach(r.id);
+      rememberPasskey("tf_bio_coach_"+r.id,res.credId);setBioCredId(res.credId);
+      setBioSetupMsg("");
+      const nav=coachNavFor(r.id);
+      completeCoachAuth(nav.role,nav.tab);
+      return true;
+    }
+    if(r.error!=="unknown_credential"){setBioSetupMsg(passkeyLoginText(r));return false;}
+    // A Face ID saved before the server checked them: it can only unlock this device's saved sign-in.
     let resolved=null;
     if(res.userHandle&&res.userHandle.startsWith("coach_")){const id=res.userHandle.slice(6);if(COACH_IDS.includes(id))resolved=id;}
-    if(!resolved){
-      for(const c of COACH_IDS){try{const raw=localStorage.getItem("tf_bio_coach_"+c);if(raw&&JSON.parse(raw).credId===res.credId){resolved=c;break;}}catch(e){}}
-    }
     if(!resolved&&res.userHandle){setBioSetupMsg("That Face ID belongs to an athlete account. Pick your name and use your PIN.");return false;}
     if(!resolved)resolved=picked;
-    if(!resolved){setBioSetupMsg("Couldn't tell which coach that Face ID is for. Pick your name and use your PIN.");return false;}
-    rememberPasskey("tf_bio_coach_"+resolved,res.credId); // repair this browser's hint
-    // Face ID unlocks this device's saved session; without one, the PIN is needed once.
+    if(!resolved){setBioSetupMsg("Pick your name and use your PIN.");return false;}
     if(!loadSavedSession("coach_"+resolved)){
-      setSelectedCoach(resolved);setPin("");setPinError("");setPinStep("enter");
-      setBioSetupMsg("Enter your PIN once on this device to finish signing in.");
+      setSelectedCoach(resolved);setPin("");setPinError("");setPinStep("enter");setBioCredId(null);
+      setBioSetupMsg("Enter your PIN once to update Face ID. After that it signs you in by itself.");
       return false;
     }
     setBioSetupMsg("");
@@ -463,23 +509,6 @@ export default function Coach(){
     completeCoachAuth(nav?.role||"ant",nav?.tab||"overview");
   };
 
-  // Direct (re)enrollment from the PIN screen — creates a fresh Apple passkey
-  // in one tap and reports exactly what happens, so a stale/Google passkey can
-  // always be replaced without the obscure reset dance.
-  const setupCoachBiometric=async()=>{
-    if(!selectedCoach)return;
-    const c=coaches.find(x=>x.id===selectedCoach);
-    setBioSetupMsg("Opening Face ID…");
-    try{
-      const credId=await passkeyRegister({userId:"coach_"+selectedCoach,name:c?.name||selectedCoach});
-      rememberPasskey("tf_bio_coach_"+selectedCoach,credId);
-      setBioCredId(credId);
-      setBioSetupMsg("✓ Face ID is on, saved to Apple Passwords. Tap “Use Face ID” to test it.");
-    }catch(e){
-      setBioSetupMsg(isCancel(e)?"":passkeyErrorText(e,"turn on"));
-    }
-  };
-
   const [pinBusy,setPinBusy]=useState(false);
   function handlePinKey(k){
     if(k===null||pinBusy)return;
@@ -489,8 +518,10 @@ export default function Coach(){
     setPin(newPin);
     if(newPin.length<4)return;
     const nav=coachNavFor(selectedCoach);
-    const offerBio=()=>{
-      if(bioAvail&&!bioCredId){setPendingNav(nav);setShowBioOffer(true);setPin("");}
+    // Offer Face ID when the server has none for this coach (new, or saved before server checks).
+    const offerBio=async()=>{
+      const n=bioAvail?await passkeyCount():null;
+      if(bioAvail&&n===0){setPendingNav(nav);setShowBioOffer(true);setPin("");}
       else{setPin("");completeCoachAuth(nav.role,nav.tab);}
     };
     const signedIn=(token)=>{setSession("coach_"+selectedCoach,token);setPinError("");offerBio();};
@@ -579,7 +610,7 @@ export default function Coach(){
                 <p>{pinStep==="create"?"Create your 4-digit PIN":pinStep==="confirm"?"Enter it once more to confirm":pinStep==="approve"?"Coach Ant: enter your PIN to approve":"Enter your PIN"}</p>
               </div>
 
-              {bioCredId&&pinStep==="enter"&&!showBioOffer&&(
+              {bioAvail&&pinStep==="enter"&&!showBioOffer&&(
                 <button className="lg-faceid tfx-press" onClick={()=>authenticateWithBiometric()}>
                   <Icon name="faceId" size={22} color="currentColor"/><span>Use {getBioLabel()}</span>
                 </button>
@@ -608,11 +639,7 @@ export default function Coach(){
                       <button key={i} className={"tfx-press"+(k==="⌫"?" is-del":"")} onClick={()=>handlePinKey(k)} aria-label={k==="⌫"?"Delete":String(k)}>{k}</button>
                     ))}
                   </div>
-                  {bioAvail&&(
-                    <button className="lg-link is-btn" onClick={setupCoachBiometric}>{bioCredId?"Re-enable "+getBioLabel()+" (save to Apple Passwords)":"Set up "+getBioLabel()+" on this device"}</button>
-                  )}
                   {bioSetupMsg&&<div className={"lg-msg"+(bioSetupMsg.startsWith("✓")?" is-ok":bioSetupMsg.startsWith("Opening")?"":" is-warn")}>{bioSetupMsg}</div>}
-                  {bioCredId&&<button className="lg-link is-btn is-quiet" onClick={()=>{try{localStorage.removeItem("tf_bio_coach_"+selectedCoach);}catch(e){}setBioCredId(null);setBioSetupMsg("");}}>Reset saved passkey</button>}
                 </>
               )}
             </>

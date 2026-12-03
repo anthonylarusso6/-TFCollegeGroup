@@ -1,37 +1,68 @@
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
-import { passkeyAvailable, passkeySignIn, passkeyRegister, rememberPasskey, isCancel, passkeyErrorText } from "../lib/passkey";
+import { passkeyAvailable, passkeySignIn, passkeyRegister, rememberPasskey, isCancel, passkeyErrorText, passkeyServerLogin, passkeyLoginText, passkeyCount, primePasskey, keepPasskeyReady } from "../lib/passkey";
 // useLayoutEffect warns during SSR; fall back to useEffect on the server.
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 import { BG, PUR, RED, GREEN, GOLD, STEEL, ORANGE, ATHLETE_SAFE_COLS } from "../lib/constants";
 import { getTier, BRACELETS } from "../lib/teams";
 import { nowEST } from "../lib/dates";
 import { ErrorBoundary } from "../components/ErrorBoundary";
-import WeightTracker from "../components/WeightTracker";
-import AthleteLeaderboard from "../components/AthleteLeaderboard";
-import PrayerWall from "../components/PrayerWall";
-import BraceletWall from "../components/BraceletWall";
-import AnvilHistory from "../components/AnvilHistory";
-import VerseOfDay from "../components/VerseOfDay";
-import StretchingTab from "../components/StretchingTab";
 import WellnessTab, { WellnessHomeCard } from "../components/WellnessTab";
-import PRLog from "../components/PRLog";
-import AttendanceTab from "../components/AttendanceTab";
-import NotesTab from "../components/NotesTab";
 import DailyWord from "../components/DailyWord";
 import ClassCountdown from "../components/ClassCountdown";
 import Goals from "../components/Goals";
-import GroupPhotos from "../components/GroupPhotos";
-import AchievementBadges from "../components/AchievementBadges";
-import MCastlesTab from "../components/MCastlesTab";
-import AthleteEventsTab from "../components/AthleteEventsTab";
-import SurpriseTab from "../components/SurpriseTab";
-import Achievements from "../components/Achievements";
-import SeasonRecap from "../components/SeasonRecap";
 import TeamPRFeed from "../components/TeamPRFeed";
-import MyCalloutsTab from "../components/MyCalloutsTab";
-import InjuryBodyMap from "../components/InjuryBodyMap";
-import HabitsTab from "../components/HabitsTab";
 import Icon from "../components/Icon";
+import dynamic from "next/dynamic";
+// Tabs load when first opened (and quietly in the background after sign-in),
+// so the first screen downloads and starts much faster.
+const TAB_LOADERS = {
+  WeightTracker: () => import("../components/WeightTracker"),
+  AthleteLeaderboard: () => import("../components/AthleteLeaderboard"),
+  PrayerWall: () => import("../components/PrayerWall"),
+  BraceletWall: () => import("../components/BraceletWall"),
+  AnvilHistory: () => import("../components/AnvilHistory"),
+  VerseOfDay: () => import("../components/VerseOfDay"),
+  StretchingTab: () => import("../components/StretchingTab"),
+  PRLog: () => import("../components/PRLog"),
+  AttendanceTab: () => import("../components/AttendanceTab"),
+  NotesTab: () => import("../components/NotesTab"),
+  GroupPhotos: () => import("../components/GroupPhotos"),
+  MCastlesTab: () => import("../components/MCastlesTab"),
+  AthleteEventsTab: () => import("../components/AthleteEventsTab"),
+  SurpriseTab: () => import("../components/SurpriseTab"),
+  Achievements: () => import("../components/Achievements"),
+  SeasonRecap: () => import("../components/SeasonRecap"),
+  MyCalloutsTab: () => import("../components/MyCalloutsTab"),
+  InjuryBodyMap: () => import("../components/InjuryBodyMap"),
+  HabitsTab: () => import("../components/HabitsTab"),
+};
+const lazyTab = (load) => dynamic(load, { loading: () => <div className="tfx-tab-loading" aria-busy="true" /> });
+const WeightTracker = lazyTab(TAB_LOADERS.WeightTracker);
+const AthleteLeaderboard = lazyTab(TAB_LOADERS.AthleteLeaderboard);
+const PrayerWall = lazyTab(TAB_LOADERS.PrayerWall);
+const BraceletWall = lazyTab(TAB_LOADERS.BraceletWall);
+const AnvilHistory = lazyTab(TAB_LOADERS.AnvilHistory);
+const VerseOfDay = lazyTab(TAB_LOADERS.VerseOfDay);
+const StretchingTab = lazyTab(TAB_LOADERS.StretchingTab);
+const PRLog = lazyTab(TAB_LOADERS.PRLog);
+const AttendanceTab = lazyTab(TAB_LOADERS.AttendanceTab);
+const NotesTab = lazyTab(TAB_LOADERS.NotesTab);
+const GroupPhotos = lazyTab(TAB_LOADERS.GroupPhotos);
+const MCastlesTab = lazyTab(TAB_LOADERS.MCastlesTab);
+const AthleteEventsTab = lazyTab(TAB_LOADERS.AthleteEventsTab);
+const SurpriseTab = lazyTab(TAB_LOADERS.SurpriseTab);
+const Achievements = lazyTab(TAB_LOADERS.Achievements);
+const SeasonRecap = lazyTab(TAB_LOADERS.SeasonRecap);
+const MyCalloutsTab = lazyTab(TAB_LOADERS.MyCalloutsTab);
+const InjuryBodyMap = lazyTab(TAB_LOADERS.InjuryBodyMap);
+const HabitsTab = lazyTab(TAB_LOADERS.HabitsTab);
+let tabsPrefetched = false;
+function prefetchTabs() {
+  if (tabsPrefetched || typeof window === "undefined") return;
+  tabsPrefetched = true;
+  const run = () => Object.values(TAB_LOADERS).forEach((l) => l().catch(() => {}));
+  if ("requestIdleCallback" in window) window.requestIdleCallback(run, { timeout: 4000 }); else setTimeout(run, 1500);
+}
 import { hTap, hSuccess, hError, hCelebrate } from "../lib/haptics";
 
 import Head from "next/head";
@@ -88,7 +119,9 @@ export default function Athlete(){
   const[bioCredId,setBioCredId]=useState(null);
   const[bioDeclined,setBioDeclined]=useState(false);
   const[showBioOffer,setShowBioOffer]=useState(false);
-  const[bioMsg,setBioMsg]=useState(""); // Face ID problem to show the athlete (empty = none)
+  const[bioMsg,setBioMsg]=useState("");
+  const[resuming,setResuming]=useState(false); // reopening a saved sign-in: show "Signing you in…"
+  const[bioRefresh,setBioRefresh]=useState(false); // offer is "update Face ID" (saved before server checks) // Face ID problem to show the athlete (empty = none)
   const[pendingNav,setPendingNav]=useState(null);
   const[bioRegistering,setBioRegistering]=useState(false);
   const[bioRegResult,setBioRegResult]=useState(null);
@@ -194,47 +227,59 @@ export default function Athlete(){
   useEffect(()=>{loadData();},[]);
 
   const loadData=async()=>{
-    setLoading(true);
-    let athList=[];
-    try{
-      const{data:aths,error:athErr}=await supabase.from("athletes").select(ATHLETE_SAFE_COLS).in("status",["active","sleeping"]).order("name");
-      if(athErr)console.error("Athletes error:",athErr);
-      if(aths&&aths.length>0){
-        athList=aths;
-        setAthletes(aths);
-      }else{
-        const{data:allAths}=await supabase.from("athletes").select(ATHLETE_SAFE_COLS).order("name");
-        if(allAths)setAthletes(allAths.filter(a=>a.status!=="archived"));
-      }
-    }catch(e){console.error("Athletes fetch failed:",e);}
-    try{
-      const{data:ann}=await supabase.from("announcements").select("*").eq("active",true).eq("type","general").order("created_at",{ascending:false}).limit(1);
-      if(ann&&ann.length>0)setAnnouncement(ann[0]);
-    }catch(e){}
-    try{
-      const{data:anv}=await supabase.from("anvil").select("athlete_name,date_awarded,note").order("created_at",{ascending:false}).limit(1);
-      if(anv&&anv.length>0)setAnvilWinner(anv[0]);
-    }catch(e){}
-    try{
-      const{data:gm}=await supabase.from("announcements").select("day").eq("type","groupme_link").order("created_at",{ascending:false}).limit(1).maybeSingle();
-      if(gm?.day)setGroupmeLink(gm.day);
-    }catch(e){}
+    // Instant start: this phone's last copy of the roster, and the athlete who
+    // signed in here before. Fresh data replaces it as soon as it arrives.
+    let cached=null,rid=null,resumable=false,resumed=false;
+    try{cached=JSON.parse(localStorage.getItem("tf_roster_cache")||"null");}catch(e){}
+    try{rid=localStorage.getItem("tf_last_athlete");resumable=!!(rid&&loadSavedSession("athlete_"+rid));}catch(e){}
+    if(Array.isArray(cached)&&cached.length){
+      setAthletes(cached);
+      const me=resumable&&cached.find(x=>String(x.id)===String(rid));
+      if(me){resumed=true;setResuming(true);resumeAthlete(me).catch(()=>{}).finally(()=>{setResuming(false);setLoading(false);});}
+      else setLoading(false);
+    }else{setLoading(true);if(resumable)setResuming(true);}
+    const safe=(p)=>Promise.resolve(p).catch(()=>({data:null}));
+    const[athR,annR,anvR,gmR]=await Promise.all([
+      safe(supabase.from("athletes").select(ATHLETE_SAFE_COLS).in("status",["active","sleeping"]).order("name")),
+      safe(supabase.from("announcements").select("*").eq("active",true).eq("type","general").order("created_at",{ascending:false}).limit(1)),
+      safe(supabase.from("anvil").select("athlete_name,date_awarded,note").order("created_at",{ascending:false}).limit(1)),
+      safe(supabase.from("announcements").select("day").eq("type","groupme_link").order("created_at",{ascending:false}).limit(1).maybeSingle()),
+    ]);
+    let athList=athR.data||[];
+    if(athR.error)console.error("Athletes error:",athR.error);
+    if(!athList.length&&!athR.error){
+      const{data:allAths}=await safe(supabase.from("athletes").select(ATHLETE_SAFE_COLS).order("name"));
+      athList=(allAths||[]).filter(a=>a.status!=="archived");
+    }
+    if(athList.length){setAthletes(athList);try{localStorage.setItem("tf_roster_cache",JSON.stringify(athList));}catch(e){}}
+    if(annR.data&&annR.data.length>0)setAnnouncement(annR.data[0]);
+    if(anvR.data&&anvR.data.length>0)setAnvilWinner(anvR.data[0]);
+    if(gmR.data?.day)setGroupmeLink(gmR.data.day);
     // Signed in before on this phone? Go straight in — no PIN or Face ID.
-    try{
-      const rid=localStorage.getItem("tf_last_athlete");
-      if(rid&&loadSavedSession("athlete_"+rid)){
-        let a=athList.find(x=>String(x.id)===rid);
+    if(resumable&&!resumed){
+      try{
+        let a=athList.find(x=>String(x.id)===String(rid));
         if(!a){const{data}=await supabase.from("athletes").select(ATHLETE_SAFE_COLS).eq("id",rid).maybeSingle();if(data&&data.status!=="archived")a=data;}
-        if(a){await resumeAthlete(a);setLoading(false);return;}
-      }
-    }catch(e){}
+        if(a){await resumeAthlete(a);setResuming(false);setLoading(false);return;}
+      }catch(e){}
+      setResuming(false);
+    }
+    if(resumed)return; // the saved sign-in finishes on its own
     setLoading(false);
+    // Used Face ID on this phone before? Scan right away: it finds who you are and signs you in.
+    if(!resumable){
+      let hint=false;try{hint=!!localStorage.getItem("tf_bio_any")||Object.keys(localStorage).some(k=>/^tf_bio_[0-9a-f-]{8,}$/.test(k));}catch(e){}
+      if(hint&&(await passkeyAvailable())){await primePasskey();authenticateWithBiometric(null,{auto:true});}
+    }
   };
 
   // Keep ref in sync with state
   useEffect(()=>{athleteIdRef.current=selectedAthlete?.id;},[selectedAthlete]);
 
   useEffect(()=>{passkeyAvailable().then(setBioAvail);},[]);
+  useEffect(()=>keepPasskeyReady(),[]); // Face ID challenge ready before the tap
+  const athletesRef=useRef([]);
+  useEffect(()=>{athletesRef.current=athletes;},[athletes]);
   // Check biometric availability and stored credential when athlete is selected
   useEffect(()=>{
     if(!selectedAthlete?.id)return;
@@ -257,15 +302,35 @@ export default function Athlete(){
   },[selectedAthlete?.id]);
 
   // Face ID sign-in. `expected` is the athlete whose name was tapped, or null
-  // from the roster's "Sign in with Face ID" (whoever the passkey belongs to).
-  // Must be called straight from a tap: passkeySignIn() runs before any await.
-  const authenticateWithBiometric=async(expected)=>{
+  // (roster button, or scanning as the app opens): the server checks the face
+  // and says whose it is. Must be called straight from a tap: passkeySignIn()
+  // runs before any await.
+  const authenticateWithBiometric=async(expected,opts={})=>{
     const exp=expected===undefined?selectedAthlete:expected;
     let res;
     try{res=await passkeySignIn();}
-    catch(e){if(!isCancel(e))setBioMsg(passkeyErrorText(e));return false;}
+    catch(e){if(!opts.auto&&!isCancel(e))setBioMsg(passkeyErrorText(e));return false;}
     setBioMsg("");
-    // Who is this passkey for? Registered with user.id = athlete id.
+    const findAth=async(id)=>{
+      let a=(athletesRef.current||[]).find(x=>String(x.id)===String(id))||(exp&&String(exp.id)===String(id)?exp:null);
+      if(!a){try{const{data}=await supabase.from("athletes").select(ATHLETE_SAFE_COLS).eq("id",id).maybeSingle();if(data&&data.status!=="archived")a=data;}catch(e){}}
+      return a||null;
+    };
+    const r=await passkeyServerLogin(res);
+    if(r.token){
+      if(r.kind!=="athlete"){setBioMsg("That's a coach Face ID. Use Coach sign in at the top.");return false;}
+      const athlete=await findAth(r.id);
+      if(!athlete){setBioMsg(passkeyLoginText({error:"not_found"}));return false;}
+      // The face decides who signs in, whatever name was tapped.
+      if(!exp||String(exp.id)!==String(athlete.id))primeAthlete(athlete);
+      setSession("athlete_"+athlete.id,r.token);
+      rememberPasskey("tf_bio_"+athlete.id,res.credId);setBioCredId(res.credId);
+      await afterSignIn(athlete,{offer:false});
+      return true;
+    }
+    if(r.error!=="unknown_credential"){setBioMsg(passkeyLoginText(r));return false;}
+    // A Face ID saved before the server checked them: it can only unlock the
+    // sign-in saved on this phone, and gets re-saved after one PIN entry.
     let id=res.userHandle;
     if(!id){
       try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);
@@ -273,25 +338,16 @@ export default function Athlete(){
           const v=JSON.parse(localStorage.getItem(k)||"{}");if(v.credId===res.credId){id=k.slice(7);break;}}}}catch(e){}
     }
     if(!id&&exp)id=exp.id;
-    let athlete=(athletes||[]).find(x=>String(x.id)===String(id))||(exp&&String(exp.id)===String(id)?exp:null);
-    if(!athlete&&id){try{const{data}=await supabase.from("athletes").select(ATHLETE_SAFE_COLS).eq("id",id).maybeSingle();if(data&&data.status!=="archived")athlete=data;}catch(e){}}
-    if(!athlete){setBioMsg("That Face ID isn't linked to anyone on the roster. Tap your name and use your PIN.");return false;}
-    if(exp&&String(exp.id)!==String(athlete.id)){setBioMsg("That Face ID is saved for "+(athlete.name||"someone else").split(" ")[0]+". Use your PIN, then turn on Face ID in your profile.");return false;}
-    // Repair this browser's hint (storage may have been cleared) so the UI shows Face ID as on
-    rememberPasskey("tf_bio_"+athlete.id,res.credId);
-    setBioCredId(res.credId);
-    if(!exp)primeAthlete(athlete);
-    // Face ID unlocks the sign-in saved on this phone. No saved sign-in yet
-    // (first time since the update, or it expired after 30 days): PIN once.
+    const athlete=id?await findAth(id):null;
+    if(!athlete){setBioMsg("That Face ID isn't linked to anyone on the roster. Find your name and use your PIN.");return false;}
+    if(!exp||String(exp.id)!==String(athlete.id))primeAthlete(athlete);
+    try{localStorage.setItem("tf_bio_"+athlete.id,JSON.stringify({credId:res.credId,legacy:true}));}catch(e){}
     if(!loadSavedSession("athlete_"+athlete.id)){
       setScreen("login");
-      setBioMsg("Face ID works. Enter your PIN once on this phone to finish signing in.");
+      setBioMsg("Enter your PIN once to update Face ID. After that it signs you in by itself.");
       return false;
     }
-    const info=await doCheckin(athlete);
-    setCheckinInfo(info);setPin("");setPinError("");
-    if(info){setScreen("checkin");if(info.milestoneHit)setMilestone(info.milestoneHit);}
-    else setScreen("profile");
+    await afterSignIn(athlete);
     return true;
   };
 
@@ -674,12 +730,19 @@ export default function Athlete(){
   };
 
   // PIN check happens on the server (/api/auth); the app never sees the PIN on file.
-  const afterSignIn=async(a)=>{
-    const info=await doCheckin(a);
+  const afterSignIn=async(a,opts={})=>{
+    let hadFace=false,declined=false;
+    try{hadFace=!!localStorage.getItem("tf_bio_"+a.id);declined=!!localStorage.getItem("tf_bio_declined_"+a.id);}catch(e){}
+    const wantOffer=opts.offer!==false&&(hadFace||!declined);
+    const[info,n]=await Promise.all([
+      doCheckin(a),
+      wantOffer?passkeyAvailable().then(ok=>ok?passkeyCount():null):Promise.resolve(null),
+    ]);
     setCheckinInfo(info);setPin("");setPinError("");setPinStep("enter");setPinConfirm("");
-    if(bioAvail&&!bioCredId&&!bioDeclined){
+    if(n===0){
+      setBioRefresh(hadFace);setBioAvail(true);
       setPendingNav({screen:info?"checkin":"profile",milestone:info?.milestoneHit||null});
-      setShowBioOffer(true);
+      setShowBioOffer(true);setScreen("login");
     }else{
       if(info){setScreen("checkin");if(info.milestoneHit)setMilestone(info.milestoneHit);}
       else setScreen("profile");
@@ -709,6 +772,7 @@ export default function Athlete(){
   // Leaving to the roster or sign-up drops the active sign-in (it stays saved for Face ID).
   useEffect(()=>{if(screen==="roster"||screen==="signup")clearCurrent();},[screen]);
   // Remember who signed in on this phone so next time opens straight to their profile.
+  useEffect(()=>{if(screen==="profile"||screen==="checkin")prefetchTabs();},[screen]);
   useEffect(()=>{
     if((screen==="profile"||screen==="checkin")&&selectedAthlete?.id&&currentToken()){try{localStorage.setItem("tf_last_athlete",String(selectedAthlete.id));}catch(e){}}
   },[screen,selectedAthlete?.id]);
@@ -763,7 +827,7 @@ export default function Athlete(){
   const isForge=selectedAthlete?.role==="forge";
 
   if(loading)return(
-    <div className="tfx lg"><div className="lg-loading"><img src="/icon.png" alt=""/><span className="tfx-eyebrow">Loading the roster…</span></div></div>
+    <div className="tfx lg"><div className="lg-loading"><img src="/icon.png" alt=""/><span className="tfx-eyebrow">{resuming?"Signing you in…":"Loading the roster…"}</span></div></div>
   );
 
   if(screen==="roster"){
@@ -782,7 +846,7 @@ export default function Athlete(){
           <div className="lg-head">
             <div className="tfx-eyebrow">Athletes</div>
             <h1>Check in</h1>
-            <p>Tap your name to sign in.</p>
+            <p>{bioAvail?"Scan your face to sign in, or tap your name to use your PIN.":"Tap your name to sign in."}</p>
           </div>
 
           {/* One tap: works even if this phone forgot who was signed in */}
@@ -935,10 +999,10 @@ export default function Athlete(){
           {showBioOffer?(
             <div className="tfx-card lg-offer" style={{"--c":roleC}}>
               <Icon name="faceId" size={40} color="currentColor"/>
-              <b>Turn on {bioLabel()}?</b>
-              <p>Skip the PIN next time and check in with your face or fingerprint.</p>
+              <b>{bioRefresh?"Update "+bioLabel():"Turn on "+bioLabel()+"?"}</b>
+              <p>{bioRefresh?"One tap. After this, opening the app scans your face and signs you in.":"Next time, opening the app scans your face and signs you in. No PIN."}</p>
               {bioMsg&&<div role="alert" className="lg-msg is-warn">{bioMsg}</div>}
-              <button className="tfx-btn tfx-press lg-wide" onClick={()=>registerBiometric(false)}>Turn on {bioLabel()}</button>
+              <button className="tfx-btn tfx-press lg-wide" onClick={()=>registerBiometric(false)}>{bioRefresh?"Update":"Turn on"} {bioLabel()}</button>
               <button className="tfx-btn-ghost tfx-press lg-wide" onClick={notNow}>Not now</button>
             </div>
           ):(

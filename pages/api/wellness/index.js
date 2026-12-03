@@ -6,7 +6,7 @@
 //   POST {action:"apple"}         → personal Apple Health upload link (creates one if needed)
 //   POST {action:"apple-reset"}   → new upload link (old one stops working)
 //   POST {action:"connect", provider} → { url } to start a provider sign-in
-//   POST {action:"sync", provider?}   → pull latest from connected providers
+//   POST {action:"sync", provider?}   → pull latest from connected providers (the app calls this in the background)
 //   POST {action:"disconnect", provider}
 import crypto from "crypto";
 import { admin, sessionFrom } from "../../../lib/serverAuth";
@@ -100,7 +100,7 @@ export default async function handler(req, res) {
       }
       const aid = isCoach ? req.query.athleteId : s.sub;
       if (!aid) return res.status(400).json({ error: "bad_request" });
-      if (!isCoach) await syncLinks(db, aid).catch(() => {});
+      // Saved data comes back right away; the app asks for a device sync separately (POST sync).
       return res.json(await athleteBundle(db, req, aid, days));
     }
 
