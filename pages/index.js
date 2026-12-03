@@ -288,7 +288,7 @@ export default function Landing(){
         <main className="hm-main">
           {/* Hero — the video stays dark behind white text in both themes */}
           <section className="tfVideoHero hm-hero">
-            <video src="/home-hero.mp4" autoPlay loop muted playsInline preload="auto"/>
+            <video src="/home-hero.mp4" poster="/home-hero.jpg" autoPlay loop muted playsInline preload="auto"/>
             <div className="hm-hero-shade"/>
             <div className="hm-hero-copy">
               <div className="he hm-hero-eyebrow">Triple F Sports · Knoxville</div>
