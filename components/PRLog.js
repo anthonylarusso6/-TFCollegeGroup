@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import { isFemale as computeFemale } from "../lib/teams";
 import { nowEST } from "../lib/dates";
 import Icon from "./Icon";
+import SpeedChart from "./SpeedChart";
 import { Skeleton, SkeletonList } from "./Skeleton";
 import { hSuccess } from "../lib/haptics";
 import { pulseMood } from "../lib/ambient";
@@ -868,6 +869,7 @@ export default function PRLog({athleteId,gender,onNavigate}){
       {/* ── DASHBOARD ───────────────────────────────────────── */}
       {view==="dashboard"&&(
         <div className="ir-stack">
+          <SpeedChart athleteId={athleteId}/>
           {allLiftNames.length===0?(
             <div className="tfx-card ir-empty">
               <Icon name="barChart" size={34}/>

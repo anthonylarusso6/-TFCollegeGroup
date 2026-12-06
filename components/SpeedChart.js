@@ -35,20 +35,23 @@ function useWidth() {
   return [setEl, w];
 }
 
-export default function SpeedChart({ athletes = [] }) {
+// athleteId: the athlete's own Iron Room — locked to them, no picker, only their rows.
+export default function SpeedChart({ athletes = [], athleteId = null }) {
   const [rows, setRows] = useState(null);
   const [lifts, setLifts] = useState([]); // compound lifts in the program
-  const [aid, setAid] = useState("");
+  const [aid, setAid] = useState(athleteId ? String(athleteId) : "");
   const [lift, setLift] = useState("");
   const [hover, setHover] = useState(null);
   const [showTable, setShowTable] = useState(false);
   const [ref, W] = useWidth();
 
   useEffect(() => {
-    supabase.from("pr_log").select("athlete_id,lift,weight,reps,date,set_num,mean_velocity").not("mean_velocity", "is", null).order("date")
+    let q = supabase.from("pr_log").select("athlete_id,lift,weight,reps,date,set_num,mean_velocity").not("mean_velocity", "is", null);
+    if (athleteId) q = q.eq("athlete_id", String(athleteId));
+    q.order("date")
       .then(({ data }) => setRows((data || []).filter((r) => r.mean_velocity != null && Number(r.mean_velocity) > 0)), () => setRows([]));
     loadProgram().then((p) => setLifts(Object.values(p.program || {}).flat().filter(isTopSetLift))).catch(() => {});
-  }, []);
+  }, [athleteId]);
 
   // Athletes with speed data first (most sessions first), then everyone else.
   const people = useMemo(() => {
@@ -100,7 +103,7 @@ export default function SpeedChart({ athletes = [] }) {
     <section className="tfx-card csc" aria-label="Bar speed by athlete">
       <div className="csc-head">
         <div>
-          <div className="tfx-eyebrow">Vitruve · bar speed</div>
+          <div className="tfx-eyebrow">{athleteId ? "Your bar speed · Vitruve" : "Vitruve · bar speed"}</div>
           <h3>{lift ? lift + " · avg. velocity (MPV)" : "Bar speed"}</h3>
         </div>
         {last && (
@@ -112,10 +115,10 @@ export default function SpeedChart({ athletes = [] }) {
       </div>
 
       <div className="csc-controls">
-        <select className="tfx-field csc-pick" value={aid} onChange={(e) => setAid(e.target.value)} aria-label="Athlete">
+        {!athleteId && <select className="tfx-field csc-pick" value={aid} onChange={(e) => setAid(e.target.value)} aria-label="Athlete">
           <option value="">Choose an athlete</option>
           {people.map(({ a, n }) => <option key={a.id} value={a.id}>{a.name}{n ? "" : " · no speed yet"}</option>)}
-        </select>
+        </select>}
         {liftNames.length > 1 && (
           <div className="ir-seg csc-lifts" role="tablist" aria-label="Lift">
             {liftNames.map((l) => <button key={l} role="tab" aria-selected={lift === l} className={"tfx-press" + (lift === l ? " is-on" : "")} onClick={() => { setLift(l); setHover(null); }}>{l.replace(/^(Barbell|BB|SSB)\s+/i, "")}</button>)}
@@ -125,7 +128,7 @@ export default function SpeedChart({ athletes = [] }) {
 
       {rows === null ? <div className="csc-empty">Loading…</div>
         : !aid ? <div className="csc-empty">Pick an athlete to see their bar speed.</div>
-        : !sessions.length ? <div className="csc-empty">No Vitruve speeds logged yet. They show up here once working sets are logged with an average velocity.</div>
+        : !sessions.length ? <div className="csc-empty">{athleteId ? "No bar speeds yet. Enter your Vitruve avg. velocity on your working sets and your speed chart builds here." : "No Vitruve speeds logged yet. They show up here once working sets are logged with an average velocity."}</div>
         : (
           <div className="csc-plot" ref={ref}>
             <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${lift} average velocity across ${sessions.length} sessions, latest ${last.v.toFixed(2)} m/s`}
