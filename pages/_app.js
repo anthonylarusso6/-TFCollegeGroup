@@ -37,7 +37,29 @@ export default function App({ Component, pageProps }) {
       if(savedTheme==="light")document.documentElement.setAttribute("data-theme","light");
     }catch(e){}
 
-    return()=>window.removeEventListener("unhandledrejection", handler);
+    // Stay on the newest version: when the app comes back to the screen and a
+    // newer deploy is live, reload (Home Screen apps otherwise keep old code
+    // until they're fully closed). Checked at most every 2 minutes.
+    let lastCheck=0;
+    const current=window.__NEXT_DATA__&&window.__NEXT_DATA__.buildId;
+    const checkVersion=async()=>{
+      if(!current||document.visibilityState!=="visible"||Date.now()-lastCheck<120000)return;
+      lastCheck=Date.now();
+      try{
+        const r=await fetch(window.location.pathname+"?v="+Date.now(),{cache:"no-store"});
+        const m=/"buildId":"([^"]+)"/.exec(await r.text());
+        if(m&&m[1]&&m[1]!==current){
+          // Don't interrupt someone typing.
+          const a=document.activeElement;
+          if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&a.type!=="checkbox")return;
+          window.location.reload();
+        }
+      }catch(e){}
+    };
+    document.addEventListener("visibilitychange",checkVersion);
+    const t=setInterval(checkVersion,10*60*1000);
+
+    return()=>{window.removeEventListener("unhandledrejection", handler);document.removeEventListener("visibilitychange",checkVersion);clearInterval(t);};
   },[]);
 
   return (
