@@ -86,6 +86,18 @@ export default function PRLog({athleteId,gender,onNavigate}){
   useEffect(()=>{
     (async()=>{const r=await loadProgram();setProgram(r.program);setPhase(r.phase);})();
   },[]);
+  // Bodyweight/band lifts finished with "Mark done" are saved, so coaches can see them.
+  useEffect(()=>{
+    if(!athleteId)return;
+    supabase.from("announcements").select("message").eq("type","lift_done").eq("day",String(athleteId)).eq("week_label",todayET())
+      .then(({data})=>{if(data&&data.length)setBwDone(p=>{const n={...p};data.forEach(d=>{n[d.message]=true;});return n;});},()=>{});
+  },[athleteId]);
+  const toggleBwDone=(name,on)=>{
+    setBwDone(p=>({...p,[name]:on}));
+    const q=supabase.from("announcements");
+    (on?q.insert({type:"lift_done",day:String(athleteId),week_label:todayET(),message:name,active:false})
+       :q.delete().eq("type","lift_done").eq("day",String(athleteId)).eq("week_label",todayET()).eq("message",name)).then(()=>{},()=>{});
+  };
 
   useEffect(()=>{
     if(!athleteId)return;
@@ -601,7 +613,7 @@ export default function PRLog({athleteId,gender,onNavigate}){
                     <b>{lift.name}</b>
                     <small>{isBw?"Sets complete":!top?"Finished":`${rowsToday.length} set${rowsToday.length!==1?"s":""} · top ${entryText(top)}`}</small>
                   </div>
-                  <button className="ir-mini tfx-press" onClick={()=>{if(isBw){setBwDone(p=>({...p,[lift.name]:false}));}else{setSessionDone(s=>{const n=new Set(s);n.delete(keyOf(lift.name));return n;});setReopened(s=>new Set(s).add(keyOf(lift.name)));}}}>Edit</button>
+                  <button className="ir-mini tfx-press" onClick={()=>{if(isBw){toggleBwDone(lift.name,false);}else{setSessionDone(s=>{const n=new Set(s);n.delete(keyOf(lift.name));return n;});setReopened(s=>new Set(s).add(keyOf(lift.name)));}}}>Edit</button>
                 </div>
               );
             }
@@ -619,7 +631,7 @@ export default function PRLog({athleteId,gender,onNavigate}){
               <div className="ir-readout">Est. 1RM <b className="tfx-num">{ormNow} lbs</b>{prChip(ormPR&&ormNow>ormPR)}</div>
             ):null;
             const markDone=(extra)=>(
-              <button className="tfx-btn-ghost tfx-press ir-markdone" onClick={()=>setBwDone(p=>({...p,[lift.name]:!p[lift.name]}))}>✓ Mark done{extra?" · "+extra:""}</button>
+              <button className="tfx-btn-ghost tfx-press ir-markdone" onClick={()=>toggleBwDone(lift.name,!bwDone[lift.name])}>✓ Mark done{extra?" · "+extra:""}</button>
             );
             const pickKB=(it)=>{setInput(lift.name,"kbColor",it.id);setInput(lift.name,"weight",String(it.weight));};
             const pickBand=(it)=>setInput(lift.name,"bandColor",it.id);

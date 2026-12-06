@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
 import Icon from "./Icon";
+import AccessoryBoard from "./AccessoryBoard";
 import { isFemale } from "../lib/teams";
 import { epley, isVert, prEvents, todayET, fmtD } from "../lib/lifting";
 import { smoothPath } from "../lib/chart";
@@ -88,6 +89,7 @@ export default function IronRoomTab({ athletes = [] }) {
 
   return (
     <div className="tfx cir">
+      <AccessoryBoard athletes={athletes} />
       <section className="tfx-card cir-head">
         <div className="cir-head-top">
           <div>
