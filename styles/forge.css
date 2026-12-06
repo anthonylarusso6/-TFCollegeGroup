@@ -1587,3 +1587,37 @@ html[data-theme="light"] .hm-verse span { color: #5b4fd0; }
 .cab-row.is-none .cab-state { color: #e06a5a; }
 .cab-missing { padding: 0 12px 10px 58px; font-family: var(--font-ui); font-size: 13px; line-height: 1.45; color: var(--tx2); }
 @media (max-width: 420px) { .cab-row-btn { grid-template-columns: 32px minmax(0, 1fr) auto; } .cab-bar { display: none; } }
+
+/* Coach — bar speed chart (Vitruve MPV) */
+.csc { display: grid; gap: 12px; padding: 16px; min-width: 0; }
+.csc-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.csc-head h3 { margin: 4px 0 0; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; color: var(--tx); text-wrap: balance; }
+.csc-stat { display: grid; justify-items: end; gap: 2px; white-space: nowrap; }
+.csc-stat b { font-family: var(--font-num); font-size: 28px; font-weight: 800; line-height: 1; color: var(--tx); }
+.csc-stat b small { font-size: 13px; font-weight: 600; color: var(--tx3); }
+.csc-stat span { font-family: var(--font-ui); font-size: 12px; font-weight: 650; color: var(--tx3); }
+.csc-stat span.is-up { color: var(--green); }
+.csc-stat span.is-down { color: #e0a14b; }
+.csc-controls { display: grid; gap: 8px; }
+.csc-pick { width: 100%; min-height: 44px; }
+.csc-lifts { overflow-x: auto; }
+.csc-lifts button { white-space: nowrap; }
+.csc-empty { padding: 18px 4px; font-family: var(--font-ui); font-size: 14px; line-height: 1.5; color: var(--tx3); }
+.csc-plot { position: relative; width: 100%; min-width: 0; }
+.csc-plot svg { display: block; touch-action: pan-y; }
+.csc-grid { stroke: var(--glass-line, rgba(127,127,127,.2)); stroke-width: 1; }
+.csc-axis { font-family: var(--font-ui); font-size: 11px; fill: var(--tx3); font-variant-numeric: tabular-nums; }
+.csc-band { fill: rgba(127,127,127,.14); }
+.csc-min { stroke: var(--tx3); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.csc-cross { stroke: var(--tx3); stroke-width: 1; }
+.csc-dot { stroke: #17191d; stroke-width: 2; }
+html[data-theme="light"] .csc-dot { stroke: #ffffff; }
+.csc-tip { position: absolute; top: 4px; transform: translateX(-50%); display: grid; gap: 2px; padding: 8px 10px; border-radius: 12px; pointer-events: none; white-space: nowrap;
+  background: #1c1f24; border: 1px solid rgba(255,255,255,.12); box-shadow: 0 10px 24px rgba(0,0,0,.28); font-family: var(--font-ui); font-size: 12px; color: var(--tx2); z-index: 2; }
+.csc-tip b { font-size: 12.5px; color: var(--tx); }
+.csc-tablebtn { justify-self: start; padding: 6px 2px; border: 0; background: none; font-family: var(--font-ui); font-size: 13px; font-weight: 650; color: var(--tx2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.csc-tablewrap { overflow-x: auto; }
+.csc-table { width: 100%; border-collapse: collapse; font-family: var(--font-ui); font-size: 13px; color: var(--tx2); }
+.csc-table th { text-align: left; padding: 6px 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--tx3); border-bottom: 1px solid var(--glass-line); }
+.csc-table td { padding: 7px 8px; border-bottom: 1px solid var(--glass-line); white-space: nowrap; }
+html[data-theme="light"] .csc-tip { background: #ffffff; border-color: rgba(0,0,0,.12); box-shadow: 0 10px 24px rgba(0,0,0,.14); }
