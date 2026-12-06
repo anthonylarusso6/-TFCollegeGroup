@@ -198,7 +198,7 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy }) {
 
   return (
     <div className="rk-entry">
-      {(lastSame || prevToday) && (
+      {(lastSame || prevToday) && !isTopSetLift(lift) && (
         <div className="rk-hints">
           {prevToday && <span>Set {nextIdx}: <b className="tfx-num">{rowText(lift, prevToday)}</b></span>}
           {lastSame && <span>Last time{lastSame.set_num ? " set " + lastSame.set_num : ""}: <b className="tfx-num">{rowText(lift, lastSame)}</b></span>}
@@ -209,6 +209,64 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy }) {
         {busy ? "Saving…" : `Log ${isTopSetLift(lift) && !extra ? "working set " + setNum : extra ? "extra " + noun : noun + " " + setNum}${summary ? " · " + summary : ""}`}
       </button>
     </div>
+  );
+}
+
+// The working sets as big tiles: what was lifted, how fast, and the change
+// from the same set last session (the progress athletes and coaches look for).
+function SetTiles({ lift, sets, today, last }) {
+  const num = (x) => parseFloat(x) || 0;
+  return (
+    <div className="rk-tiles">
+      {sets.map((st, si) => {
+        const r = today[si], prev = last.find((x) => x.set_num === si + 1) || null;
+        const dW = r && prev ? num(r.weight) - num(prev.weight) : null;
+        const v = r ? num(r.mean_velocity || r.peak_velocity) : 0, pv = prev ? num(prev.mean_velocity || prev.peak_velocity) : 0;
+        const dV = v && pv ? Math.round((v - pv) * 100) / 100 : null;
+        return (
+          <div key={si} className={"rk-tile" + (r ? " is-done" : si === today.length ? " is-next" : "")}>
+            <div className="rk-tile-top"><span>{st.work ? "Working set " + (si + 1) : "Set " + (si + 1)}</span><em>{st.label} reps</em></div>
+            {r ? (<>
+              <b className="tfx-num">{r.weight}<small> × {r.reps}</small></b>
+              <div className="rk-tile-sub tfx-num">
+                {v ? <span>{v.toFixed(2)} m/s</span> : <span className="is-dim">no speed</span>}
+                {dW != null && dW !== 0 && <span className={dW > 0 ? "is-up" : "is-down"}>{dW > 0 ? "+" : ""}{dW} lb</span>}
+                {dV != null && dV !== 0 && <span className={dV > 0 ? "is-up" : "is-down"}>{dV > 0 ? "+" : ""}{dV.toFixed(2)} m/s</span>}
+              </div>
+            </>) : (<>
+              <b className="tfx-num is-empty">{prev ? prev.weight : "—"}<small>{prev ? " × " + prev.reps : ""}</small></b>
+              <div className="rk-tile-sub">{prev ? "last time" + (num(prev.mean_velocity) ? " · " + num(prev.mean_velocity).toFixed(2) + " m/s" : "") : si === today.length ? "up next" : "\u00a0"}</div>
+            </>)}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// Accessories happen at the rack but get logged on the athlete's own phone.
+function PhoneCard({ accessories, day }) {
+  const [qr, setQr] = useState("");
+  useEffect(() => {
+    import("qrcode").then((Q) => Q.default.toDataURL("https://www.tfcollegegroup.com/athlete", { width: 220, margin: 1, color: { dark: "#111111", light: "#ffffff" } }).then(setQr)).catch(() => {});
+  }, []);
+  return (
+    <section className="tfx-card rk-phone" aria-label="Log on your phone">
+      <div className="rk-phone-head">
+        <span className="rk-phone-ic" aria-hidden="true"><Icon name="smartphone" size={22} color="currentColor" /></span>
+        <div><div className="tfx-eyebrow">After the workout</div><b>Log these on your phone</b></div>
+      </div>
+      <ul className="rk-acc">
+        {accessories.map((l) => {
+          const t = TIERS[l.tier] || TIERS[3];
+          return <li key={l.name} style={{ "--t": t.c }}><span>{l.name}</span><small className="tfx-num">{l.sets}</small></li>;
+        })}
+      </ul>
+      <div className="rk-phone-foot">
+        {qr && <img src={qr} alt="QR code to open the TF College athlete app" width="92" height="92" />}
+        <p>Iron Room → {DAY_LABELS[day]}. Your coach sees who finished. Own your work.</p>
+      </div>
+    </section>
   );
 }
 
@@ -284,7 +342,11 @@ export default function Rack() {
   }, [teamKey, athletes.length]);
 
   const today = todayET();
-  const lifts = (program && program[day]) || [];
+  // The rack only takes the compound barbell lifts; accessories are logged on
+  // each athlete's own phone after the workout.
+  const dayLifts = (program && program[day]) || [];
+  const lifts = dayLifts.filter(isTopSetLift);
+  const accessories = dayLifts.filter((l) => !isTopSetLift(l));
   const rowsFor = (aid, lift) => rows.filter((r) => r.athlete_id === aid && r.lift === lift);
   const todayFor = (aid, lift) => rowsFor(aid, lift).filter((r) => String(r.date).slice(0, 10) === today).sort(bySet);
   const lastFor = (aid, lift) => {
@@ -339,7 +401,7 @@ export default function Rack() {
       const finishedLift = setNum >= setsOf(lift).length;
       const after = lifts.every((l) => (l.name === lift.name ? finishedLift : liftDone(athlete.id, l)));
       if (finishedLift) setLiftSel((s) => ({ ...s, [athlete.id]: undefined }));
-      showToast({ text: after ? `${firstName(athlete.name)}'s session is done` : `${firstName(athlete.name)} · ${lift.name} set ${setNum} logged`, sub: rowText(lift, entry), undoId: data.id, from: athlete.id });
+      showToast({ text: after ? `${firstName(athlete.name)}'s rack work is done` : `${firstName(athlete.name)} · working set ${setNum} logged`, sub: after ? "Accessories next: log them in the Iron Room on your phone" : rowText(lift, entry), undoId: data.id, from: athlete.id });
     } catch (e) {
       hError();
       setErr("Didn't save. Check the Wi-Fi and tap Log again.");
@@ -456,7 +518,10 @@ export default function Rack() {
           {err && <div className="ir-err" role="alert">{err}</div>}
 
           {!lifts.length ? (
-            <div className="tfx-card ir-empty"><b>No lifts programmed for {DAY_LABELS[day]}</b><p>Coach Ant posts the program in Coach → Program.</p></div>
+            <div className="rk-work">
+              <div className="tfx-card ir-empty"><b>{dayLifts.length ? `No barbell lift on ${DAY_LABELS[day]}` : `No lifts programmed for ${DAY_LABELS[day]}`}</b><p>{dayLifts.length ? "Everything today gets logged in the Iron Room on your phone." : "Coach Ant posts the program in Coach → Program."}</p></div>
+              {accessories.length > 0 && <PhoneCard accessories={accessories} day={day} />}
+            </div>
           ) : (() => {
             const lift = currentLift(athlete.id);
             const tier = TIERS[lift.tier] || TIERS[1];
@@ -474,29 +539,31 @@ export default function Rack() {
                     </div>
                     {done && <span className="rk-donebadge">✓ Done</span>}
                   </header>
-                  <div className="ir-sets">
-                    {sets.map((st, si) => { const r = tdy[si]; return <span key={si} className={"ir-set" + (r ? " is-done" : si === tdy.length ? " is-next" : "")}><em>{st.work ? "Working " + (si + 1) : "Set " + (si + 1)}</em><b className="tfx-num">{r ? (lift.inputType === "rsi" ? r.weight : lift.inputType === "vert_lr" ? r.weight + "/" + r.reps : r.weight + "×" + r.reps) : st.label}</b></span>; })}
-                    {tdy.slice(sets.length).map((r, xi) => <span key={"x" + xi} className="ir-set is-done"><em>Extra</em><b className="tfx-num">{r.weight}×{r.reps}</b></span>)}
-                  </div>
+                  <SetTiles lift={lift} sets={sets} today={tdy} last={lastFor(athlete.id, lift.name)} />
+                  {done && <p className="rk-after"><Icon name="smartphone" size={16} color="currentColor" /> Rack work done. Log your accessories in the Iron Room on your phone.</p>}
                   <Entry key={athlete.id + "|" + lift.name + "|" + tdy.length} lift={lift} sets={sets} today={tdy} last={lastFor(athlete.id, lift.name)} busy={busy}
                     onLog={(p) => logSet(athlete, lift, p)}
                     onMarkDone={() => { hSuccess(); setBwDone((b) => ({ ...b, [athlete.id + "|" + lift.name]: true })); setLiftSel((s) => ({ ...s, [athlete.id]: undefined })); showToast({ text: `${firstName(athlete.name)} · ${lift.name} done`, sub: "Bodyweight", undoId: null, from: athlete.id }); }} />
                 </section>
 
-                <section className="tfx-card rk-list" aria-label="Today's lifts">
-                  <div className="tfx-eyebrow rk-list-head">{DAY_LABELS[day]}'s lifts</div>
-                  {lifts.map((l) => {
-                    const t = TIERS[l.tier] || TIERS[1];
-                    const n = setsOf(l).length, d = Math.min(n, todayFor(athlete.id, l.name).length), fin = liftDone(athlete.id, l);
-                    const on = l.name === lift.name;
-                    return (
-                      <button key={l.name} className={"rk-row tfx-press" + (on ? " is-on" : "") + (fin ? " is-fin" : "")} style={{ "--t": t.c }} onClick={() => { hTap(); setLiftSel((s) => ({ ...s, [athlete.id]: l.name })); }}>
-                        <span className="rk-row-name">{l.name}<small>{l.sets}</small></span>
-                        <span className="rk-dots" aria-label={`${fin ? n : d} of ${n} sets`}>{Array.from({ length: n }).map((_, k) => <i key={k} className={fin || k < d ? "is-on" : ""} />)}</span>
-                      </button>
-                    );
-                  })}
-                </section>
+                <div className="rk-side">
+                  {lifts.length > 1 && (
+                    <section className="tfx-card rk-list" aria-label="Barbell lifts today">
+                      <div className="tfx-eyebrow rk-list-head">Barbell lifts</div>
+                      {lifts.map((l) => {
+                        const t = TIERS[l.tier] || TIERS[1];
+                        const n = setsOf(l).length, d = Math.min(n, todayFor(athlete.id, l.name).length), fin = liftDone(athlete.id, l);
+                        return (
+                          <button key={l.name} className={"rk-row tfx-press" + (l.name === lift.name ? " is-on" : "") + (fin ? " is-fin" : "")} style={{ "--t": t.c }} onClick={() => { hTap(); setLiftSel((s) => ({ ...s, [athlete.id]: l.name })); }}>
+                            <span className="rk-row-name">{l.name}<small>{l.sets}</small></span>
+                            <span className="rk-dots" aria-label={`${fin ? n : d} of ${n} sets`}>{Array.from({ length: n }).map((_, k) => <i key={k} className={fin || k < d ? "is-on" : ""} />)}</span>
+                          </button>
+                        );
+                      })}
+                    </section>
+                  )}
+                  {accessories.length > 0 && <PhoneCard accessories={accessories} day={day} />}
+                </div>
               </div>
             );
           })()}
