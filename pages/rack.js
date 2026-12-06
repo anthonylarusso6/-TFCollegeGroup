@@ -5,7 +5,7 @@ import { setMood, pulseMood } from "../lib/ambient";
 import { hSuccess, hTap, hError } from "../lib/haptics";
 import { GROUP_COLORS } from "../lib/teams";
 import Icon from "../components/Icon";
-import { DAYS, DAY_LABELS, TIERS, KB_COLORS, MB_WEIGHTS, epley, isVert, loadProgram, parseSets, todayET, weekdayET, setsFor, isTopSetLift, heaviest } from "../lib/lifting";
+import { DAYS, DAY_LABELS, TIERS, KB_COLORS, MB_WEIGHTS, epley, isVert, loadProgram, parseSets, todayET, weekdayET, setsFor, isTopSetLift, heaviest, weightPresets, centerPreset, velocityTarget } from "../lib/lifting";
 
 // ─────────────────────────────────────────────────────────────────────
 // RACK STATION — a shared screen at the rack (built to sit in split view
@@ -28,7 +28,8 @@ const rowText = (lift, h) => {
   if (it === "rsi") return "RSI " + h.weight;
   if (it === "vert_lr") return "L " + h.weight + "″ · R " + (h.reps || 0) + "″";
   if (isVert(lift.name)) return h.weight + " in";
-  return h.weight + " × " + (h.reps || 1) + (it === "kb2_yards" || it === "weight_yards" ? " yds" : "");
+  const spd = h.peak_velocity ? " · " + h.peak_velocity + " m/s" : h.mean_velocity ? " · " + h.mean_velocity + " m/s" : "";
+  return h.weight + " × " + (h.reps || 1) + (it === "kb2_yards" || it === "weight_yards" ? " yds" : "") + spd;
 };
 
 function Avatar({ a, big }) {
@@ -101,7 +102,7 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy }) {
   const nextIdx = today.length;
   const st = sets[Math.min(nextIdx, sets.length - 1)] || { target: null, label: "Set" };
   const prevToday = today[today.length - 1] || null;
-  const lastSame = isTopSetLift(lift) ? heaviest(last) : (last.find((r) => r.set_num === nextIdx + 1) || last[Math.min(nextIdx, last.length - 1)] || null);
+  const lastSame = last.find((r) => r.set_num === nextIdx + 1) || last[Math.min(nextIdx, last.length - 1)] || null;
   // Start from what they did on this set last session (programs ramp set to set);
   // fall back to today's previous set.
   const startW = lastSame ? String(lastSame.weight) : prevToday ? String(prevToday.weight) : "";
@@ -110,6 +111,9 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy }) {
   const [r, setR] = useState(st.timed ? "1" : st.target != null ? String(st.target) : "");
   const [kb, setKb] = useState(kbMatch(startW));
   const [kb2, setKb2] = useState("");
+  const [vel, setVel] = useState("");
+  const topOnly = isTopSetLift(lift);
+  const vt = topOnly ? velocityTarget(lift) : null;
   const [kbMode, setKbMode] = useState(it === "kb" || it === "band_kb" || (it === "weight_kb" && !!kbMatch(startW)));
   const setNum = nextIdx + 1;
   const extra = nextIdx >= sets.length;
@@ -168,8 +172,16 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy }) {
       {kbMode
         ? <KbGrid label="Kettlebell" value={kb} onPick={(k) => { hTap(); setKb(k.id); setW(String(k.weight)); }} />
         : <Big label={it === "band_pallof" ? "Cable weight" : "Weight"} value={w} onChange={setW} steps={[5, 2.5, 10]} decimal unit="lbs" placeholder={startW || "0"} />}
+      {!kbMode && (
+        <div className="ir-presets" role="group" aria-label="Quick pick weight" ref={centerPreset}>
+          {weightPresets(lift).map((pw) => (
+            <button key={pw} type="button" className={"ir-preset tfx-press" + (String(w) === String(pw) ? " is-on" : "") + (startW === String(pw) ? " is-last" : "")} onClick={() => { hTap(); setW(String(pw)); }}>{pw}</button>
+          ))}
+        </div>
+      )}
       {!st.timed && <Big label={yards ? "Yards" : "Reps"} value={r} onChange={setR} steps={[yards ? 5 : 1]} unit={yards ? "yds" : ""} placeholder={st.target != null ? String(st.target) : "0"} />}
     </>);
+    if (vt) fields = (<>{fields}<Big label={vt.label + (vt.target ? " · target " + vt.target : "")} value={vel} onChange={setVel} steps={[0.05]} decimal unit="m/s" placeholder="0.00" /></>);
     ready = !!w && !!(r || st.target || st.timed);
     summary = ready ? (st.timed ? `${w} lbs · ${st.label}` : `${w} × ${r || st.target}${yards ? " yds" : ""}`) : "";
   }
@@ -181,7 +193,7 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy }) {
       onLog({ weight: Math.round((k1.weight + k2.weight) * 10) / 10, reps: parseInt(r || st.target, 10) || 1, setNum });
     } else if (it === "rsi" || isVert(lift.name)) onLog({ weight: parseFloat(w), reps: 1, setNum });
     else if (it === "vert_lr") onLog({ weight: parseFloat(w), reps: parseFloat(r), setNum });
-    else onLog({ weight: parseFloat(w), reps: st.timed ? 1 : parseInt(r || st.target, 10) || 1, setNum });
+    else onLog({ weight: parseFloat(w), reps: st.timed ? 1 : parseInt(r || st.target, 10) || 1, setNum, ...(vt && parseFloat(vel) > 0 ? { [vt.field]: parseFloat(vel) } : {}) });
   };
 
   return (
@@ -194,7 +206,7 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy }) {
       )}
       <div className="rk-fields">{fields}</div>
       <button className="tfx-btn tfx-press rk-log" disabled={!ready || busy} onClick={submit}>
-        {busy ? "Saving…" : `Log ${isTopSetLift(lift) ? (extra ? "another top set" : "top set") : extra ? "extra " + noun : noun + " " + setNum}${summary ? " · " + summary : ""}`}
+        {busy ? "Saving…" : `Log ${isTopSetLift(lift) && !extra ? "working set " + setNum : extra ? "extra " + noun : noun + " " + setNum}${summary ? " · " + summary : ""}`}
       </button>
     </div>
   );
@@ -306,11 +318,13 @@ export default function Rack() {
     return null;
   };
 
-  const logSet = async (athlete, lift, { weight, reps, setNum }) => {
+  const logSet = async (athlete, lift, { weight, reps, setNum, mean_velocity, peak_velocity }) => {
     setBusy(true); setErr("");
     const prior = rowsFor(athlete.id, lift.name);
     const prevBest = prior.length ? Math.max(...prior.map((r) => metricOf(lift, parseFloat(r.weight) || 0, parseFloat(r.reps) || 1))) : null;
     const entry = { athlete_id: athlete.id, lift: lift.name, weight, reps, date: today, day, tier: typeof lift.tier === "number" ? lift.tier : 3, set_num: setNum };
+    if (mean_velocity) entry.mean_velocity = mean_velocity;
+    if (peak_velocity) entry.peak_velocity = peak_velocity;
     try {
       const { data, error } = await supabase.from("pr_log").insert(entry).select().single();
       if (error) throw error;
@@ -461,7 +475,7 @@ export default function Rack() {
                     {done && <span className="rk-donebadge">✓ Done</span>}
                   </header>
                   <div className="ir-sets">
-                    {sets.map((st, si) => { const r = tdy[si]; return <span key={si} className={"ir-set" + (r ? " is-done" : si === tdy.length ? " is-next" : "")}><em>{st.top ? "Heaviest set" : "Set " + (si + 1)}</em><b className="tfx-num">{r ? (lift.inputType === "rsi" ? r.weight : lift.inputType === "vert_lr" ? r.weight + "/" + r.reps : r.weight + "×" + r.reps) : st.label}</b></span>; })}
+                    {sets.map((st, si) => { const r = tdy[si]; return <span key={si} className={"ir-set" + (r ? " is-done" : si === tdy.length ? " is-next" : "")}><em>{st.work ? "Working " + (si + 1) : "Set " + (si + 1)}</em><b className="tfx-num">{r ? (lift.inputType === "rsi" ? r.weight : lift.inputType === "vert_lr" ? r.weight + "/" + r.reps : r.weight + "×" + r.reps) : st.label}</b></span>; })}
                     {tdy.slice(sets.length).map((r, xi) => <span key={"x" + xi} className="ir-set is-done"><em>Extra</em><b className="tfx-num">{r.weight}×{r.reps}</b></span>)}
                   </div>
                   <Entry key={athlete.id + "|" + lift.name + "|" + tdy.length} lift={lift} sets={sets} today={tdy} last={lastFor(athlete.id, lift.name)} busy={busy}

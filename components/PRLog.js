@@ -8,7 +8,7 @@ import { Skeleton, SkeletonList } from "./Skeleton";
 import { hSuccess } from "../lib/haptics";
 import { pulseMood } from "../lib/ambient";
 import { smoothPath } from "../lib/chart";
-import { DAYS, DAY_LABELS, TIERS, pd, fmtD, BAND_COLORS, MB_WEIGHTS, KB_COLORS, epley, VERT_LIFTS, isVert, loadProgram, parseSets, todayET, setsFor, isTopSetLift, heaviest } from "../lib/lifting";
+import { DAYS, DAY_LABELS, TIERS, pd, fmtD, BAND_COLORS, MB_WEIGHTS, KB_COLORS, epley, VERT_LIFTS, isVert, loadProgram, parseSets, todayET, setsFor, isTopSetLift, heaviest, weightPresets, centerPreset, velocityTarget } from "../lib/lifting";
 
 // Gender-specific T&F reference standards
 const CATS_M=[
@@ -201,12 +201,14 @@ export default function PRLog({athleteId,gender,onNavigate}){
       athlete_id:athleteId,lift:liftName,weight:parseFloat(inp.weight),
       reps:parseInt(repsVal)||1,date:todayStr,day:activeDay,tier:tierNum,set_num:setNum,
     };
+    // Vitruve bar speed on compound lifts (optional)
+    if(liftObj&&isTopSetLift(liftObj)&&parseFloat(inp.vel)>0)entry[velocityTarget(liftObj).field]=parseFloat(inp.vel);
     try{
       const{data,error}=await supabase.from("pr_log").insert(entry).select().single();
       if(error){setLoadError(error.message);setSaving(null);return;}
       setLogs(prev=>{const existing=prev[liftName]||[];return{...prev,[liftName]:[data,...existing]};});
       // Keep the weight (and kettlebell/band pick) for the next set; reps reset to the next target
-      setInputs(prev=>({...prev,[liftName]:{...(prev[liftName]||{}),reps:""}}));
+      setInputs(prev=>({...prev,[liftName]:{...(prev[liftName]||{}),reps:"",vel:""}}));
       if(liftObj&&setNum>=setsOf(liftObj).length)setReopened(s=>{const n=new Set(s);n.delete(keyOf(liftName));return n;});
       setSaving(null);setSaved(liftName);setTimeout(()=>setSaved(null),2000);hSuccess();
       // New PR? Only celebrate when beating an existing best (avoids confetti on every first-ever log).
@@ -567,22 +569,23 @@ export default function PRLog({athleteId,gender,onNavigate}){
             const target=nextSet&&!nextSet.timed?nextSet.target:null;
             const prevSess=lastSession(lift.name);
             const topOnly=isTopSetLift(lift);
-            const lastSet=topOnly?heaviest(prevSess):(prevSess.find(r=>r.set_num===nextIdx+1)||prevSess[Math.min(nextIdx,prevSess.length-1)]||null);
+            const lastSet=prevSess.find(r=>r.set_num===nextIdx+1)||prevSess[Math.min(nextIdx,prevSess.length-1)]||null;
             const lastW=lastSet?String(lastSet.weight):getLast(lift.name)?String(getLast(lift.name)):"";
             const tgtPh=target!=null?String(target):"0";
             const repsEff=inp.reps||(target!=null?String(target):"");
             const ormNow=inp.weight&&repsEff?epley(parseFloat(inp.weight)||0,parseInt(repsEff)||1):0;
             const setNoun=itype==="rsi"?"trial":"set";
-            const setLabel=topOnly?(nextIdx===0?"Log your top set":"Log another top set"):nextIdx<sets.length?`Log ${setNoun} ${nextIdx+1} of ${sets.length}`:`Log extra ${setNoun}`;
+            const setLabel=topOnly&&nextIdx<sets.length?`Log working set ${nextIdx+1} of ${sets.length}`:nextIdx<sets.length?`Log ${setNoun} ${nextIdx+1} of ${sets.length}`:`Log extra ${setNoun}`;
             const hot=!done&&itype!=="bodyweight"&&itype!=="vert_lr"&&((pr&&parseFloat(inp.weight||0)>pr)||(ormPR&&ormNow>ormPR));
             const prUnit=itype==="rsi"?"RSI":(itype==="vert_lr"||isVert(lift.name))?"in":"lbs";
             const yardsType=itype==="kb2_yards"||itype==="weight_yards";
-            const entryText=(h)=>itype==="rsi"?("RSI "+h.weight):itype==="vert_lr"?("L "+h.weight+"″ · R "+(h.reps||0)+"″"):isVert(lift.name)?(h.weight+" in"):(h.weight+" × "+(h.reps||1)+(yardsType?" yds":""));
+            const entryText=(h)=>itype==="rsi"?("RSI "+h.weight):itype==="vert_lr"?("L "+h.weight+"″ · R "+(h.reps||0)+"″"):isVert(lift.name)?(h.weight+" in"):(h.weight+" × "+(h.reps||1)+(yardsType?" yds":"")+spd(h));
+            const spd=(h)=>h.peak_velocity?" · "+h.peak_velocity+" m/s":h.mean_velocity?" · "+h.mean_velocity+" m/s":"";
             const chipText=(h)=>itype==="rsi"?String(h.weight):itype==="vert_lr"?(h.weight+"/"+(h.reps||0)):isVert(lift.name)?(h.weight+"″"):(h.weight+"×"+(h.reps||1));
             const setStrip=(
               <div className="ir-sets" aria-label={`${rowsToday.length} of ${sets.length} sets logged`}>
                 {sets.map((st,si)=>{const r=rowsToday[si];const state=r?" is-done":si===nextIdx&&itype!=="bodyweight"&&itype!=="band"?" is-next":"";
-                  return <span key={si} className={"ir-set"+state}><em>{st.top?"Heaviest set":"Set "+(si+1)}</em><b className="tfx-num">{r?chipText(r):st.label}</b></span>;})}
+                  return <span key={si} className={"ir-set"+state}><em>{st.work?"Working "+(si+1):"Set "+(si+1)}</em><b className="tfx-num">{r?chipText(r):st.label}</b></span>;})}
                 {rowsToday.slice(sets.length).map((r,xi)=><span key={"x"+xi} className="ir-set is-done"><em>Extra</em><b className="tfx-num">{chipText(r)}</b></span>)}
               </div>
             );
@@ -718,7 +721,17 @@ export default function PRLog({athleteId,gender,onNavigate}){
                   {field(lift.name,"weight",{label:"Weight",step:inp.bw?null:5,decimal:true,readOnly:!!inp.bw,placeholder:inp.bw&&!latestBW?"Log weight first":lastW||"0",extra:bwChip(lift.name)})}
                   {field(lift.name,"reps",{label:"Reps",step:1,placeholder:tgtPh})}
                 </div>
+                {!inp.bw&&(
+                  <div className="ir-presets" role="group" aria-label="Quick pick weight" ref={centerPreset}>
+                    {weightPresets(lift).map(pw=>(
+                      <button key={pw} type="button" className={"ir-preset tfx-press"+(String(inp.weight)===String(pw)?" is-on":"")+(String(lastW)===String(pw)?" is-last":"")} onClick={()=>setInput(lift.name,"weight",String(pw))}>{pw}</button>
+                    ))}
+                  </div>
+                )}
                 {!inp.weight&&!inp.bw&&lastW&&<button type="button" className="ir-uselast tfx-press" onClick={()=>setInput(lift.name,"weight",lastW)}>Same as last time · {lastW} lbs</button>}
+                {topOnly&&(()=>{const vt=velocityTarget(lift);return(
+                  <div className="ir-fields is-1">{field(lift.name,"vel",{label:vt.label+" m/s",decimal:true,placeholder:"0.00",extra:<em className="ir-vt">{vt.target?"target "+vt.target:"Vitruve"}</em>})}</div>
+                );})()}
                 {logBtn(!inp.weight)}
                 {ormReadout()}
               </>);
