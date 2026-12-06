@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
+import Icon from "./Icon";
 import { loadSeason, isBeforeSeason, fmtFirstClass, firstClassAt, CLASS_DAYS } from "../lib/season";
 import { nowET, ymd, pd, fmtD } from "../lib/lifting";
 
@@ -110,7 +111,7 @@ export default function AttendanceTab({ athleteId }) {
           <div className="tfx-eyebrow">Attendance</div>
           <h2>Your record</h2>
         </div>
-        {streak > 0 && <span className="tfx-hb-streak">🔥 <b className="tfx-num">{streak}</b> early in a row</span>}
+        {streak > 0 && <span className="tfx-hb-streak" style={{display:"inline-flex",alignItems:"center",gap:5}}><Icon name="flame" size={14} color="currentColor"/><b className="tfx-num">{streak}</b> early in a row</span>}
       </header>
 
       {err && <div className="ir-err">{err}</div>}

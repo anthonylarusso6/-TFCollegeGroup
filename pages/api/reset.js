@@ -36,11 +36,7 @@ export default async function handler(req, res) {
     if (error) throw error;
   });
 
-  // 3. Clear weight logs
-  await run('Clear weight_log', async () => {
-    const { error } = await supabase.from('weight_log').delete().gte('id', '00000000-0000-0000-0000-000000000000');
-    if (error) throw error;
-  });
+  // 3. Weigh-ins are kept across seasons so athletes can see growth over the years.
 
   // 4. Clear PR logs
   await run('Clear pr_log', async () => {
@@ -110,6 +106,7 @@ export default async function handler(req, res) {
       'Mindset Monday notes (all 12 weeks)',
       'Fellowship Friday notes (all 12 weeks)',
       'Athletic & character goals',
+      'Weigh-in history (all seasons)',
       'Training program'
     ]
   });

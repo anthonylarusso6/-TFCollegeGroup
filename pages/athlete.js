@@ -29,7 +29,6 @@ const TAB_LOADERS = {
   GroupPhotos: () => import("../components/GroupPhotos"),
   MCastlesTab: () => import("../components/MCastlesTab"),
   AthleteEventsTab: () => import("../components/AthleteEventsTab"),
-  SurpriseTab: () => import("../components/SurpriseTab"),
   Achievements: () => import("../components/Achievements"),
   SeasonRecap: () => import("../components/SeasonRecap"),
   MyCalloutsTab: () => import("../components/MyCalloutsTab"),
@@ -50,7 +49,6 @@ const NotesTab = lazyTab(TAB_LOADERS.NotesTab);
 const GroupPhotos = lazyTab(TAB_LOADERS.GroupPhotos);
 const MCastlesTab = lazyTab(TAB_LOADERS.MCastlesTab);
 const AthleteEventsTab = lazyTab(TAB_LOADERS.AthleteEventsTab);
-const SurpriseTab = lazyTab(TAB_LOADERS.SurpriseTab);
 const Achievements = lazyTab(TAB_LOADERS.Achievements);
 const SeasonRecap = lazyTab(TAB_LOADERS.SeasonRecap);
 const MyCalloutsTab = lazyTab(TAB_LOADERS.MyCalloutsTab);
@@ -431,7 +429,7 @@ export default function Athlete(){
     const TAB_MOOD={wellness:"wl",prs:"iron",habits:"habits",weight:"weight",stretching:"stretch",goals:"goals",body:"body",
       verse:"faith",prayer:"faith",notes:"faith",bracelets:"faith",mygroup:"faith",private:"faith",mcastles:"faith",
       prfeed:"social",leaderboard:"social",anvil:"social",badges:"social",recap:"social",events:"social",
-      callouts:"callouts",surprise:"celebrate"};
+      callouts:"callouts"};
     if(screen==="checkin"){
       const ci=checkinInfo;
       setMood(!ci?"base":ci.already?"already":ci.status==="late"?"late":"early");
@@ -715,6 +713,7 @@ export default function Athlete(){
         if(!pins.includes("callouts"))pins=[...pins,"callouts"].slice(0,4);
         try{localStorage.setItem(migKey,"1");localStorage.setItem("tf_pinned_"+a.id,JSON.stringify(pins));}catch(e2){}
       }
+      pins=pins.filter(id=>id!=="surprise"); // tab removed
       setPinnedTabs(pins);
     }catch(e){setPinnedTabs(["prs","attendance","weight","callouts"]);}
     const defaultOrder=["profile","wellness","mcastles","events","verse","notes","attendance","mygroup","anvil","weight","body","prs","prfeed","callouts","stretching","leaderboard","prayer","bracelets","photos","habits","private"];
@@ -1160,7 +1159,6 @@ export default function Athlete(){
       {id:"notes",label:"Study Notes"},
       {id:"habits",label:"Habits"},
       {id:"private",label:"Private"},
-      {id:"surprise",label:"Surprise"},
     ];
 
     // Swipe between bottom-nav tabs
@@ -1688,7 +1686,6 @@ export default function Athlete(){
               <HabitsTab athleteId={selectedAthlete.id} onComplete={()=>setHabitsDoneToday(true)} onOpenWellness={()=>{slideDirRef.current=0;setTab("wellness");}}/>
             </>)}
 
-            {tab==="surprise"&&<SurpriseTab athleteName={selectedAthlete.name}/>}
             {tab==="private"&&(
               <div className="tfx ag-stack">
                 <div className="tfx-card ag-card" style={{"--c":"#8a9aa4"}}>
@@ -1725,7 +1722,7 @@ export default function Athlete(){
         </div>
         {/* ── BOTTOM BAR (pinned tabs) + ALL TABS DRAWER ── */}
         {(()=>{
-            const ICON_MAP={"profile":"profile","wellness":"activity","verse":"book","attendance":"calendar","draft":"target","mygroup":"users","weight":"scale","body":"heart","prs":"barbell","leaderboard":"trophy","prayer":"pray","bracelets":"link","photos":"camera","notes":"fileText","habits":"droplet","private":"lock","stretching":"activity","journey":"compass","anvil":"anvil","mcastles":"crown","events":"star","surprise":"gift","badges":"medal","recap":"award","prfeed":"flame","callouts":"megaphone"};
+            const ICON_MAP={"profile":"profile","wellness":"activity","verse":"book","attendance":"calendar","draft":"target","mygroup":"users","weight":"scale","body":"heart","prs":"barbell","leaderboard":"trophy","prayer":"pray","bracelets":"link","photos":"camera","notes":"fileText","habits":"droplet","private":"lock","stretching":"activity","journey":"compass","anvil":"anvil","mcastles":"crown","events":"star","badges":"medal","recap":"award","prfeed":"flame","callouts":"megaphone"};
             const validPinned=pinnedTabs.filter(id=>TABS.find(t=>t.id===id));
             const PRIMARY=["profile",...validPinned];
             const togglePin=(id)=>{
@@ -1822,7 +1819,7 @@ export default function Athlete(){
                         {label:"Training",ids:["prs","weight","stretching","body"]},
                         {label:"Progress",ids:["attendance","leaderboard","prfeed","callouts","anvil","badges","recap"]},
                         {label:"Team & faith",ids:["mygroup","verse","prayer","bracelets"]},
-                        {label:"More",ids:["surprise","mcastles","events","photos","notes","habits","private"]},
+                        {label:"More",ids:["mcastles","events","photos","notes","habits","private"]},
                       ].map(section=>(
                         <div key={section.label} className="cs-drawer-sec">
                           <div className="tfx-eyebrow">{section.label}</div>
