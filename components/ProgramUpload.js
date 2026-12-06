@@ -75,6 +75,64 @@ const BASEBALL_FALL_P1={
   },
 };
 
+// One-tap preset: College Group Winter 2026 Phase 1 (mixed population: baseball, football,
+// basketball, lacrosse, track & field, golf, volleyball). Mirrors the master College Programing
+// deck: Day 1 = Mon, Day 2 = Tue, Day 3 = Thu, Day 4 = Fri. Lifts only (run blocks live in the deck).
+const COLLEGE_WINTER_P1={
+  phase:"College Winter Phase 1",
+  notes:"College Group Winter 2026 Phase 1. Mon bench + single-leg; Tue push press + step-ups; Thu power clean + chin-ups, finishing with a conditioning circuit; Fri speed day with box squat. Track bar speed (m/s) where listed.",
+  days:{
+    Mon:[
+      {name:"Barbell Bench Press",tier:1,sets:"8, [4, 4, 3, 2 (0:2:0)], 2-4 (>.30 m/s MPV)"},
+      {name:"SA DB Row",tier:1,sets:"3 x 10e"},
+      {name:"SS MB Rotational Slam",tier:1,sets:"3 x 5e",inputType:"mb"},
+      {name:"DB SL Squat",tier:2,sets:"4 x 6 each"},
+      {name:"Cable High/Low Chop",tier:2,sets:"3 x 9e"},
+      {name:"Landmine SL Hinge",tier:2,sets:"3 x 7"},
+      {name:"DB Rear Delt Fly",tier:3,sets:"Rounds: 14, 10, 6"},
+      {name:"Lateral DB Raise (Light, to shoulder height)",tier:3,sets:"Rounds: 14, 10, 6"},
+      {name:"Prone W Press (Light: 2.5-10 lbs)",tier:3,sets:"Rounds: 14, 10, 6"},
+      {name:"DB/KB Shrug (Heavy)",tier:3,sets:"Rounds: 14, 10, 6"},
+    ],
+    Tue:[
+      {name:"Barbell Push Press",tier:1,sets:"4 x 5 (>1.75 m/s peak)"},
+      {name:"Cable Straight Arm Pull Downs",tier:1,sets:"3 x 12"},
+      {name:"Copenhagen Side Plank Hold",tier:1,sets:"3 x 15s ea",inputType:"bodyweight"},
+      {name:"DB Lateral Step-Up",tier:2,sets:"3 x 7 each"},
+      {name:"LM Lateral Lunge",tier:2,sets:"3 x 7 each"},
+      {name:"Straight Leg TRX Inverted Rows",tier:2,sets:"3 x 14",inputType:"bodyweight"},
+      {name:"Reverse Hyper Machine",tier:3,sets:"3 x 15"},
+      {name:"KB Upside Down Waiter Carry",tier:3,sets:"3 x 20yd ea",inputType:"kb"},
+      {name:"KB PUP Pull-Through w/ Push-Up",tier:3,sets:"3 x 7 each",inputType:"kb"},
+    ],
+    Thu:[
+      {name:"BB Power Clean",tier:1,sets:"5 x 3 (>1.75 m/s peak)"},
+      {name:"NG Chin-Up",tier:1,sets:"9, 7, 5, 3"},
+      {name:"TRX SA Row w/KB",tier:1,sets:"3 x 7e",inputType:"kb"},
+      {name:"SA Landmine Press",tier:2,sets:"3 x 7e"},
+      {name:"Cable Rope Trunk Rotation",tier:2,sets:"3 x 14e"},
+      {name:"Blue Band Spanish Squat",tier:2,sets:"3 x 10 (2:2:0)",inputType:"band"},
+      {name:"Assault Bike",tier:3,sets:"3 Rounds: 30s on / 15s off",inputType:"bodyweight"},
+      {name:"Battle Rope Waves",tier:3,sets:"3 Rounds: 30s on / 15s off",inputType:"bodyweight"},
+      {name:"DB Box Step Ups",tier:3,sets:"3 Rounds: 30s on / 15s off",inputType:"bodyweight"},
+      {name:"Hollow Body Holds",tier:3,sets:"3 Rounds: 30s on / 15s off",inputType:"bodyweight"},
+      {name:"X-Band Walk",tier:3,sets:"3 Rounds: 30s on / 15s off",inputType:"band"},
+      {name:"Banded KB Swings",tier:3,sets:"3 Rounds: 30s on / 15s off",inputType:"kb"},
+    ],
+    Fri:[
+      {name:"SSB Box Squat",tier:1,sets:"4 x 7 (.67 to .95 m/s)"},
+      {name:"KB Side Lat Dips",tier:1,sets:"3 x 10e",inputType:"kb"},
+      {name:"SA Cable Lat Raise",tier:1,sets:"3 x 12e"},
+      {name:"DB Incline Bench Press",tier:2,sets:"3 x 8 (OSC +2)"},
+      {name:"LM Grappler Twist",tier:2,sets:"3 x 7e"},
+      {name:"DB Walking Lunges",tier:2,sets:"3 x 20yds",inputType:"weight_yards"},
+      {name:"Heavy Prowler March",tier:3,sets:"3 x 20yds",inputType:"weight_yards"},
+      {name:"Hip Bridge Walk (slow)",tier:3,sets:"3 x 5",inputType:"bodyweight"},
+      {name:"Bench Dragonflags",tier:3,sets:"3 x 8",inputType:"bodyweight"},
+    ],
+  },
+};
+
 // Same hues the athlete Iron Room uses, so the editor matches what athletes see
 const TIER_COLORS={
   1:{color:TIERS[1].c,label:"T1"},
@@ -240,9 +298,11 @@ export default function ProgramUpload(){
         <label className="cd-lbl">Phase name
           <input className="cd-in" value={phase} onChange={e=>setPhase(e.target.value)} placeholder="e.g. Strength Phase 1, Hypertrophy Block..."/>
         </label>
-        <button className={"cd-preset tfx-press"+(presetLoaded?" is-done":"")} onClick={()=>{setPhase(BASEBALL_FALL_P1.phase);setDays(BASEBALL_FALL_P1.days);setNotes(BASEBALL_FALL_P1.notes);setPresetLoaded(true);setTimeout(()=>setPresetLoaded(false),4000);}}>
-          {presetLoaded?"✓ Loaded — review days, then push below":"Load Baseball Fall Phase 1"}
-        </button>
+        {[["college",COLLEGE_WINTER_P1,"Load College Winter Phase 1"],["baseball",BASEBALL_FALL_P1,"Load Baseball Fall Phase 1"]].map(([key,preset,label])=>(
+          <button key={key} className={"cd-preset tfx-press"+(presetLoaded===key?" is-done":"")} onClick={()=>{setPhase(preset.phase);setDays(preset.days);setNotes(preset.notes);setActiveDay("Mon");setPresetLoaded(key);setTimeout(()=>setPresetLoaded(false),4000);}}>
+            {presetLoaded===key?"✓ Loaded — review days, then push below":label}
+          </button>
+        ))}
       </section>
 
       {/* Day editor */}
