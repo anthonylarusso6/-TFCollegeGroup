@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 import { setMood, pulseMood } from "../lib/ambient";
 import { hSuccess, hTap, hError } from "../lib/haptics";
 import { GROUP_COLORS } from "../lib/teams";
-import { DAYS, DAY_LABELS, TIERS, KB_COLORS, MB_WEIGHTS, epley, isVert, loadProgram, parseSets, todayET, weekdayET } from "../lib/lifting";
+import { DAYS, DAY_LABELS, TIERS, KB_COLORS, MB_WEIGHTS, epley, isVert, loadProgram, parseSets, todayET, weekdayET, setsFor, isTopSetLift, heaviest } from "../lib/lifting";
 
 // ─────────────────────────────────────────────────────────────────────
 // RACK STATION — a shared screen at the rack (built to sit in split view
@@ -18,7 +18,7 @@ const POLL_MS = 20000;          // pick up sets logged from phones
 const byName = (a, b) => (a.name || "").localeCompare(b.name || "");
 const firstName = (n) => (n || "").split(" ")[0];
 const bySet = (a, b) => (a.set_num || 0) - (b.set_num || 0) || String(a.created_at || "").localeCompare(String(b.created_at || ""));
-const setsOf = (lift) => { const p = parseSets(lift.sets); return p.length ? p : [{ target: null, label: "Set" }]; };
+const setsOf = setsFor; // compound lifts: one "Top set"; accessories: every set
 const isLocalOnly = (lift) => lift.inputType === "bodyweight" || lift.inputType === "band";
 const higherIsBetter = (lift) => lift.inputType === "rsi" || lift.inputType === "vert_lr" || isVert(lift.name);
 const metricOf = (lift, w, r) => (higherIsBetter(lift) ? w : epley(w, r || 1));
@@ -100,7 +100,7 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy }) {
   const nextIdx = today.length;
   const st = sets[Math.min(nextIdx, sets.length - 1)] || { target: null, label: "Set" };
   const prevToday = today[today.length - 1] || null;
-  const lastSame = last.find((r) => r.set_num === nextIdx + 1) || last[Math.min(nextIdx, last.length - 1)] || null;
+  const lastSame = isTopSetLift(lift) ? heaviest(last) : (last.find((r) => r.set_num === nextIdx + 1) || last[Math.min(nextIdx, last.length - 1)] || null);
   // Start from what they did on this set last session (programs ramp set to set);
   // fall back to today's previous set.
   const startW = lastSame ? String(lastSame.weight) : prevToday ? String(prevToday.weight) : "";
@@ -193,7 +193,7 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy }) {
       )}
       <div className="rk-fields">{fields}</div>
       <button className="tfx-btn tfx-press rk-log" disabled={!ready || busy} onClick={submit}>
-        {busy ? "Saving…" : `Log ${extra ? "extra " + noun : noun + " " + setNum}${summary ? " · " + summary : ""}`}
+        {busy ? "Saving…" : `Log ${isTopSetLift(lift) ? (extra ? "another top set" : "top set") : extra ? "extra " + noun : noun + " " + setNum}${summary ? " · " + summary : ""}`}
       </button>
     </div>
   );
@@ -460,7 +460,7 @@ export default function Rack() {
                     {done && <span className="rk-donebadge">✓ Done</span>}
                   </header>
                   <div className="ir-sets">
-                    {sets.map((st, si) => { const r = tdy[si]; return <span key={si} className={"ir-set" + (r ? " is-done" : si === tdy.length ? " is-next" : "")}><em>Set {si + 1}</em><b className="tfx-num">{r ? (lift.inputType === "rsi" ? r.weight : lift.inputType === "vert_lr" ? r.weight + "/" + r.reps : r.weight + "×" + r.reps) : st.label}</b></span>; })}
+                    {sets.map((st, si) => { const r = tdy[si]; return <span key={si} className={"ir-set" + (r ? " is-done" : si === tdy.length ? " is-next" : "")}><em>{st.top ? "Heaviest set" : "Set " + (si + 1)}</em><b className="tfx-num">{r ? (lift.inputType === "rsi" ? r.weight : lift.inputType === "vert_lr" ? r.weight + "/" + r.reps : r.weight + "×" + r.reps) : st.label}</b></span>; })}
                     {tdy.slice(sets.length).map((r, xi) => <span key={"x" + xi} className="ir-set is-done"><em>Extra</em><b className="tfx-num">{r.weight}×{r.reps}</b></span>)}
                   </div>
                   <Entry key={athlete.id + "|" + lift.name + "|" + tdy.length} lift={lift} sets={sets} today={tdy} last={lastFor(athlete.id, lift.name)} busy={busy}

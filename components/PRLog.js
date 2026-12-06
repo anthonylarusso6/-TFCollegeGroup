@@ -8,7 +8,7 @@ import { Skeleton, SkeletonList } from "./Skeleton";
 import { hSuccess } from "../lib/haptics";
 import { pulseMood } from "../lib/ambient";
 import { smoothPath } from "../lib/chart";
-import { DAYS, DAY_LABELS, TIERS, pd, fmtD, BAND_COLORS, MB_WEIGHTS, KB_COLORS, epley, VERT_LIFTS, isVert, loadProgram, parseSets, todayET } from "../lib/lifting";
+import { DAYS, DAY_LABELS, TIERS, pd, fmtD, BAND_COLORS, MB_WEIGHTS, KB_COLORS, epley, VERT_LIFTS, isVert, loadProgram, parseSets, todayET, setsFor, isTopSetLift, heaviest } from "../lib/lifting";
 
 // Gender-specific T&F reference standards
 const CATS_M=[
@@ -138,7 +138,7 @@ export default function PRLog({athleteId,gender,onNavigate}){
   // ── Sets ─────────────────────────────────────────────────────────
   // Every set is its own pr_log row (set_num 1..n). Progress is counted from
   // today's saved rows, so a set logged at the rack shows up here too.
-  const setsOf=(lift)=>{const p=parseSets(lift.sets);return p.length?p:[{target:null,label:"Set"}];};
+  const setsOf=setsFor; // compound lifts: one "Top set"; accessories: every set
   const todayRows=(name)=>(logs[name]||[]).filter(h=>String(h.date).slice(0,10)===todayStr)
     .slice().sort((a,b)=>(a.set_num||0)-(b.set_num||0)||String(a.created_at||"").localeCompare(String(b.created_at||"")));
   // Previous session (before today) — "last time" numbers, set by set
@@ -566,13 +566,14 @@ export default function PRLog({athleteId,gender,onNavigate}){
             const nextSet=sets[Math.min(nextIdx,sets.length-1)];
             const target=nextSet&&!nextSet.timed?nextSet.target:null;
             const prevSess=lastSession(lift.name);
-            const lastSet=prevSess.find(r=>r.set_num===nextIdx+1)||prevSess[Math.min(nextIdx,prevSess.length-1)]||null;
+            const topOnly=isTopSetLift(lift);
+            const lastSet=topOnly?heaviest(prevSess):(prevSess.find(r=>r.set_num===nextIdx+1)||prevSess[Math.min(nextIdx,prevSess.length-1)]||null);
             const lastW=lastSet?String(lastSet.weight):getLast(lift.name)?String(getLast(lift.name)):"";
             const tgtPh=target!=null?String(target):"0";
             const repsEff=inp.reps||(target!=null?String(target):"");
             const ormNow=inp.weight&&repsEff?epley(parseFloat(inp.weight)||0,parseInt(repsEff)||1):0;
             const setNoun=itype==="rsi"?"trial":"set";
-            const setLabel=nextIdx<sets.length?`Log ${setNoun} ${nextIdx+1} of ${sets.length}`:`Log extra ${setNoun}`;
+            const setLabel=topOnly?(nextIdx===0?"Log your top set":"Log another top set"):nextIdx<sets.length?`Log ${setNoun} ${nextIdx+1} of ${sets.length}`:`Log extra ${setNoun}`;
             const hot=!done&&itype!=="bodyweight"&&itype!=="vert_lr"&&((pr&&parseFloat(inp.weight||0)>pr)||(ormPR&&ormNow>ormPR));
             const prUnit=itype==="rsi"?"RSI":(itype==="vert_lr"||isVert(lift.name))?"in":"lbs";
             const yardsType=itype==="kb2_yards"||itype==="weight_yards";
@@ -581,7 +582,7 @@ export default function PRLog({athleteId,gender,onNavigate}){
             const setStrip=(
               <div className="ir-sets" aria-label={`${rowsToday.length} of ${sets.length} sets logged`}>
                 {sets.map((st,si)=>{const r=rowsToday[si];const state=r?" is-done":si===nextIdx&&itype!=="bodyweight"&&itype!=="band"?" is-next":"";
-                  return <span key={si} className={"ir-set"+state}><em>Set {si+1}</em><b className="tfx-num">{r?chipText(r):st.label}</b></span>;})}
+                  return <span key={si} className={"ir-set"+state}><em>{st.top?"Heaviest set":"Set "+(si+1)}</em><b className="tfx-num">{r?chipText(r):st.label}</b></span>;})}
                 {rowsToday.slice(sets.length).map((r,xi)=><span key={"x"+xi} className="ir-set is-done"><em>Extra</em><b className="tfx-num">{chipText(r)}</b></span>)}
               </div>
             );
