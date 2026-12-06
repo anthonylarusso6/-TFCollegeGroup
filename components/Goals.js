@@ -1,16 +1,17 @@
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
 import { fmtSeasonDate } from "../lib/season";
+import Icon from "./Icon";
 
 const GOALS = [
   {
-    key: "athletic_goal", task: "coach_athletic_task", label: "Athletic goal", sub: "Physical", icon: "🎯", c: "#30A46C",
+    key: "athletic_goal", task: "coach_athletic_task", label: "Athletic goal", sub: "Physical", icon: "target", c: "#30A46C",
     q: "What are you chasing this season?",
     starters: ["Add 20 lbs to my squat", "Drop my 40 time", "Make the travel roster", "Hit every lift on the program"],
     deadline: true,
   },
   {
-    key: "character_goal", task: "coach_character_task", label: "Character goal", sub: "Who you're becoming", icon: "⚔️", c: "#8E7CF0",
+    key: "character_goal", task: "coach_character_task", label: "Character goal", sub: "Who you're becoming", icon: "heart", c: "#8E7CF0",
     q: "How are you growing as a person?",
     starters: ["First one in every day", "Lead without being asked", "Own my mistakes fast", "Encourage a teammate every class"],
     deadline: false,
@@ -104,7 +105,7 @@ export default function Goals({ athlete, season, onUpdate }) {
         return (
           <section key={g.key} className="tfx-card tfx-goal tfx-rise" style={{ "--c": g.c, animationDelay: i * 0.07 + "s" }}>
             <header className="tfx-goal-head">
-              <div className="tfx-goal-icon" aria-hidden="true">{g.icon}</div>
+              <div className="tfx-goal-icon" aria-hidden="true"><Icon name={g.icon} size={22} /></div>
               <div>
                 <div className="tfx-eyebrow tfx-goal-sub">{g.sub}</div>
                 <h3>{g.label}</h3>
@@ -156,7 +157,7 @@ export default function Goals({ athlete, season, onUpdate }) {
 
             {task && (
               <div className="tfx-goal-coach">
-                <div className="tfx-goal-coach-av" aria-hidden="true">⚒</div>
+                <div className="tfx-goal-coach-av" aria-hidden="true"><Icon name="anvil" size={16} /></div>
                 <div>
                   <div className="tfx-eyebrow">From Coach Ant</div>
                   <p>{task}</p>

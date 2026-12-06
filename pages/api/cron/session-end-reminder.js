@@ -17,7 +17,7 @@ export default async function handler(req, res) {
     const { data: logs } = await db.from("weight_log").select("athlete_id").eq("date", today);
     const done = new Set((logs || []).map((l) => String(l.athlete_id)));
     const todo = subs.filter((s) => !done.has(String(s.day)));
-    out = { ...(await sendToSubs(db, todo, { title: "⚖️ Log Your Weight", body: "Great work today. Don't forget to log your weight before you leave!", url: "/athlete" }, { ttl: 4 * 3600 })), skipped: subs.length - todo.length };
+    out = { ...(await sendToSubs(db, todo, { title: "Log Your Weight", body: "Great work today. Don't forget to log your weight before you leave!", url: "/athlete" }, { ttl: 4 * 3600 })), skipped: subs.length - todo.length };
   }
   await logRun(db, "session-end-reminder", out).catch(() => {});
   return res.status(200).json({ ok: true, ...out });

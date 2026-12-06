@@ -112,16 +112,16 @@ export default function WeightsTab({ athletes, weightLogs, prLogs }){
       {prLogs.length>0&&(()=>{
         const epley=(w,r)=>r===1?w:Math.round(w*(1+r/30));
         const CATS_M=[
-          {id:"lower",label:"Lower Body",emoji:"🦵",keywords:["squat","lunge","step up"],ref:225},
-          {id:"push", label:"Push",       emoji:"💪",keywords:["bench","press","push","dip","jerk"],ref:175},
-          {id:"pull", label:"Pull",       emoji:"🤜",keywords:["pull","row","curl"],ref:155},
-          {id:"hinge",label:"Hinge",      emoji:"⛓️",keywords:["deadlift","clean","snatch","swing","rdl","hinge"],ref:255},
+          {id:"lower",label:"Lower Body",icon:"lower",keywords:["squat","lunge","step up"],ref:225},
+          {id:"push", label:"Push",       icon:"push",keywords:["bench","press","push","dip","jerk"],ref:175},
+          {id:"pull", label:"Pull",       icon:"pull",keywords:["pull","row","curl"],ref:155},
+          {id:"hinge",label:"Hinge",      icon:"hinge",keywords:["deadlift","clean","snatch","swing","rdl","hinge"],ref:255},
         ];
         const CATS_F=[
-          {id:"lower",label:"Lower Body",emoji:"🦵",keywords:["squat","lunge","step up"],ref:145},
-          {id:"push", label:"Push",       emoji:"💪",keywords:["bench","press","push","dip","jerk"],ref:95},
-          {id:"pull", label:"Pull",       emoji:"🤜",keywords:["pull","row","curl"],ref:85},
-          {id:"hinge",label:"Hinge",      emoji:"⛓️",keywords:["deadlift","clean","snatch","swing","rdl","hinge"],ref:165},
+          {id:"lower",label:"Lower Body",icon:"lower",keywords:["squat","lunge","step up"],ref:145},
+          {id:"push", label:"Push",       icon:"push",keywords:["bench","press","push","dip","jerk"],ref:95},
+          {id:"pull", label:"Pull",       icon:"pull",keywords:["pull","row","curl"],ref:85},
+          {id:"hinge",label:"Hinge",      icon:"hinge",keywords:["deadlift","clean","snatch","swing","rdl","hinge"],ref:165},
         ];
         const getCatFrom=(cats,name)=>{
           const n=name.toLowerCase();
@@ -190,7 +190,7 @@ export default function WeightsTab({ athletes, weightLogs, prLogs }){
                     <ol className="cd-rank">
                       {catRows.slice(0,5).map((r,ri)=>(
                         <li key={ri} className={ri===0?"is-first":""}>
-                          <span className={"cd-rank-n"+(ri<3?" is-medal":"")}>{ri===0?"🥇":ri===1?"🥈":ri===2?"🥉":ri+1}</span>
+                          <span className={"cd-rank-n"+(ri<3?" is-medal":"")}>{ri<3?<Icon name="medal" size={18} color={["#D4AF37","#C0C0C0","#CD7F32"][ri]}/>:ri+1}</span>
                           <span className="rk-av" style={{"--c":STEEL}}>
                             {r.photo?<img src={r.photo} alt=""/>:(r.name||"?")[0]}
                           </span>

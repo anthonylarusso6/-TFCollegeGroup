@@ -1,5 +1,8 @@
 import { useState } from "react";
 import { RED, STEEL } from "../lib/constants";
+import Icon from "./Icon";
+
+const MEDAL_COLORS=["#D4AF37","#C0C0C0","#CD7F32"];
 
 export default function CoachLeaderboardTab({ leaderboard, athletes, openAthleteModal }){
   const[lbSort,setLbSort]=useState("early");
@@ -18,7 +21,7 @@ export default function CoachLeaderboardTab({ leaderboard, athletes, openAthlete
             <div className="cd-lb-hot-txt">
               <div className="tfx-eyebrow">Most improved — on fire</div>
               <b>{improved.athletes?.name}</b>
-              <small>🔥 {improved.current_streak} day streak · {improved.early_count||0} early total</small>
+              <small><Icon name="flame" size={12} color="currentColor"/> {improved.current_streak} day streak · {improved.early_count||0} early total</small>
             </div>
           </section>
         );
@@ -57,11 +60,11 @@ export default function CoachLeaderboardTab({ leaderboard, athletes, openAthlete
             const maxVal=Math.max(...leaderboard.map(x=>lbSort==="early"?x.early_count||0:lbSort==="streak"?x.current_streak||0:lbSort==="best"?x.best_streak||0:x.callout_count||0),1);
             const val=lbSort==="early"?lb.early_count||0:lbSort==="streak"?lb.current_streak||0:lbSort==="best"?lb.best_streak||0:lb.callout_count||0;
             const pct=Math.round((val/maxVal)*100);
-            const medal=i===0?"🥇":i===1?"🥈":i===2?"🥉":null;
+            const medal=i<3?MEDAL_COLORS[i]:null;
             return(
               <li key={i} className={i===0?"is-first":""}>
                 <button className="cd-lb-row" onClick={()=>{const a=athletes.find(x=>x.name===lb.athletes?.name);if(a)openAthleteModal(a);}}>
-                  <span className={"cd-rank-n"+(medal?" is-medal":"")}>{medal||i+1}</span>
+                  <span className={"cd-rank-n"+(medal?" is-medal":"")}>{medal?<Icon name="medal" size={18} color={medal}/>:i+1}</span>
                   <span className="rk-av" style={{"--c":ath?.role==="forge"?RED:STEEL}}>
                     {ath?.photo_url?<img src={ath.photo_url} alt=""/>:(lb.athletes?.name||"?")[0]}
                   </span>
@@ -75,7 +78,7 @@ export default function CoachLeaderboardTab({ leaderboard, athletes, openAthlete
                     </span>
                     <span className="cd-lb-meta">
                       <span className="is-early"><i/>{lb.early_count||0} early</span>
-                      <span className="is-streak">🔥 {lb.current_streak||0} streak</span>
+                      <span className="is-streak"><Icon name="flame" size={12} color="currentColor"/> {lb.current_streak||0} streak</span>
                       <span>best {lb.best_streak||0}</span>
                       {(lb.late_count||0)>0&&<span className="is-late">{lb.late_count} late</span>}
                       {(lb.callout_count||0)>0&&<span>{lb.callout_count} callouts</span>}

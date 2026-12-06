@@ -2,6 +2,7 @@ import { useState } from "react";
 import { supabase } from "../lib/supabase";
 import { nowET, ymd, pd, fmtD } from "../lib/lifting";
 import { CLASS_DAYS } from "../lib/season";
+import Icon from "./Icon";
 
 const LABEL = { early: "Early", late: "Late", excused: "Excused" };
 const addDays = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return ymd(d); };
@@ -112,7 +113,7 @@ export default function CoachAttendanceTab({ weekDays, mostMissed, estTodayStr, 
                   {a.photo_url ? <img src={a.photo_url} alt="" /> : (a.name || "?")[0]}
                 </span>
                 <span className="catt-who">
-                  <b>{a.name}{streak > 0 && <em>🔥 {streak}</em>}</b>
+                  <b>{a.name}{streak > 0 && <em><Icon name="flame" size={12} color="currentColor"/> {streak}</em>}</b>
                   <small>{rec ? (rec.time_logged || "Checked in") : waiting ? "Not checked in yet" : "No record"}</small>
                 </span>
                 <span className="catt-seg" role="group" aria-label={"Attendance for " + a.name}>

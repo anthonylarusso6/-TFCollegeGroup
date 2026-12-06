@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
 import { nowEST, dateKey } from "../lib/dates";
+import Icon from "./Icon";
 
 export default function QrTab({ athletes=[], attendance=[] }){
   const[qrDataUrl,setQrDataUrl]=useState("");
@@ -123,7 +124,7 @@ export default function QrTab({ athletes=[], attendance=[] }){
             return early+late>0?(
               <div className="cd-qr-full-st">
                 <span className="is-early">✓ {early} early</span>
-                {late>0&&<span className="is-late">⚠ {late} late</span>}
+                {late>0&&<span className="is-late"><Icon name="alertTriangle" size={12} color="currentColor"/> {late} late</span>}
               </div>
             ):null;
           })()}

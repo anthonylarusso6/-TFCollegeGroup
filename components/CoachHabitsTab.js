@@ -2,6 +2,9 @@ import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
 import { nowEST } from "../lib/dates";
 import { RED, STEEL } from "../lib/constants";
+import Icon from "./Icon";
+
+const MEDAL_COLORS=["#D4AF37","#C0C0C0","#CD7F32"];
 
 export default function HabitsTab({athletes=[]}){
   const[habitLogs,setHabitLogs]=useState(null);
@@ -81,12 +84,12 @@ export default function HabitsTab({athletes=[]}){
         <ol className="cd-hb-list">
           {ranked.map((a,i)=>{
             const rank=i+1;
-            const medal=rank===1?"🥇":rank===2?"🥈":rank===3?"🥉":null;
+            const medal=rank<=3?MEDAL_COLORS[rank-1]:null;
             const isOpen=habitExpanded===a.id;
             return(
               <li key={a.id} className={"tfx-card cd-hb-ath"+(a.streak>0?" is-on":"")}>
                 <button className="cd-xrow" onClick={()=>setHabitExpanded(habitExpanded===a.id?null:a.id)} aria-expanded={isOpen}>
-                  <span className={"cd-rank-n"+(medal?" is-medal":"")}>{medal||rank}</span>
+                  <span className={"cd-rank-n"+(medal?" is-medal":"")}>{medal?<Icon name="medal" size={18} color={medal}/>:rank}</span>
                   <span className="rk-av" style={{"--c":a.role==="forge"?RED:STEEL}}>
                     {a.photo_url?<img src={a.photo_url} alt=""/>:(a.name||"?")[0]}
                   </span>
@@ -95,7 +98,7 @@ export default function HabitsTab({athletes=[]}){
                     <small>{a.sport?a.sport+" · ":""}<span className="tfx-num">{a.full7}/7</span> full days</small>
                   </span>
                   {a.streak>0?(
-                    <span className="cd-streak" aria-label={a.streak+" day streak"}>🔥<b>{a.streak}</b></span>
+                    <span className="cd-streak" aria-label={a.streak+" day streak"}><Icon name="flame" size={14} color="currentColor"/><b>{a.streak}</b></span>
                   ):(
                     <span className="cd-nostreak">No streak</span>
                   )}
@@ -140,9 +143,9 @@ export default function HabitsTab({athletes=[]}){
                             return(
                               <li key={r.week_label}>
                                 <span className="cd-hb-date">{mm}/{dd}</span>
-                                <span className={"cd-hb-h"+(wOk?" is-ok":"")}>{wOk?"💧✓":"💧—"}</span>
-                                <span className={"cd-hb-h"+(nOk?" is-ok":"")}>{nOk?"🥗✓":"🥗—"}</span>
-                                <span className={"cd-hb-h"+(sVal&&sVal>0?" is-ok":"")}>{sVal&&sVal>0?"😴"+sVal+"h":"😴—"}</span>
+                                <span className={"cd-hb-h"+(wOk?" is-ok":"")}><Icon name="droplet" size={13} color="currentColor"/>{wOk?"✓":"—"}</span>
+                                <span className={"cd-hb-h"+(nOk?" is-ok":"")}><Icon name="utensils" size={13} color="currentColor"/>{nOk?"✓":"—"}</span>
+                                <span className={"cd-hb-h"+(sVal&&sVal>0?" is-ok":"")}><Icon name="moon" size={13} color="currentColor"/>{sVal&&sVal>0?sVal+"h":"—"}</span>
                                 <em>{allOk?"✓ All":""}</em>
                               </li>
                             );

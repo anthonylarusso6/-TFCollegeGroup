@@ -17,7 +17,7 @@ export default async function handler(req, res) {
     const done = new Set();
     for (const r of rows || []) { try { const p = JSON.parse(r.message); if (p.water === true && p.nutrition === true && p.sleep != null) done.add(String(r.day)); } catch (e) {} }
     const todo = subs.filter((s) => !done.has(String(s.day)));
-    out = { ...(await sendToSubs(db, todo, { title: "💧 Daily habits check-in", body: "Log your water, nutrition, and sleep to keep your streak alive.", url: "/athlete" }, { ttl: 3 * 3600 })), skipped: subs.length - todo.length };
+    out = { ...(await sendToSubs(db, todo, { title: "Daily habits check-in", body: "Log your water, nutrition, and sleep to keep your streak alive.", url: "/athlete" }, { ttl: 3 * 3600 })), skipped: subs.length - todo.length };
   }
   await logRun(db, "habits-reminder", out).catch(() => {});
   return res.status(200).json({ ok: true, ...out });

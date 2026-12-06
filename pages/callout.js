@@ -9,16 +9,16 @@ import { useMood } from "../lib/ambient";
 import { authApi, setSession, loadSavedSession, authErrorText } from "../lib/session";
 
 const VIOLATIONS=[
-  {label:"Cussing",icon:"🤬",crunches:30},
-  {label:"Talking / Socializing 1min+",icon:"💬",crunches:30},
-  {label:"Walking (jog everywhere)",icon:"🚶",crunches:30},
-  {label:"Hands on head",icon:"🙌",crunches:30},
-  {label:"Bending over",icon:"🫸",crunches:30},
-  {label:"Hands on hips",icon:"🤜",crunches:30},
-  {label:"Standing around",icon:"🧍",crunches:30},
-  {label:"Not listening",icon:"🙉",crunches:30},
-  {label:"Drill incorrectly",icon:"❌",crunches:30},
-  {label:"Other",icon:"⚠️",crunches:30},
+  {label:"Cussing",icon:"megaphone",crunches:30},
+  {label:"Talking / Socializing 1min+",icon:"chat",crunches:30},
+  {label:"Walking (jog everywhere)",icon:"person",crunches:30},
+  {label:"Hands on head",icon:"hand",crunches:30},
+  {label:"Bending over",icon:"hinge",crunches:30},
+  {label:"Hands on hips",icon:"hand",crunches:30},
+  {label:"Standing around",icon:"person",crunches:30},
+  {label:"Not listening",icon:"bellOff",crunches:30},
+  {label:"Drill incorrectly",icon:"xCircle",crunches:30},
+  {label:"Other",icon:"alertTriangle",crunches:30},
 ];
 
 const estToday=()=>{const n=nowEST();return n.getFullYear()+"-"+String(n.getMonth()+1).padStart(2,"0")+"-"+String(n.getDate()).padStart(2,"0");};
@@ -79,7 +79,7 @@ export default function Callout(){
       if(insErr)throw insErr;
       // Notify the athlete: how many crunches and what earned them
       try{
-        fetch("/api/send-notification",{method:"POST",headers:{"Content-Type":"application/json","x-app-secret":process.env.NEXT_PUBLIC_APP_ACTION_SECRET||""},body:JSON.stringify({athleteId:selected.id,title:type==="selfreport"?"📝 Self-report logged":"📢 You got called out",body:crunches+" crunches"+(count>1?" (×"+count+")":"")+" — "+vLabel,url:"/athlete"})}).catch(()=>{});
+        fetch("/api/send-notification",{method:"POST",headers:{"Content-Type":"application/json","x-app-secret":process.env.NEXT_PUBLIC_APP_ACTION_SECRET||""},body:JSON.stringify({athleteId:selected.id,title:type==="selfreport"?"Self-report logged":"You got called out",body:crunches+" crunches"+(count>1?" (×"+count+")":"")+" — "+vLabel,url:"/athlete"})}).catch(()=>{});
       }catch(e){}
       hSuccess();
       try{
@@ -249,7 +249,7 @@ export default function Callout(){
               <div className="af-cs-viols">
                 {VIOLATIONS.map(v=>(
                   <button key={v.label} className={"tfx-card tfx-press af-cs-viol"+(violation===v.label?" is-on":"")} onClick={()=>{hTap();setViolation(v.label);if(v.label!=="Other")setStep("confirm");}}>
-                    <span aria-hidden="true">{v.icon}</span>
+                    <span aria-hidden="true"><Icon name={v.icon} size={20} color="currentColor"/></span>
                     <span>{v.label}</span>
                   </button>
                 ))}

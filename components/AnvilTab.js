@@ -31,11 +31,11 @@ export default function AnvilTab({ athletes=[], anvil=[], setAnvil, anvilPrizes=
   };
 
   const ANVIL_CATS=[
-    {id:"Effort",     emoji:"🔥",color:"#E8720C",desc:"Left everything on the floor"},
-    {id:"Performance",emoji:"🏆",color:GOLD,    desc:"Hit a mark nobody else reached"},
-    {id:"Leadership", emoji:"👑",color:"#C084FC",desc:"Elevated everyone around them"},
-    {id:"Consistency",emoji:"💪",color:GREEN,   desc:"Showed up every single time"},
-    {id:"Character",  emoji:"🧠",color:STEEL,   desc:"Did the hard thing without being asked"},
+    {id:"Effort",     icon:"flame",color:"#E8720C",desc:"Left everything on the floor"},
+    {id:"Performance",icon:"trophy",color:GOLD,    desc:"Hit a mark nobody else reached"},
+    {id:"Leadership", icon:"crown",color:"#C084FC",desc:"Elevated everyone around them"},
+    {id:"Consistency",icon:"barbell",color:GREEN,   desc:"Showed up every single time"},
+    {id:"Character",  icon:"brain",color:STEEL,   desc:"Did the hard thing without being asked"},
   ];
   const catInfo=(id)=>ANVIL_CATS.find(c=>c.id===id)||ANVIL_CATS[0];
   const indivAnvil=anvil.filter(a=>a.type==="individual");
@@ -167,7 +167,7 @@ export default function AnvilTab({ athletes=[], anvil=[], setAnvil, anvilPrizes=
                   <div className="cb-hof-name">
                     <b>{w.athlete_name}</b>
                     {isCurrent&&<span className="cb-pill is-gold">Current</span>}
-                    {isStreak&&<span className="cb-pill is-ember">🔥 Back to back</span>}
+                    {isStreak&&<span className="cb-pill is-ember"><Icon name="flame" size={12} color="currentColor"/>Back to back</span>}
                     {timesWon>1&&<span className="cb-pill is-plain"><Icon name="anvil" size={12}/>×{timesWon}</span>}
                   </div>
                   <div className="cb-hof-meta">
@@ -182,10 +182,10 @@ export default function AnvilTab({ athletes=[], anvil=[], setAnvil, anvilPrizes=
                   )}
                   {anvilPrizes[String(w.id)]&&(()=>{
                     const ps=anvilPrizes[String(w.id)];
-                    const PRIZE_EMOJIS={tee:"🎽",shorts:"🩳",dicks:"🏪",food_gc:"🍽️"};
+                    const PRIZE_ICONS={tee:"shirt",shorts:"shirt",dicks:"store",food_gc:"utensils"};
                     return(
                       <span className={"cb-prize"+(isCurrent?" is-current":"")}>
-                        <span aria-hidden="true">{PRIZE_EMOJIS[ps.prize]||"🎁"}</span>
+                        <span aria-hidden="true"><Icon name={PRIZE_ICONS[ps.prize]||"gift"} size={14} color="currentColor"/></span>
                         <b>{ps.label}</b>
                         {ps.size&&<small>· {ps.size}</small>}
                       </span>

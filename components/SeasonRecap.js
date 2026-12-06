@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
 import { prEvents } from "../lib/lifting";
 import { loadSeason, defaultSeason, isBeforeSeason, fmtFirstClass } from "../lib/season";
+import Icon from "./Icon";
 
 const GOLD = "#D4AF37", ORANGE = "#E8720C", GREEN = "#3FCB7F", BLUE = "#4DC8F5", PUR = "#9A8CF0", RED = "#E8635B", STEEL = "#8CA0B0";
 
@@ -26,13 +27,13 @@ function CountUp({ value, dur = 950, suffix = "" }) {
 }
 
 function archetypeFor(s, earlyPct) {
-  if (s.anvilWins > 0) return { name: "The Anvil", emoji: "🔨", tag: "Earned. Not given.", color: GOLD };
-  if (s.bestStreak >= 10) return { name: "Iron Will", emoji: "⚡", tag: "Relentless consistency.", color: ORANGE };
-  if (earlyPct >= 85 && s.sessions >= 8) return { name: "Dawn Patrol", emoji: "🌅", tag: "First one in, every time.", color: BLUE };
-  if (s.prs >= 15) return { name: "PR Machine", emoji: "💪", tag: "Always chasing the next rep.", color: RED };
-  if (s.late === 0 && s.sessions >= 10) return { name: "The Reliable", emoji: "✅", tag: "Never a no-show.", color: GREEN };
-  if (s.sessions >= 25) return { name: "The Grinder", emoji: "🏋️", tag: "Shows up and does the work.", color: PUR };
-  return { name: "The Builder", emoji: "🔩", tag: "Laying the foundation.", color: STEEL };
+  if (s.anvilWins > 0) return { name: "The Anvil", icon: "anvil", tag: "Earned. Not given.", color: GOLD };
+  if (s.bestStreak >= 10) return { name: "Iron Will", icon: "zap", tag: "Relentless consistency.", color: ORANGE };
+  if (earlyPct >= 85 && s.sessions >= 8) return { name: "Dawn Patrol", icon: "sun", tag: "First one in, every time.", color: BLUE };
+  if (s.prs >= 15) return { name: "PR Machine", icon: "barbell", tag: "Always chasing the next rep.", color: RED };
+  if (s.late === 0 && s.sessions >= 10) return { name: "The Reliable", icon: "checkCircle", tag: "Never a no-show.", color: GREEN };
+  if (s.sessions >= 25) return { name: "The Grinder", icon: "barbell", tag: "Shows up and does the work.", color: PUR };
+  return { name: "The Builder", icon: "tool", tag: "Laying the foundation.", color: STEEL };
 }
 
 export default function SeasonRecap({ athleteId, athleteName, photoUrl }) {
@@ -106,7 +107,7 @@ export default function SeasonRecap({ athleteId, athleteName, photoUrl }) {
 
   const share = async () => {
     try {
-      if (navigator.share) await navigator.share({ title: "My TF College Group Season", text: (first ? first + " — " : "") + type.name + " " + type.emoji + " | " + SEASON_LABEL + ": " + s.sessions + " sessions, " + earlyPct + "% early, " + s.bestStreak + "-day best streak, " + s.totalLbs.toLocaleString() + " lbs moved. Iron sharpens iron. 💪" });
+      if (navigator.share) await navigator.share({ title: "My TF College Group Season", text: (first ? first + " — " : "") + type.name + " | " + SEASON_LABEL + ": " + s.sessions + " sessions, " + earlyPct + "% early, " + s.bestStreak + "-day best streak, " + s.totalLbs.toLocaleString() + " lbs moved. Iron sharpens iron." });
     } catch (e) {}
   };
 
@@ -127,7 +128,7 @@ export default function SeasonRecap({ athleteId, athleteName, photoUrl }) {
         {/* Archetype reveal */}
         <div className="af-rc-type tf-pop" style={{ "--c": type.color }}>
           <div className="tfx-eyebrow">Your season type</div>
-          <b>{type.emoji} {type.name}</b>
+          <b><Icon name={type.icon} size={20} /> {type.name}</b>
           <small>{type.tag}</small>
         </div>
 

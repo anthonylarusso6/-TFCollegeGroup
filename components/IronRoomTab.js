@@ -19,7 +19,8 @@ const CATS = [
   { id: "pull", label: "Pull" },
   { id: "hinge", label: "Hinge" },
 ];
-const medal = (r) => (r === 1 ? "🥇" : r === 2 ? "🥈" : r === 3 ? "🥉" : null);
+const MEDAL_COLORS = ["#D4AF37", "#C0C0C0", "#CD7F32"];
+const medal = (r) => (r >= 1 && r <= 3 ? <Icon name="medal" size={18} color={MEDAL_COLORS[r - 1]} /> : null);
 
 // Tiny trend: one point per session (that day's best set)
 function Spark({ vals }) {
@@ -122,7 +123,7 @@ export default function IronRoomTab({ athletes = [] }) {
         {todayPRs.length > 0 && (
           <ul className="cir-prs">
             {todayPRs.slice(-5).reverse().map((e) => (
-              <li key={e.id}>🏆 <b>{athMap[e.athlete_id]?.name || "Athlete"}</b> · {e.lift} <span className="tfx-num">{e.metric} {e.unit}</span><em>+{e.delta}</em></li>
+              <li key={e.id}><Icon name="trophy" size={14} color="currentColor" /> <b>{athMap[e.athlete_id]?.name || "Athlete"}</b> · {e.lift} <span className="tfx-num">{e.metric} {e.unit}</span><em>+{e.delta}</em></li>
             ))}
           </ul>
         )}

@@ -4,19 +4,19 @@ import Icon from "./Icon";
 import { supabase } from "../lib/supabase";
 
 const ANVIL_CATS=[
-  {id:"Effort",     emoji:"🔥",color:"#E8720C"},
-  {id:"Performance",emoji:"🏆",color:GOLD},
-  {id:"Leadership", emoji:"👑",color:"#C084FC"},
-  {id:"Consistency",emoji:"💪",color:GREEN},
-  {id:"Character",  emoji:"🧠",color:STEEL},
+  {id:"Effort",     icon:"flame",color:"#E8720C"},
+  {id:"Performance",icon:"trophy",color:GOLD},
+  {id:"Leadership", icon:"crown",color:"#C084FC"},
+  {id:"Consistency",icon:"barbell",color:GREEN},
+  {id:"Character",  icon:"brain",color:STEEL},
 ];
-const catInfo=(id)=>ANVIL_CATS.find(c=>c.id===id)||{id:id||"",emoji:"⚒",color:GOLD};
+const catInfo=(id)=>ANVIL_CATS.find(c=>c.id===id)||{id:id||"",icon:"anvil",color:GOLD};
 
 const PRIZES=[
-  {id:"tee",     label:"Anvil Tee Shirt",          emoji:"🎽",sizes:["S","M","L","XL","XXL"],freeText:false,optionLabel:"Size"},
-  {id:"shorts",  label:"Athletic Shorts",           emoji:"🩳",sizes:["S","M","L","XL","XXL"],freeText:false,optionLabel:"Size"},
-  {id:"dicks",   label:"$25 Dick's Gift Card",      emoji:"🏪",sizes:null,                   freeText:false,optionLabel:null},
-  {id:"food_gc", label:"$25 Restaurant Gift Card",  emoji:"🍽️",sizes:null,                  freeText:true, optionLabel:"Restaurant"},
+  {id:"tee",     label:"Anvil Tee Shirt",          icon:"shirt",sizes:["S","M","L","XL","XXL"],freeText:false,optionLabel:"Size"},
+  {id:"shorts",  label:"Athletic Shorts",           icon:"shirt",sizes:["S","M","L","XL","XXL"],freeText:false,optionLabel:"Size"},
+  {id:"dicks",   label:"$25 Dick's Gift Card",      icon:"store",sizes:null,                   freeText:false,optionLabel:null},
+  {id:"food_gc", label:"$25 Restaurant Gift Card",  icon:"utensils",sizes:null,                  freeText:true, optionLabel:"Restaurant"},
 ];
 
 export default function AnvilHistory({athleteId,athleteName}){
@@ -142,7 +142,7 @@ export default function AnvilHistory({athleteId,athleteName}){
             <>
               <div className="tfx-eyebrow">Your prize</div>
               <div className="af-prize-locked">
-                <span className="af-prize-ic">{PRIZES.find(p=>p.id===prizeSelection.prize)?.emoji||"🎁"}</span>
+                <span className="af-prize-ic"><Icon name={PRIZES.find(p=>p.id===prizeSelection.prize)?.icon||"gift"} size={24} /></span>
                 <div className="af-prize-txt">
                   <b>{prizeSelection.label}</b>
                   {prizeSelection.size&&<small>{PRIZES.find(p=>p.id===prizeSelection.prize)?.optionLabel||"Size"}: <strong>{prizeSelection.size}</strong></small>}
@@ -175,7 +175,7 @@ export default function AnvilHistory({athleteId,athleteName}){
                   const isSelected=pendingPrize===p.id;
                   return(
                     <button key={p.id} role="radio" aria-checked={isSelected} className={"af-prize-opt tfx-press"+(isSelected?" is-on":"")} onClick={()=>{setPendingPrize(p.id);setPendingSize(null);setPendingText("");}}>
-                      <span className="af-prize-ic">{p.emoji}</span>
+                      <span className="af-prize-ic"><Icon name={p.icon} size={21} /></span>
                       <span className="af-prize-txt">
                         <b>{p.label}</b>
                         {p.sizes&&<small>Choose size below</small>}
@@ -243,7 +243,7 @@ export default function AnvilHistory({athleteId,athleteName}){
                     <div className="af-past-top">
                       <b>{a.athlete_name}</b>
                       {cat.id&&<span className="af-pill" style={{"--c":cat.color}}>{cat.id}</span>}
-                      {timesWon>1&&<small>⚒ ×{timesWon}</small>}
+                      {timesWon>1&&<small><Icon name="anvil" size={12} /> ×{timesWon}</small>}
                     </div>
                     {a.note&&(
                       <p>&#8220;{a.note}&#8221;</p>

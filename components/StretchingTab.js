@@ -4,7 +4,7 @@ import { hSuccess, hTap } from "../lib/haptics";
 import { todayET } from "../lib/lifting";
 
 const CATS={
-  neck:{l:"Neck",i:"🔝",c:"#534AB7",s:[
+  neck:{l:"Neck",i:"person",c:"#534AB7",s:[
     {n:"Neck Side Tilt",d:30,t:"Tilt ear toward shoulder. Breathe deeply. Feel the stretch on the opposite side of your neck."},
     {n:"Chin Tuck",d:10,t:"Pull chin straight back — not down. Hold 2 seconds. Resets cervical posture."},
     {n:"Neck Rotation",d:30,t:"Slowly turn head to look over shoulder. Don't force past comfortable range of motion."},
@@ -12,7 +12,7 @@ const CATS={
     {n:"Upper Trap Stretch",d:30,t:"Sit on your hand to anchor the shoulder. Tilt head away. Guide gently with the other hand."},
     {n:"Neck Half Circles",d:10,t:"Slow half-circles ear to ear through the front. Never roll the head backward."},
   ]},
-  shoulders:{l:"Shoulders",i:"💪",c:"#C0392B",s:[
+  shoulders:{l:"Shoulders",i:"barbell",c:"#C0392B",s:[
     {n:"Cross-Body Shoulder",d:30,t:"Pull arm across chest with forearm. Targets rear delt and upper back."},
     {n:"Doorway Chest Stretch",d:30,t:"Forearms on doorframe at 90°. Lean chest through. Opens anterior shoulder."},
     {n:"Overhead Tricep",d:30,t:"Arm overhead, bend elbow. Push elbow back with other hand. Long head of tricep."},
@@ -20,7 +20,7 @@ const CATS={
     {n:"Wall Shoulder Stretch",d:30,t:"Hand on wall at shoulder height, rotate body away. Stretches anterior shoulder and pec."},
     {n:"Pec Minor Stretch",d:30,t:"Clasp hands behind back. Squeeze shoulder blades together, lift chest upward."},
   ]},
-  chest:{l:"Chest",i:"🫁",c:"#1E6B3A",s:[
+  chest:{l:"Chest",i:"activity",c:"#1E6B3A",s:[
     {n:"Doorway Pec Stretch",d:30,t:"Elbow at 90°, 120°, and 150° — each hits a different section of the pec."},
     {n:"Thoracic Foam Roll",d:60,t:"Upper back over roller, arms crossed on chest. Breathe and extend over it slowly."},
     {n:"Lying Chest Opener",d:60,t:"Face up, arms out in a T. Let gravity open the chest. Full exhale each breath."},
@@ -28,7 +28,7 @@ const CATS={
     {n:"Corner Stretch",d:30,t:"Face a corner, forearms on both walls. Lean in. Full bilateral pec stretch."},
     {n:"Thoracic Rotation",d:30,t:"Sit tall, rotate torso fully each direction. Improves T-spine mobility and shoulder health."},
   ]},
-  back:{l:"Back",i:"🏋️",c:"#D4AF37",s:[
+  back:{l:"Back",i:"pull",c:"#D4AF37",s:[
     {n:"Child's Pose",d:60,t:"Kneel and sit back on heels, reach arms forward on the floor. Full lumbar stretch."},
     {n:"Cat-Cow",d:30,t:"Arch fully on inhale, round fully on exhale. 10 slow controlled reps. Spinal articulation."},
     {n:"Thread the Needle",d:30,t:"On all fours, thread one arm under your body. Upper back rotational stretch."},
@@ -37,7 +37,7 @@ const CATS={
     {n:"Back Extension",d:30,t:"Hands on lower back, extend backward slowly. Counteracts forward flexion throughout the day."},
     {n:"Foam Roll Lats",d:30,t:"Side lying, roller at armpit. Roll slowly from armpit to mid-back. Breathe through it."},
   ]},
-  glutes:{l:"Glutes",i:"🍑",c:"#E8720C",s:[
+  glutes:{l:"Glutes",i:"hinge",c:"#E8720C",s:[
     {n:"Pigeon Pose",d:60,t:"Front shin parallel to mat. Fold forward over front leg. Deep glute opener."},
     {n:"Figure-4 Stretch",d:45,t:"Cross ankle over opposite knee. Pull toward chest. Hits piriformis directly."},
     {n:"90/90 Hip Stretch",d:60,t:"Both legs bent at 90°. Sit tall. Works internal and external rotation simultaneously."},
@@ -46,7 +46,7 @@ const CATS={
     {n:"Standing Figure-4",d:30,t:"Cross one ankle over bent standing knee. Sit back into it like a chair."},
     {n:"Seated Glute Stretch",d:45,t:"Ankle over opposite knee. Lean forward from the hips. Can be done anywhere."},
   ]},
-  quads:{l:"Quads",i:"🦵",c:"#8E44AD",s:[
+  quads:{l:"Quads",i:"leg",c:"#8E44AD",s:[
     {n:"Standing Quad Stretch",d:45,t:"Balance on one leg, pull ankle to glute. Keep your knees together, not splayed."},
     {n:"Kneeling Quad Stretch",d:45,t:"One knee down, reach for the same-side foot. Drive the hip forward into the floor."},
     {n:"Couch Stretch",d:60,t:"Back foot elevated on couch, front foot forward. Most powerful quad stretch available."},
@@ -55,7 +55,7 @@ const CATS={
     {n:"Dynamic Leg Swings",d:10,t:"Hold a wall for balance, swing leg forward and back with control. Dynamic warm-up prep."},
     {n:"Wall Quad Stretch",d:45,t:"Back to wall, step foot up behind you against it. Bend the standing knee slightly."},
   ]},
-  hips:{l:"Hips",i:"⚙️",c:"#0F6E56",s:[
+  hips:{l:"Hips",i:"hinge",c:"#0F6E56",s:[
     {n:"Hip Flexor Lunge",d:45,t:"Low lunge, back knee on floor. Drive hips forward. Keep torso tall, don't lean."},
     {n:"Frog Stretch",d:60,t:"Knees wide, feet aligned with knees. Sink hips back. Inner groin and deep hip opener."},
     {n:"Cossack Squat",d:10,t:"Wide stance, shift to one side and sit as deep as possible. Alternating reps."},
@@ -64,7 +64,7 @@ const CATS={
     {n:"Hip Circle Drill",d:10,t:"Hands on hips, large slow circles. Lubricates the joint capsule and improves ROM."},
     {n:"90/90 Hip Rotation",d:60,t:"Both legs at 90°. Sit tall with a straight spine. Internal and external rotation together."},
   ]},
-  hamstrings:{l:"Hamstrings",i:"🦿",c:"#854F0B",s:[
+  hamstrings:{l:"Hamstrings",i:"leg",c:"#854F0B",s:[
     {n:"Standing Hamstring",d:45,t:"One foot elevated, lean from the hips. Keep back flat — a rounded back means less stretch."},
     {n:"Lying Single Leg",d:45,t:"On your back, pull one leg toward chest. Other leg stays completely flat on the floor."},
     {n:"Seated Hamstring",d:60,t:"One leg extended, reach forward from the hip crease. Lead with your chest."},
@@ -73,7 +73,7 @@ const CATS={
     {n:"Inchworm",d:10,t:"Walk hands out to plank, then walk feet to meet hands. Dynamic full-chain warm-up."},
     {n:"Nordic Stretch",d:30,t:"Kneel, have a partner hold ankles, lean forward slowly. Eccentric hamstring strengthening."},
   ]},
-  calves:{l:"Calves",i:"🦵",c:"#1A4F8A",s:[
+  calves:{l:"Calves",i:"leg",c:"#1A4F8A",s:[
     {n:"Wall Calf Stretch",d:45,t:"Back leg straight, heel flat on ground, toes up the wall. Targets the gastrocnemius."},
     {n:"Bent Knee Calf",d:45,t:"Same position, bend the back knee. This shifts focus to the soleus below."},
     {n:"Step Calf Stretch",d:45,t:"Heel off the edge of a step. Lower it slowly. Full range with gravity assist."},
@@ -81,7 +81,7 @@ const CATS={
     {n:"Seated Towel Stretch",d:45,t:"Towel looped around foot, pull toward you with straight leg. Calf and plantar fascia."},
     {n:"Ankle Circles",d:10,t:"Full range rotation both directions. Loosens calf, Achilles tendon, and ankle joint."},
   ]},
-  knees:{l:"Knees",i:"🦿",c:"#0F6E56",s:[
+  knees:{l:"Knees",i:"leg",c:"#0F6E56",s:[
     {n:"Standing Quad Stretch",d:45,t:"Pull ankle to glute and hold. Relieves tension on the quad and patellar tendon. Keep knees together."},
     {n:"Seated Hamstring Stretch",d:45,t:"Extend leg, flex foot, hinge from the hips. Reduces the pull on the back of the knee from tight hamstrings."},
     {n:"IT Band Stretch",d:30,t:"Cross one leg behind the other, lean away from the back-foot side. Reduces lateral knee tension and runner's knee."},
@@ -90,7 +90,7 @@ const CATS={
     {n:"Calf Stretch (Straight Leg)",d:30,t:"Press heel flat into floor, leg straight. Reduces posterior knee tension caused by tight calves and Achilles."},
     {n:"Terminal Knee Extension",d:30,t:"Loop band around a rack at knee height. Step back so band pulls knee into slight bend. Straighten knee slowly. Targets VMO for patellar tracking."},
   ]},
-  ankles:{l:"Ankles",i:"🦶",c:"#854F0B",s:[
+  ankles:{l:"Ankles",i:"leg",c:"#854F0B",s:[
     {n:"Ankle Circles",d:30,t:"Foot off the floor, trace large slow circles in both directions through the full comfortable range. Do both directions — don't skip."},
     {n:"Alphabet Tracing",d:60,t:"Use your big toe to slowly trace every letter A–Z. Mobilises the ankle in all planes that circles alone miss."},
     {n:"Achilles Stretch (Bent Knee)",d:45,t:"Stand facing wall, back foot slightly bent at the knee. Press the heel firmly into the floor. This hits the soleus and Achilles attachment directly."},
@@ -307,7 +307,7 @@ export default function StretchingTab(){
         <header className="st-list-head">
           <div>
             <h3>{c.l}</h3>
-            <span>{catDone===c.s.length?"All done 💪":`${catDone} of ${c.s.length} done`}</span>
+            <span>{catDone===c.s.length?"All done":`${catDone} of ${c.s.length} done`}</span>
           </div>
           <div className="st-mini" aria-hidden="true"><i style={{"--p":catDone/c.s.length}}/></div>
         </header>

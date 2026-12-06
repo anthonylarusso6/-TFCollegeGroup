@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { GOLD, RED, GREEN, ORANGE } from "../lib/constants";
+import Icon from "./Icon";
 import { loadSeason, seasonStart, seasonEnd, seasonWeeks, fmtSeasonDate, firstClassAt, fmtFirstClass } from "../lib/season";
 
 export default function ClassCountdown(){
@@ -31,7 +32,7 @@ export default function ClassCountdown(){
     return(
       <div style={{background:"#0f0f0f",borderRadius:12,padding:"1.5rem",marginBottom:12,border:"1px solid "+GOLD+"44",textAlign:"center",position:"relative",overflow:"hidden"}}>
         <div style={{position:"absolute",top:0,left:0,right:0,height:2,background:"linear-gradient(90deg,"+GOLD+","+RED+")"}}/>
-        <div style={{fontSize:10,color:"#555",textTransform:"uppercase",letterSpacing:"0.12em",marginBottom:12}}>⚒ First class in</div>
+        <div style={{fontSize:10,color:"#555",textTransform:"uppercase",letterSpacing:"0.12em",marginBottom:12}}><Icon name="anvil" size={12} style={{marginRight:4,verticalAlign:"-2px"}} />First class in</div>
         <div style={{display:"flex",justifyContent:"center",gap:12}}>
           {[{v:days,l:"Days"},{v:hours,l:"Hrs"},{v:mins,l:"Min"},{v:secs,l:"Sec"}].map(t=>(
             <div key={t.l} style={{background:"#1a1500",borderRadius:10,padding:"8px 12px",minWidth:52,border:"0.5px solid "+GOLD+"22"}}>
@@ -51,7 +52,7 @@ export default function ClassCountdown(){
     return(
       <div style={{background:"linear-gradient(135deg,#0d1f0f,#1a3a1f)",borderRadius:12,padding:"1.5rem",marginBottom:12,border:"1px solid "+GREEN+"44",textAlign:"center",position:"relative",overflow:"hidden"}}>
         <div style={{position:"absolute",top:0,left:0,right:0,height:2,background:"linear-gradient(90deg,"+GREEN+","+GOLD+")"}}/>
-        <div style={{fontSize:32,marginBottom:8}}>🏆</div>
+        <div style={{fontSize:32,marginBottom:8}}><Icon name="trophy" size={32} color={GOLD} /></div>
         <div style={{fontSize:16,fontWeight:800,color:GREEN,marginBottom:4}}>Season Complete!</div>
         <div style={{fontSize:12,color:"#888"}}>{TOTAL_WEEKS} weeks. Iron sharpened iron.</div>
         <div style={{fontSize:11,color:"#555",marginTop:6}}>{season.label} · {fmtSeasonDate(season.start)} — {fmtSeasonDate(season.end,true)}</div>
@@ -70,7 +71,7 @@ export default function ClassCountdown(){
       <div style={{position:"absolute",top:0,left:0,right:0,height:2,background:"linear-gradient(90deg,"+ORANGE+","+GOLD+")"}}/>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:10}}>
         <div>
-          <div style={{fontSize:10,color:"#555",textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:3}}>⚒ Season in progress</div>
+          <div style={{fontSize:10,color:"#555",textTransform:"uppercase",letterSpacing:"0.1em",marginBottom:3}}><Icon name="anvil" size={12} style={{marginRight:4,verticalAlign:"-2px"}} />Season in progress</div>
           <div style={{fontSize:18,fontWeight:800,color:"#fff"}}>Week {currentWeek} <span style={{fontSize:12,color:"#555",fontWeight:400}}>of {TOTAL_WEEKS}</span></div>
         </div>
         <div style={{textAlign:"right"}}>

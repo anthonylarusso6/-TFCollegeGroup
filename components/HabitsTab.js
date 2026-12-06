@@ -3,6 +3,7 @@ import { supabase } from "../lib/supabase";
 import { pulseMood } from "../lib/ambient";
 import { hSuccess, hTap } from "../lib/haptics";
 import { MorningBrief } from "./WellnessTab";
+import Icon from "./Icon";
 
 // Ring colors (SVG attributes, not inline styles — unaffected by legacy light-mode rules)
 const WATER = "#6e9cc6"; // dusty blue
@@ -162,7 +163,7 @@ export default function HabitsTab({ athleteId, onComplete, onOpenWellness }) {
           <div className="tfx-eyebrow">Daily habits</div>
           <h2>{dateLabel}</h2>
         </div>
-        {streak > 0 && <span className="tfx-hb-streak">🔥 <b className="tfx-num">{streak}</b> day{streak === 1 ? "" : "s"}</span>}
+        {streak > 0 && <span className="tfx-hb-streak"><Icon name="flame" size={16} color="currentColor"/><b className="tfx-num">{streak}</b> day{streak === 1 ? "" : "s"}</span>}
       </header>
 
       {loadError && <div className="tfx-card tfx-hb-err">{loadError}</div>}
@@ -187,19 +188,19 @@ export default function HabitsTab({ athleteId, onComplete, onOpenWellness }) {
 
       <div className="tfx-hb-list">
         <button className={"tfx-card tfx-hb-tile tfx-press" + (water ? " is-done" : "")} style={{ "--c": WATER }} onClick={toggleWater} aria-pressed={water}>
-          <span className="tfx-hb-ico" aria-hidden="true">💧</span>
+          <span className="tfx-hb-ico" aria-hidden="true"><Icon name="droplet" size={23} color="currentColor"/></span>
           <span className="tfx-hb-txt"><b>Water</b><small>{water ? "Hydrated. Nice." : "Tap when you've hit your water"}</small></span>
           <span className="tfx-hb-check" aria-hidden="true">{water ? "✓" : ""}</span>
         </button>
         <button className={"tfx-card tfx-hb-tile tfx-press" + (food ? " is-done" : "")} style={{ "--c": FOOD }} onClick={toggleFood} aria-pressed={food}>
-          <span className="tfx-hb-ico" aria-hidden="true">🥗</span>
+          <span className="tfx-hb-ico" aria-hidden="true"><Icon name="utensils" size={23} color="currentColor"/></span>
           <span className="tfx-hb-txt"><b>Nutrition</b><small>{food ? "Fueled right." : "Tap when you've eaten well today"}</small></span>
           <span className="tfx-hb-check" aria-hidden="true">{food ? "✓" : ""}</span>
         </button>
 
         <div className={"tfx-card tfx-hb-sleep" + (typeof sleep === "number" && sleep > 0 ? " is-done" : "")} style={{ "--c": SLEEP }}>
           <div className="tfx-hb-sleep-top">
-            <span className="tfx-hb-ico" aria-hidden="true">😴</span>
+            <span className="tfx-hb-ico" aria-hidden="true"><Icon name="moon" size={23} color="currentColor"/></span>
             <span className="tfx-hb-txt"><b>Sleep</b><small>{sleepFrom ? `From your ${sleepFrom === "device" ? "device" : sleepFrom} · adjust if it's off` : `Hours last night · goal ${SLEEP_GOAL}h`}</small></span>
             <span className="tfx-hb-sleepval tfx-num">{typeof sleep === "number" ? <>{sleep}<small>h</small></> : <small className="is-unset">not set</small>}</span>
           </div>

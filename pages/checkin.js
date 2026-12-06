@@ -222,8 +222,8 @@ export default function CheckIn() {
             {done.time} · {DAY_LONG[day] || day}{done.place ? " · #" + done.place + " in today" : ""}
           </div>
           <div className="tfx-ci-pills tfx-rise" style={{ animationDelay: "0.2s" }}>
-            {early && done.streak > 0 && <span className="tfx-ci-pill">🔥 {done.streak}-day early streak</span>}
-            {early && !done.already && <span className="tfx-ci-pill">⚒ Iron sharpens iron</span>}
+            {early && done.streak > 0 && <span className="tfx-ci-pill"><Icon name="flame" size={15} color="currentColor"/>{done.streak}-day early streak</span>}
+            {early && !done.already && <span className="tfx-ci-pill"><Icon name="anvil" size={15} color="currentColor"/>Iron sharpens iron</span>}
           </div>
           {!early && !done.already && (
             <div className="tfx-card tfx-ci-penalty tfx-rise" style={{ "--c": RED, animationDelay: "0.2s" }}>
@@ -311,7 +311,7 @@ export default function CheckIn() {
         </div>
 
         {preSeason && (
-          <div className="tfx-card tfx-ci-banner"><span>🗓</span><span><b>{season.label}</b> starts {fmtFirstClass(season)} — come get a head start.</span></div>
+          <div className="tfx-card tfx-ci-banner"><Icon name="calendar" size={18} color="currentColor"/><span><b>{season.label}</b> starts {fmtFirstClass(season)} — come get a head start.</span></div>
         )}
 
         <div className="tfx-ci-row">
@@ -325,7 +325,7 @@ export default function CheckIn() {
                 <div><b>{inAthletes.length}</b> <span className="tfx-eyebrow" style={{ letterSpacing: "0.08em" }}>in today</span><p>{earlyCount} early · {inAthletes.length - earlyCount} late</p></div>
               </>
             ) : (
-              <div><b style={{ fontSize: 17 }}>Be the first one in 🔥</b><p>Nobody's checked in yet today.</p></div>
+              <div><b style={{ fontSize: 17 }}>Be the first one in</b><p>Nobody's checked in yet today.</p></div>
             )}
           </div>
 

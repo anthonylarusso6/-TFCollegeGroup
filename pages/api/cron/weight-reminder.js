@@ -6,8 +6,8 @@ import { activeSubs, sendToSubs, inSeason, logRun, cronAuthorized, ymdET, dowET 
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
 const MESSAGES = {
-  1: { title: "⚖️ Monday Weigh-In", body: "Log your weight before hitting the iron today. Track the progress!" },
-  5: { title: "⚖️ Friday Weigh-In", body: "Last lift of the week. Log your weight before you get to work!" },
+  1: { title: "Monday Weigh-In", body: "Log your weight before hitting the iron today. Track the progress!" },
+  5: { title: "Friday Weigh-In", body: "Last lift of the week. Log your weight before you get to work!" },
 };
 
 export default async function handler(req, res) {

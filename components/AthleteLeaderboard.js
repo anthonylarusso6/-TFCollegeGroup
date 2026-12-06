@@ -119,7 +119,7 @@ export default function AthleteLeaderboard({athleteId}){
   const av=(r,cls="")=>(
     <span className={"af-av"+(r.role==="forge"?" is-forge":"")+(cls?" "+cls:"")}>
       {r.photo_url?<img src={r.photo_url} alt=""/>:(r.name||"?")[0]}
-      {r.role==="forge"&&<i className="af-forge" aria-label="Forge">⚒</i>}
+      {r.role==="forge"&&<i className="af-forge" aria-label="Forge"><Icon name="anvil" size={11} /></i>}
     </span>
   );
 
@@ -247,7 +247,7 @@ export default function AthleteLeaderboard({athleteId}){
                     {isMe&&<span className="af-pill af-you">You</span>}
                   </div>
                   <div className="af-lb-meta">
-                    <span>🔥 {r.currentStreak}</span>
+                    <span><Icon name="flame" size={13} /> {r.currentStreak}</span>
                     <span>Best {r.bestStreak}</span>
                     <em className={tone(r.attPct)}>{r.attPct}%</em>
                   </div>

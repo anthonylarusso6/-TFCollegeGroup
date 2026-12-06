@@ -422,30 +422,30 @@ export default function Coach(){
   const mostMissed=monthClassDates.length>=2?athletes.filter(a=>a.status==="active").map(a=>({name:a.name,missed:monthClassDates.length-attendance.filter(r=>r.athlete_id===a.id&&r.date&&r.date.startsWith(thisMonth)).length})).filter(a=>a.missed>0).sort((a,b)=>b.missed-a.missed).slice(0,5):[];
 
   const ALL_TABS=[
-    {id:"overview",label:"Overview",icon:"📊"},
-    {id:"roster",label:"Roster",icon:"👥"},
-    {id:"teams",label:"Teams",icon:"👥"},
-    {id:"attendance",label:"Attendance",icon:"📅"},
-    {id:"accountability",label:"Accountability",icon:"✊"},
-    {id:"anvil",label:"The Anvil",icon:"⚒"},
-    {id:"inbox",label:`Inbox${inboxCount>0?` (${inboxCount})`:""}`,icon:"📬"},
-    {id:"leaderboard",label:"Leaderboard",icon:"🏆"},
-    {id:"goals",label:"Goals",icon:"🎯"},
-    {id:"fellowship",label:"Fellowship",icon:"🙏"},
-    {id:"mindset",label:"Mindset",icon:"💡"},
-    {id:"culture",label:"Culture",icon:"🔥"},
-    {id:"prayers",label:"Prayers",icon:"🙌"},
-    {id:"weights",label:"Weights",icon:"⚖️"},
-    {id:"photos",label:"Photos",icon:"📸"},
-    {id:"engagement",label:"Engagement",icon:"📢"},
-    {id:"qr",label:"QR Code",icon:"📱"},
-    {id:"mcastles-post",label:"MCastles 🍑",icon:"🍑"},
-    {id:"injuries",label:"Injuries",icon:"🩺"},
-    {id:"ironroom",label:"Iron Room",icon:"🏋️"},
-    {id:"program",label:"Program",icon:"📋"},
-    {id:"habits",label:"Habits",icon:"💧"},
-    {id:"wellness",label:"Readiness",icon:"💚"},
-    {id:"callouts",label:"Callouts",icon:"⚠️"},
+    {id:"overview",label:"Overview",icon:"barChart"},
+    {id:"roster",label:"Roster",icon:"users"},
+    {id:"teams",label:"Teams",icon:"grid"},
+    {id:"attendance",label:"Attendance",icon:"calendar"},
+    {id:"accountability",label:"Accountability",icon:"checkSquare"},
+    {id:"anvil",label:"The Anvil",icon:"anvil"},
+    {id:"inbox",label:`Inbox${inboxCount>0?` (${inboxCount})`:""}`,icon:"inbox"},
+    {id:"leaderboard",label:"Leaderboard",icon:"trophy"},
+    {id:"goals",label:"Goals",icon:"target"},
+    {id:"fellowship",label:"Fellowship",icon:"pray"},
+    {id:"mindset",label:"Mindset",icon:"compass"},
+    {id:"culture",label:"Culture",icon:"flame"},
+    {id:"prayers",label:"Prayers",icon:"heart"},
+    {id:"weights",label:"Weights",icon:"scale"},
+    {id:"photos",label:"Photos",icon:"camera"},
+    {id:"engagement",label:"Engagement",icon:"megaphone"},
+    {id:"qr",label:"QR Code",icon:"smartphone"},
+    {id:"mcastles-post",label:"MCastles",icon:"crown"},
+    {id:"injuries",label:"Injuries",icon:"alertTriangle"},
+    {id:"ironroom",label:"Iron Room",icon:"barbell"},
+    {id:"program",label:"Program",icon:"fileText"},
+    {id:"habits",label:"Habits",icon:"droplet"},
+    {id:"wellness",label:"Readiness",icon:"activity"},
+    {id:"callouts",label:"Callouts",icon:"zap"},
   ];
   // Kevin only sees roster, mindset and attendance
   const KEVIN_TABS=["roster","mindset","attendance"];
@@ -576,9 +576,9 @@ export default function Coach(){
   }
 
   const coaches=[
-    {id:"ant",name:"Coach Ant",sub:"Head Coach",color:GOLD,emoji:"⚒"},
-    {id:"kevin",name:"Coach Kevin",sub:"Guest Speaker",color:PUR,emoji:"📖"},
-    {id:"mcastles",name:"MCastles",sub:"Motivator · Full Access",color:ORANGE,emoji:"🍑🚀"},
+    {id:"ant",name:"Coach Ant",sub:"Head Coach",color:GOLD,icon:"anvil"},
+    {id:"kevin",name:"Coach Kevin",sub:"Guest Speaker",color:PUR,icon:"book"},
+    {id:"mcastles",name:"MCastles",sub:"Motivator · Full Access",color:ORANGE,icon:"rocket"},
   ];
 
   const selCoach=coaches.find(x=>x.id===selectedCoach);
@@ -613,7 +613,7 @@ export default function Coach(){
                     setPin("");setPinError("");setPinConfirm("");setPinStep("enter");
                     authApi({action:"status",kind:"coach",id:c.id}).then(r=>{if(r.hasPin===false)setPinStep(s=>s==="enter"?"create":s);});
                   }}>
-                    <span className="lg-av">{c.emoji}</span>
+                    <span className="lg-av"><Icon name={c.icon} size={22} color="currentColor"/></span>
                     <span className="lg-row-txt"><b>{c.name}</b><small>{c.sub}</small></span>
                     <span className="lg-chev" aria-hidden="true">›</span>
                   </button>
@@ -628,7 +628,7 @@ export default function Coach(){
             <>
               <button className="lg-back tfx-press" onClick={()=>{setPinStep("select");setPin("");setPinError("");setSelectedCoach(null);}}>‹ Back</button>
               <div className="lg-who" style={{"--c":selCoach.color}}>
-                <span className="lg-av is-big">{selCoach.emoji}</span>
+                <span className="lg-av is-big"><Icon name={selCoach.icon} size={36} color="currentColor"/></span>
                 <h1>{selCoach.name}</h1>
                 <p>{pinStep==="create"?"Create your 4-digit PIN":pinStep==="confirm"?"Enter it once more to confirm":pinStep==="approve"?"Coach Ant: enter your PIN to approve":"Enter your PIN"}</p>
               </div>

@@ -7,18 +7,18 @@ const GOLD = "#D4AF37", ORANGE = "#E8720C", GREEN = "#2FA869", PUR = "#8C82E8", 
 // Each badge: current progress `cur` vs `goal`. Earned when cur >= goal.
 function buildBadges(s) {
   return [
-    { id: "first",   emoji: "🎯", name: "First Rep",       desc: "Check in for the first time", color: GREEN,  cur: s.sessions,   goal: 1 },
-    { id: "early5",  emoji: "⏰", name: "Early Bird",       desc: "5 early check-ins",           color: BLUE,   cur: s.early,      goal: 5 },
-    { id: "early15", emoji: "🌅", name: "Dawn Patrol",      desc: "15 early check-ins",          color: BLUE,   cur: s.early,      goal: 15 },
-    { id: "early30", emoji: "🦅", name: "Rise & Grind",     desc: "30 early check-ins",          color: BLUE,   cur: s.early,      goal: 30 },
-    { id: "streak3", emoji: "✨", name: "Warming Up",       desc: "3-day early streak",          color: ORANGE, cur: s.bestStreak, goal: 3 },
-    { id: "streak7", emoji: "🔥", name: "On Fire",          desc: "7-day early streak",          color: ORANGE, cur: s.bestStreak, goal: 7 },
-    { id: "streak14",emoji: "⚡", name: "Unstoppable",      desc: "14-day early streak",         color: GOLD,   cur: s.bestStreak, goal: 14 },
-    { id: "reg20",   emoji: "📅", name: "Regular",          desc: "20 total sessions",           color: PUR,    cur: s.sessions,   goal: 20 },
-    { id: "reg50",   emoji: "🏛️", name: "Iron Committed",   desc: "50 total sessions",           color: STEEL,  cur: s.sessions,   goal: 50 },
-    { id: "reliable",emoji: "✅", name: "Reliable",         desc: "10 sessions, never late",     color: GREEN,  cur: (s.late === 0 ? s.sessions : 0), goal: 10 },
-    { id: "anvil1",  emoji: "⚒️", name: "Anvil Winner",     desc: "Win the Anvil",               color: GOLD,   cur: s.anvilWins,  goal: 1 },
-    { id: "anvil3",  emoji: "👑", name: "Anvil Legend",     desc: "Win the Anvil 3 times",       color: GOLD,   cur: s.anvilWins,  goal: 3 },
+    { id: "first",   icon: "target", name: "First Rep",       desc: "Check in for the first time", color: GREEN,  cur: s.sessions,   goal: 1 },
+    { id: "early5",  icon: "clock", name: "Early Bird",       desc: "5 early check-ins",           color: BLUE,   cur: s.early,      goal: 5 },
+    { id: "early15", icon: "sun", name: "Dawn Patrol",      desc: "15 early check-ins",          color: BLUE,   cur: s.early,      goal: 15 },
+    { id: "early30", icon: "rocket", name: "Rise & Grind",     desc: "30 early check-ins",          color: BLUE,   cur: s.early,      goal: 30 },
+    { id: "streak3", icon: "sparkle", name: "Warming Up",       desc: "3-day early streak",          color: ORANGE, cur: s.bestStreak, goal: 3 },
+    { id: "streak7", icon: "flame", name: "On Fire",          desc: "7-day early streak",          color: ORANGE, cur: s.bestStreak, goal: 7 },
+    { id: "streak14",icon: "zap", name: "Unstoppable",      desc: "14-day early streak",         color: GOLD,   cur: s.bestStreak, goal: 14 },
+    { id: "reg20",   icon: "calendar", name: "Regular",          desc: "20 total sessions",           color: PUR,    cur: s.sessions,   goal: 20 },
+    { id: "reg50",   icon: "barbell", name: "Iron Committed",   desc: "50 total sessions",           color: STEEL,  cur: s.sessions,   goal: 50 },
+    { id: "reliable",icon: "checkCircle", name: "Reliable",         desc: "10 sessions, never late",     color: GREEN,  cur: (s.late === 0 ? s.sessions : 0), goal: 10 },
+    { id: "anvil1",  icon: "anvil", name: "Anvil Winner",     desc: "Win the Anvil",               color: GOLD,   cur: s.anvilWins,  goal: 1 },
+    { id: "anvil3",  icon: "crown", name: "Anvil Legend",     desc: "Win the Anvil 3 times",       color: GOLD,   cur: s.anvilWins,  goal: 3 },
   ];
 }
 
@@ -83,7 +83,7 @@ export default function Achievements({ athleteId, athleteName }) {
           const progress = Math.min(b.cur, b.goal);
           return (
             <div key={b.id} className={"tfx-card af-bd" + (done ? " is-done" : "")} style={{ "--c": b.color }}>
-              <span className="af-bd-ic" aria-hidden="true">{done ? b.emoji : <Icon name="lock" size={20} />}</span>
+              <span className="af-bd-ic" aria-hidden="true">{done ? <Icon name={b.icon} size={24} color={b.color} /> : <Icon name="lock" size={20} />}</span>
               <b>{b.name}</b>
               <p>{b.desc}</p>
               {!done && (

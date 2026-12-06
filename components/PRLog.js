@@ -37,7 +37,7 @@ const getCat=(name)=>{
 };
 
 const rankSuffix=(n)=>n===1?"st":n===2?"nd":n===3?"rd":"th";
-const rankMedal=(n)=>n===1?"🥇":n===2?"🥈":n===3?"🥉":null;
+const rankMedal=(n)=>n===1?"#D4AF37":n===2?"#A8B0B8":n===3?"#B87333":null;
 
 const strTier=(pct)=>{
   if(pct>=120)return{label:"Elite",color:GOLD,bg:GOLD+"28"};
@@ -209,7 +209,7 @@ export default function PRLog({athleteId,gender,onNavigate}){
       setInputs(prev=>({...prev,[liftName]:{...(prev[liftName]||{}),reps:""}}));
       if(liftObj&&setNum>=setsOf(liftObj).length)setReopened(s=>{const n=new Set(s);n.delete(keyOf(liftName));return n;});
       setSaving(null);setSaved(liftName);setTimeout(()=>setSaved(null),2000);hSuccess();
-      // 🏆 New PR? Only celebrate when beating an existing best (avoids confetti on every first-ever log).
+      // New PR? Only celebrate when beating an existing best (avoids confetti on every first-ever log).
       let prHit=null;
       if(higherIsBetter){ if(prevWeightPR!=null&&newWeight>prevWeightPR)prHit={value:newWeight,unit:metricUnit}; }
       else if(prevOrmPR!=null&&newOrm>prevOrmPR)prHit={value:newOrm,unit:"lbs"};
@@ -228,7 +228,7 @@ export default function PRLog({athleteId,gender,onNavigate}){
         try{
           const{data:wLog}=await supabase.from("weight_log").select("id").eq("athlete_id",athleteId).eq("date",todayStr).maybeSingle();
           if(!wLog){
-            fetch("/api/send-notification",{method:"POST",headers:{"Content-Type":"application/json","x-app-secret":process.env.NEXT_PUBLIC_APP_ACTION_SECRET||""},body:JSON.stringify({athleteId,title:"💪 Great session!",body:"Don't forget to log your weight today ⚖️",url:"/athlete"})}).catch(()=>{});
+            fetch("/api/send-notification",{method:"POST",headers:{"Content-Type":"application/json","x-app-secret":process.env.NEXT_PUBLIC_APP_ACTION_SECRET||""},body:JSON.stringify({athleteId,title:"Great session!",body:"Don't forget to log your weight today",url:"/athlete"})}).catch(()=>{});
           }
         }catch(e){}
       }
@@ -466,12 +466,12 @@ export default function PRLog({athleteId,gender,onNavigate}){
 
   return(
     <div className="tfx ir">
-      {/* 🏆 PR CELEBRATION */}
+      {/* PR CELEBRATION */}
       {celebrate&&(
         <div className="ir-pr" onClick={()=>setCelebrate(null)} role="dialog" aria-label="New personal record">
           {confetti.map((p,ci)=><i key={ci} className="ir-confetti" style={{left:p.x+"%",width:p.s,height:p.r?p.s:p.s*0.5,borderRadius:p.r?"50%":2,"--c":p.c,animation:"tfConfettiFall "+p.t+"s linear "+p.d+"s forwards"}}/>)}
           <div className="ir-pr-card">
-            <div className="ir-pr-trophy" aria-hidden="true">🏆</div>
+            <div className="ir-pr-trophy" aria-hidden="true"><Icon name="trophy" size={76} color="#D4AF37"/></div>
             <div className="ir-pr-eyebrow">New personal record</div>
             <div className="ir-pr-val tfx-num">{celebrate.value}<small>{celebrate.unit}</small></div>
             <div className="ir-pr-lift">{celebrate.lift}</div>
@@ -481,22 +481,22 @@ export default function PRLog({athleteId,gender,onNavigate}){
         </div>
       )}
 
-      {/* 💪 END OF WORKOUT */}
+      {/* END OF WORKOUT */}
       {showSessionEnd&&(
         <div className="ir-scrim" onClick={()=>setShowSessionEnd(false)}>
           <div className="ir-sheet" onClick={e=>e.stopPropagation()} role="dialog" aria-label="Session complete">
             <div className="ir-grab"/>
             <div className="ir-sheet-head">
-              <div className="ir-sheet-icon" aria-hidden="true">⚒</div>
+              <div className="ir-sheet-icon" aria-hidden="true"><Icon name="anvil" size={40} color="currentColor"/></div>
               <div className="tfx-eyebrow">Session complete</div>
               <h3>Finish strong</h3>
               <p>{todayLifts.length} lift{todayLifts.length!==1?"s":""} done. Two quick things before you rack up.</p>
             </div>
-            {[{t:"weight",c:"#3fa577",i:"⚖️",l:"Log your weight",s:"Takes 5 seconds"},
-              {t:"habits",c:"#8e7cf0",i:"💧",l:"Log today's habits",s:"Water, food, sleep"},
-              {t:"stretching",c:"#12a594",i:"🧘",l:"Cool-down stretch",s:"Loosen up before you leave"}].map(x=>(
+            {[{t:"weight",c:"#3fa577",i:"scale",l:"Log your weight",s:"Takes 5 seconds"},
+              {t:"habits",c:"#8e7cf0",i:"droplet",l:"Log today's habits",s:"Water, food, sleep"},
+              {t:"stretching",c:"#12a594",i:"activity",l:"Cool-down stretch",s:"Loosen up before you leave"}].map(x=>(
               <button key={x.t} className="ir-next tfx-press" style={{"--c":x.c}} onClick={()=>{setShowSessionEnd(false);if(onNavigate)onNavigate(x.t);}}>
-                <span className="ir-next-ico" aria-hidden="true">{x.i}</span>
+                <span className="ir-next-ico" aria-hidden="true"><Icon name={x.i} size={20} color="currentColor"/></span>
                 <span className="ir-next-txt"><b>{x.l}</b><small>{x.s}</small></span>
                 <span className="ir-next-go" aria-hidden="true">›</span>
               </button>
@@ -728,7 +728,7 @@ export default function PRLog({athleteId,gender,onNavigate}){
             const vlr=itype==="vert_lr"?{l:Math.max(...liftHistory.map(h=>parseFloat(h.weight)||0)),r:Math.max(...liftHistory.map(h=>parseFloat(h.reps)||0))}:null;
             return(
               <section key={lift.name+i} className={"tfx-card ir-lift tfx-rise"+(hot?" is-hot":"")} style={{"--t":tier.c,animationDelay:(i*0.04)+"s"}}>
-                {hot&&<span className="ir-hot">🔥 PR pace</span>}
+                {hot&&<span className="ir-hot"><Icon name="flame" size={12} color="currentColor"/> PR pace</span>}
                 <header className="ir-lift-head">
                   <div className="ir-lift-id">
                     <h3>{lift.name}</h3>
@@ -908,7 +908,7 @@ export default function PRLog({athleteId,gender,onNavigate}){
                     <span className="ir-prsub">{sub}</span>
                     {t&&<span className="ir-badge" style={{"--c":t.color}}>{t.label}</span>}
                     {excl&&<span className="ir-badge is-flat">Core / power</span>}
-                    {rank&&teamLoaded&&<span className="ir-rank">{rankMedal(rank.rank)?rankMedal(rank.rank)+" ":""}{rank.rank}{rankSuffix(rank.rank)} of {rank.total} on your team</span>}
+                    {rank&&teamLoaded&&<span className="ir-rank">{rankMedal(rank.rank)?<><Icon name="medal" size={13} color={rankMedal(rank.rank)}/> </>:""}{rank.rank}{rankSuffix(rank.rank)} of {rank.total} on your team</span>}
                   </button>
                 );
               })}
@@ -1008,7 +1008,7 @@ export default function PRLog({athleteId,gender,onNavigate}){
                         {rel&&<span className="ir-cat-rel">{rel}× bodyweight</span>}
                         <i className="ir-cat-bar"/>
                         <span className="ir-cat-sub">{pct}% of {teamAvgRefs[c.id]?`team avg (${teamAvgRefs[c.id]})`:`baseline (${getRef(c.id)})`}</span>
-                        {rank&&teamLoaded&&<span className="ir-rank">{rankMedal(rank.rank)?rankMedal(rank.rank)+" ":""}{rank.rank}{rankSuffix(rank.rank)} of {rank.total}</span>}
+                        {rank&&teamLoaded&&<span className="ir-rank">{rankMedal(rank.rank)?<><Icon name="medal" size={13} color={rankMedal(rank.rank)}/> </>:""}{rank.rank}{rankSuffix(rank.rank)} of {rank.total}</span>}
                       </div>
                     );
                   })}

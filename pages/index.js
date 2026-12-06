@@ -198,8 +198,8 @@ export default function Landing(){
         if(d.current_weather){
           const code=d.current_weather.weathercode;
           const temp=Math.round(d.current_weather.temperature);
-          const icons={0:"☀️",1:"🌤",2:"⛅",3:"☁️",45:"🌫",48:"🌫",51:"🌦",61:"🌧",71:"❄️",80:"🌦",95:"⛈"};
-          const icon=icons[code]||"🌡";
+          const icons={0:"sun",1:"cloudSun",2:"cloudSun",3:"cloud",45:"fog",48:"fog",51:"cloudRain",61:"cloudRain",71:"cloud",80:"cloudRain",95:"cloudRain"};
+          const icon=icons[code]||"cloud";
           setWeather({temp,icon,wind:Math.round(d.current_weather.windspeed)});
         }
       }catch(e){}
@@ -279,9 +279,9 @@ export default function Landing(){
         <header className="hm-bar">
           <a href="/" className="hm-brand"><img src="/icon.png" alt=""/><span>College Group</span></a>
           <div className="hm-bar-r">
-            {weather&&<span className="hm-weather tfx-num" title={weather.wind+" mph wind"}>{weather.icon} {weather.temp}°</span>}
+            {weather&&<span className="hm-weather tfx-num" title={weather.wind+" mph wind"} style={{display:"inline-flex",alignItems:"center",gap:4}}><Icon name={weather.icon} size={14} color="currentColor"/>{weather.temp}°</span>}
             <span suppressHydrationWarning className={"hm-status"+(isClassDay?" is-live":"")}><i/>{status||"\u00a0"}</span>
-            <button onClick={toggleTheme} suppressHydrationWarning className="hm-theme tfx-press" aria-label={"Switch to "+(themeMode==="light"?"dark":"light")+" mode"}>{themeMode==="light"?"☀️":"🌙"}</button>
+            <button onClick={toggleTheme} suppressHydrationWarning className="hm-theme tfx-press" aria-label={"Switch to "+(themeMode==="light"?"dark":"light")+" mode"}><Icon name={themeMode==="light"?"sun":"moon"} size={18} color="currentColor"/></button>
           </div>
         </header>
 

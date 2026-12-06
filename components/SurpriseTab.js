@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Icon from "./Icon";
 
 // Google Drive video, shared "Anyone with the link". /preview streams it in an iframe.
 const VIDEO_ID = "1r7hhIqaLcfIBFyUW9uXgHmme171QmU1z";
@@ -25,7 +26,7 @@ export default function SurpriseTab({ athleteName }) {
           onMouseUp={(e) => { e.currentTarget.style.transform = "scale(1)"; }}
           onTouchStart={(e) => { e.currentTarget.style.transform = "scale(0.94)"; }}
           onTouchEnd={(e) => { e.currentTarget.style.transform = "scale(1)"; }}
-        >🎁</button>
+        ><Icon name="gift" size={64} /></button>
         <h2>{first ? "Open it, " + first : "Open your gift"}</h2>
         <p>Coach left something just for you. Tap to unwrap it.</p>
         <button type="button" className="tfx-btn tfx-press ae-btn" onClick={() => setOpen(true)}>Tap to unwrap →</button>

@@ -619,17 +619,17 @@ export default function Athlete(){
   const EARLY_MILESTONES=[5,10,25,50];
   const MILESTONE_CONFIGS={
     streak:{
-      3:{icon:"🔥",headline:"3-Day Streak",msg:"Three in a row. Iron is being forged.",color:GREEN},
-      5:{icon:"⚡",headline:"5-Day Streak",msg:"Five straight. You're locked in.",color:GREEN},
-      7:{icon:"💎",headline:"7-Day Streak",msg:"A full week. Leaders lead.",color:GREEN},
-      10:{icon:"⚒️",headline:"10-Day Streak",msg:"Ten in a row. Anvil-level consistency.",color:GOLD},
-      15:{icon:"🏆",headline:"15-Day Streak",msg:"Fifteen straight. You are elite.",color:GOLD},
-      20:{icon:"👑",headline:"20-Day Streak",msg:"Twenty straight. Legend status.",color:GOLD},
+      3:{icon:"flame",headline:"3-Day Streak",msg:"Three in a row. Iron is being forged.",color:GREEN},
+      5:{icon:"zap",headline:"5-Day Streak",msg:"Five straight. You're locked in.",color:GREEN},
+      7:{icon:"sparkle",headline:"7-Day Streak",msg:"A full week. Leaders lead.",color:GREEN},
+      10:{icon:"anvil",headline:"10-Day Streak",msg:"Ten in a row. Anvil-level consistency.",color:GOLD},
+      15:{icon:"trophy",headline:"15-Day Streak",msg:"Fifteen straight. You are elite.",color:GOLD},
+      20:{icon:"crown",headline:"20-Day Streak",msg:"Twenty straight. Legend status.",color:GOLD},
     },
     early:{
-      5:{icon:"⭐",headline:"5 Early Arrivals",msg:"Five times early. Keep setting the tone.",color:GREEN},
-      10:{icon:"🌟",headline:"10 Early Arrivals",msg:"Ten early arrivals. Leaders lead by example.",color:GREEN},
-      25:{icon:"🌠",headline:"25 Early Arrivals",msg:"25 times early. You live this.",color:GOLD},
+      5:{icon:"star",headline:"5 Early Arrivals",msg:"Five times early. Keep setting the tone.",color:GREEN},
+      10:{icon:"star",headline:"10 Early Arrivals",msg:"Ten early arrivals. Leaders lead by example.",color:GREEN},
+      25:{icon:"star",headline:"25 Early Arrivals",msg:"25 times early. You live this.",color:GOLD},
     },
   };
 
@@ -894,7 +894,7 @@ export default function Athlete(){
           )}
           {anvilWinner&&(
             <div className="tfx-card lg-note is-row" style={{"--c":GOLD}}>
-              <span className="lg-note-ic" aria-hidden="true">⚒</span>
+              <span className="lg-note-ic" aria-hidden="true"><Icon name="anvil" size={20} color="currentColor"/></span>
               <div><div className="tfx-eyebrow">This week's Anvil</div><b>{anvilWinner.athlete_name}</b></div>
             </div>
           )}
@@ -1108,7 +1108,7 @@ export default function Athlete(){
             <div style={{padding:"16px 20px",borderRadius:16,border:"1px solid "+accentColor+"33",background:isLate?"linear-gradient(135deg,#120303,#1a0606)":"linear-gradient(135deg,#031208,#061a0d)",marginBottom:28,textAlign:"left",width:"100%",maxWidth:360,boxSizing:"border-box",position:"relative",overflow:"hidden"}}>
               <div style={{position:"absolute",top:0,left:0,right:0,height:2,background:"linear-gradient(90deg,transparent,"+accentColor+",transparent)"}}/>
               {isLate?(<><div style={{fontSize:13,fontWeight:800,color:"#ff5555",marginBottom:6,textTransform:"uppercase",letterSpacing:"0.04em"}}>Consequence</div><div style={{fontSize:13,color:"#888",lineHeight:1.7}}><span style={{color:"#ff6666",fontWeight:700}}>50 crunches upon arrival.</span> You know the standard.</div></>)
-              :(<><div style={{fontSize:13,fontWeight:800,color:"#4cdd80",marginBottom:6,textTransform:"uppercase",letterSpacing:"0.04em"}}>Keep it up</div><div style={{fontSize:13,color:"#888",lineHeight:1.7}}>Early is the only acceptable arrival. ⚒</div></>)}
+              :(<><div style={{fontSize:13,fontWeight:800,color:"#4cdd80",marginBottom:6,textTransform:"uppercase",letterSpacing:"0.04em"}}>Keep it up</div><div style={{fontSize:13,color:"#888",lineHeight:1.7}}>Early is the only acceptable arrival.</div></>)}
             </div>
           )}
           {noClass?(
@@ -1120,7 +1120,7 @@ export default function Athlete(){
             const isWeighDay=_dow===1||_dow===5;
             return(
               <div style={{width:"100%",maxWidth:360,display:"flex",flexDirection:"column",gap:11}}>
-                <div style={{fontSize:12,color:"#777",letterSpacing:"0.02em",marginBottom:2}}>{isWeighDay?"Two quick things before you go 👇":"One quick thing before you go 👇"}</div>
+                <div style={{fontSize:12,color:"#777",letterSpacing:"0.02em",marginBottom:2}}>{isWeighDay?"Two quick things before you go":"One quick thing before you go"}</div>
                 <button onClick={()=>{const first=isWeighDay?"weight":"habits";setPostCheckinStep(first);setScreen("profile");setTab(first);slideDirRef.current=0;}} style={{width:"100%",padding:"18px",borderRadius:14,border:"none",background:"linear-gradient(135deg,#E8720C,#C0392B)",color:"#fff",fontSize:15,fontWeight:800,cursor:"pointer",fontFamily:"Georgia, serif",letterSpacing:"0.04em",textTransform:"uppercase",boxShadow:"0 6px 30px #E8720C44"}}>
                   {isWeighDay?"Log weight, then insights →":"Insights & habits →"}
                 </button>
@@ -1160,7 +1160,7 @@ export default function Athlete(){
       {id:"notes",label:"Study Notes"},
       {id:"habits",label:"Habits"},
       {id:"private",label:"Private"},
-      {id:"surprise",label:"Surprise 🎁"},
+      {id:"surprise",label:"Surprise"},
     ];
 
     // Swipe between bottom-nav tabs
@@ -1199,7 +1199,7 @@ export default function Athlete(){
         {milestone&&(
           <div className="tfx ag-ms" onClick={()=>setMilestone(null)} style={{"--c":milestone.color}} role="dialog" aria-label="Milestone reached">
             <div className="ag-ms-in">
-              <div className="ag-ms-ic" aria-hidden="true">{milestone.icon}</div>
+              <div className="ag-ms-ic" aria-hidden="true"><Icon name={milestone.icon} size={48} color="currentColor"/></div>
               <div className="tfx-eyebrow">Milestone reached</div>
               <h2>{milestone.headline}</h2>
               <p>{milestone.msg}</p>
@@ -1392,7 +1392,7 @@ export default function Athlete(){
                 {(()=>{
                   const _e=nowEST();
                   const _dow=_e.getDay();
-                  const GENRES=[{id:"rock",label:"Rock",emoji:"🎸"},{id:"wgt",label:"White Girl Throwbacks",emoji:"💅"},{id:"rap",label:"Rap / Hip-Hop",emoji:"🎤"},{id:"country",label:"Country",emoji:"🤠"},{id:"pop",label:"Pop",emoji:"🎵"},{id:"mcastle",label:"MCASTLES SECRET PICK",emoji:"🍑🚀"}];
+                  const GENRES=[{id:"rock",label:"Rock",icon:"music"},{id:"wgt",label:"White Girl Throwbacks",icon:"sparkle"},{id:"rap",label:"Rap / Hip-Hop",icon:"mic"},{id:"country",label:"Country",icon:"star"},{id:"pop",label:"Pop",icon:"music"},{id:"mcastle",label:"MCASTLES SECRET PICK",icon:"rocket"}];
                   if(_dow===1||_dow===5)return(
                     <div className="tfx-card ag-card" style={{"--c":"var(--gold)"}}>
                       <div className="tfx-eyebrow ag-eb">Today's music</div>
@@ -1412,7 +1412,7 @@ export default function Athlete(){
                       <div className="ag-votes">
                         {GENRES.map(g=>(
                           <button key={g.id} className={"ag-vote tfx-press"+(myVote===g.id?" is-on":"")} aria-pressed={myVote===g.id} onClick={()=>submitVote(g.id)}>
-                            <span className="ag-vote-em" aria-hidden="true">{g.emoji}</span>
+                            <span className="ag-vote-em" aria-hidden="true"><Icon name={g.icon} size={18} color="currentColor"/></span>
                             <span className="ag-vote-lbl">{g.label}</span>
                             {myVote===g.id&&<span className="ag-vote-ck" aria-hidden="true">✓</span>}
                           </button>
@@ -1492,7 +1492,7 @@ export default function Athlete(){
                     {(()=>{
                       const allM=[3,5,7,10,15,20];
                       const next=allM.find(m=>m>streak);
-                      if(!next)return<div className="ag-note is-ok">🏆 Elite streak. Keep going.</div>;
+                      if(!next)return<div className="ag-note is-ok"><Icon name="trophy" size={14} color="currentColor"/> Elite streak. Keep going.</div>;
                       const prev=allM.filter(m=>m<streak).pop()||0;
                       const pct=Math.round(((streak-prev)/(next-prev))*100);
                       return(

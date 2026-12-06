@@ -2,12 +2,13 @@ import { useState, useEffect } from "react";
 import { GREEN, RED } from "../lib/constants";
 import { supabase } from "../lib/supabase";
 import BodyFigure from "./BodyFigure";
+import Icon from "./Icon";
 
 const SORE = "#C8941F";
 const STATUS = {
-  good:{ color:GREEN, label:"All Good",      emoji:"💚" },
-  sore:{ color:SORE,  label:"A Little Sore", emoji:"🟡" },
-  pain:{ color:RED,   label:"In Pain",       emoji:"🔴" },
+  good:{ color:GREEN, label:"All Good",      icon:"heart" },
+  sore:{ color:SORE,  label:"A Little Sore", icon:"alertTriangle" },
+  pain:{ color:RED,   label:"In Pain",       icon:"xCircle" },
 };
 
 const MUSCLE_NAMES = {
@@ -476,7 +477,7 @@ export default function InjuryBodyMap({athleteId, readOnly=false}){
       {/* Stretches locked */}
       {showStretches&&!descEnough&&!readOnly&&(
         <div className="tfx-card bm-locked">
-          <span aria-hidden="true">🔒</span>
+          <span aria-hidden="true"><Icon name="lock" size={22} /></span>
           <div><b>Stretches for {selName}</b><p>Describe what you're feeling (10+ characters) to unlock them.</p></div>
         </div>
       )}

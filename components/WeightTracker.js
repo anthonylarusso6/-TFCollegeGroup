@@ -4,6 +4,7 @@ import { hSuccess, hError, hTap } from "../lib/haptics";
 import { ensurePushSync } from "../lib/push";
 import { pulseMood } from "../lib/ambient";
 import { smoothPath } from "../lib/chart";
+import Icon from "./Icon";
 
 const DAY = 86400000;
 const MAINTAIN_RANGE = 3;
@@ -359,7 +360,7 @@ export default function WeightTracker({ athleteId, onWeighed }) {
 
   const remindCard = notifState !== "unsupported" && (
     <section className="tfx-card wt-remind">
-      <span className="wt-remind-ico" aria-hidden="true">🔔</span>
+      <span className="wt-remind-ico" aria-hidden="true"><Icon name="bell" size={20} color="currentColor"/></span>
       <div className="wt-remind-txt">
         <b>Weigh-in reminders</b>
         <small>{notifState === "enabled" ? "On · Mon & Fri before class" : notifState === "denied" ? "Blocked. Allow notifications for this site in your phone's settings." : "A nudge Mon & Fri before class"}</small>
@@ -378,7 +379,7 @@ export default function WeightTracker({ athleteId, onWeighed }) {
           <div className="tfx-eyebrow">Weight</div>
           <h2>Weigh-in</h2>
         </div>
-        {streak > 0 && <span className="tfx-hb-streak">🔥 <b className="tfx-num">{streak}</b> in a row</span>}
+        {streak > 0 && <span className="tfx-hb-streak"><Icon name="flame" size={16} color="currentColor"/><b className="tfx-num">{streak}</b> in a row</span>}
       </header>
 
       {/* ── Hero: number, chart, log ── */}

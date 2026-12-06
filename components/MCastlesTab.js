@@ -70,7 +70,7 @@ export default function MCastlesTab() {
               </>
             )}
             <div className={"ae-by" + (current.message ? "" : " is-solo")}>
-              <span className="ae-by-av" aria-hidden="true">🍑🚀</span>
+              <span className="ae-by-av" aria-hidden="true"><Icon name="rocket" size={16} /></span>
               <div>
                 <b>MCASTLES</b>
                 <small>Iron sharpens iron · Proverbs 27:17</small>
@@ -91,7 +91,7 @@ export default function MCastlesTab() {
                     {p.day ? (
                       <img src={p.day} alt="" />
                     ) : (
-                      <span className="ae-mc-th-blank">🍑</span>
+                      <span className="ae-mc-th-blank"><Icon name="rocket" size={22} /></span>
                     )}
                     {p.week_label && (
                       <span className="ae-mc-th-lbl">{p.week_label}</span>

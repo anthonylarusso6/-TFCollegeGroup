@@ -4,6 +4,7 @@ import { supabase } from "../lib/supabase";
 import { setMood, pulseMood } from "../lib/ambient";
 import { hSuccess, hTap, hError } from "../lib/haptics";
 import { GROUP_COLORS } from "../lib/teams";
+import Icon from "../components/Icon";
 import { DAYS, DAY_LABELS, TIERS, KB_COLORS, MB_WEIGHTS, epley, isVert, loadProgram, parseSets, todayET, weekdayET, setsFor, isTopSetLift, heaviest } from "../lib/lifting";
 
 // ─────────────────────────────────────────────────────────────────────
@@ -324,7 +325,7 @@ export default function Rack() {
       const finishedLift = setNum >= setsOf(lift).length;
       const after = lifts.every((l) => (l.name === lift.name ? finishedLift : liftDone(athlete.id, l)));
       if (finishedLift) setLiftSel((s) => ({ ...s, [athlete.id]: undefined }));
-      showToast({ text: after ? `${firstName(athlete.name)}'s session is done 🎉` : `${firstName(athlete.name)} · ${lift.name} set ${setNum} logged`, sub: rowText(lift, entry), undoId: data.id, from: athlete.id });
+      showToast({ text: after ? `${firstName(athlete.name)}'s session is done` : `${firstName(athlete.name)} · ${lift.name} set ${setNum} logged`, sub: rowText(lift, entry), undoId: data.id, from: athlete.id });
     } catch (e) {
       hError();
       setErr("Didn't save. Check the Wi-Fi and tap Log again.");
@@ -348,7 +349,7 @@ export default function Rack() {
       {celebrate && (
         <div className="ir-pr" onClick={() => setCelebrate(null)} role="dialog" aria-label="New personal record">
           <div className="ir-pr-card">
-            <div className="ir-pr-trophy" aria-hidden="true">🏆</div>
+            <div className="ir-pr-trophy" aria-hidden="true"><Icon name="trophy" size={76} color="#D4AF37"/></div>
             <div className="ir-pr-eyebrow">{celebrate.name} · new PR</div>
             <div className="ir-pr-val tfx-num">{celebrate.value}<small>{celebrate.unit}</small></div>
             <div className="ir-pr-lift">{celebrate.lift}</div>

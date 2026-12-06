@@ -109,7 +109,7 @@ export default function OverviewTab({ athletes, attendance, estTodayStr, weekDay
       {(()=>{
         const _e=nowEST();
         const _dow=_e.getDay();
-        const GENRES=[{id:"rock",label:"Rock",emoji:"🎸"},{id:"wgt",label:"White Girl Throwbacks",emoji:"💅"},{id:"rap",label:"Rap / Hip-Hop",emoji:"🎤"},{id:"country",label:"Country",emoji:"🤠"},{id:"pop",label:"Pop",emoji:"🎵"},{id:"mcastle",label:"MCASTLES SECRET PICK",emoji:"🍑🚀"}];
+        const GENRES=[{id:"rock",label:"Rock",icon:"zap"},{id:"wgt",label:"White Girl Throwbacks",icon:"sparkle"},{id:"rap",label:"Rap / Hip-Hop",icon:"mic"},{id:"country",label:"Country",icon:"sun"},{id:"pop",label:"Pop",icon:"music"},{id:"mcastle",label:"MCASTLES SECRET PICK",icon:"rocket"}];
         if(_dow===1||_dow===5)return(
           <section className="tfx-card cf-card cf-music">
             <div className="cf-sec">
@@ -146,7 +146,7 @@ export default function OverviewTab({ athletes, attendance, estTodayStr, weekDay
                   const isTop=g.id===topGenre;
                   return(
                     <li key={g.id} className={isTop?"is-top":""}>
-                      <span className="cf-genre-emo" aria-hidden="true">{g.emoji}</span>
+                      <span className="cf-genre-emo" aria-hidden="true"><Icon name={g.icon} size={16} color="currentColor"/></span>
                       <div className="cf-genre-main">
                         <div className="cf-genre-top">
                           <span className="cf-genre-name">{g.label}</span>
@@ -269,7 +269,7 @@ export default function OverviewTab({ athletes, attendance, estTodayStr, weekDay
                       <div className="tfx-eyebrow">On a streak (3+)</div>
                       <div className="cf-chips">
                         {onStreak.map((lb,i)=>(
-                          <span key={i} className="cf-chip is-gold"><b className="tfx-num">{lb.current_streak}🔥</b>{lb.athletes?.name}</span>
+                          <span key={i} className="cf-chip is-gold"><b className="tfx-num">{lb.current_streak}<Icon name="flame" size={13} color="currentColor"/></b>{lb.athletes?.name}</span>
                         ))}
                       </div>
                     </div>

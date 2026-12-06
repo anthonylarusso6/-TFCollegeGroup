@@ -18,9 +18,9 @@ export default async function handler(req, res) {
   const run = async (label, fn) => {
     try { 
       await fn(); 
-      results.push(`✅ ${label}`); 
+      results.push(`${label}`); 
     } catch(e) { 
-      errors.push(`❌ ${label}: ${e.message}`); 
+      errors.push(`${label}: ${e.message}`); 
     }
   };
 
