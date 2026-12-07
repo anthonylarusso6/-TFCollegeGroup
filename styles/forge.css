@@ -1852,3 +1852,39 @@ html.tf-lite .tfx-card { box-shadow: 0 1px 2px rgba(0,0,0,.12) !important; }
 html.tf-lite[data-theme="light"], html.tf-lite[data-theme="light"] body { background: #eef0f4 !important; }
 /* lite mode: the home page shows a still photo instead of the background video */
 .hm-hero { background: #111 url("/home-hero.jpg") center / cover no-repeat; }
+
+/* ---- Rack pick screens fill the iPad ---- */
+.rk-bar { box-sizing: border-box; min-height: 58px; }
+.rk-main.rk-fill { max-width: none; width: 100%; box-sizing: border-box; min-height: calc(100vh - 58px); grid-template-rows: auto minmax(0, 1fr); align-content: stretch; padding: 16px 20px 20px; }
+.rk-fill .rk-teams, .rk-fill .rk-names { grid-template-columns: repeat(var(--cl, 3), minmax(0, 1fr)); grid-auto-rows: minmax(min-content, 1fr); align-items: stretch; gap: 16px; }
+@media (orientation: portrait) {
+  .rk-fill .rk-teams, .rk-fill .rk-names { grid-template-columns: repeat(var(--cp, 2), minmax(0, 1fr)); }
+}
+/* group cards */
+.rk-fill .rk-team2 { grid-template-rows: auto minmax(0, 1fr) auto; align-content: stretch; height: 100%; }
+.rk-fill .rk-team2-head { padding: calc(16px * var(--s, 1)) calc(18px * var(--s, 1)); }
+.rk-fill .rk-team2-title b { font-size: calc(26px * var(--s, 1)); }
+.rk-fill .rk-team2-title small { font-size: calc(13px * var(--s, 1)); }
+.rk-fill .rk-team2-band { width: calc(74px * var(--s, 1)); }
+.rk-fill .rk-team2-list { grid-auto-rows: minmax(min-content, 1fr); align-content: stretch; padding: calc(8px * var(--s, 1)) calc(10px * var(--s, 1)); }
+.rk-fill .rk-team2-row { grid-template-columns: calc(34px * var(--s, 1)) minmax(0, 1fr) auto; gap: calc(10px * var(--s, 1)); padding: calc(7px * var(--s, 1)) calc(8px * var(--s, 1)); }
+.rk-fill .rk-team2-row .rk-av { width: calc(34px * var(--s, 1)); height: calc(34px * var(--s, 1)); font-size: calc(14px * var(--s, 1)); }
+.rk-fill .rk-team2-name { font-size: calc(16px * var(--s, 1)); }
+.rk-fill .rk-team2-name em { font-size: calc(12px * var(--s, 1)); }
+.rk-fill .rk-team2-dots { gap: calc(4px * var(--s, 1)); }
+.rk-fill .rk-team2-dots i { width: calc(9px * var(--s, 1)); height: calc(9px * var(--s, 1)); }
+.rk-fill .rk-team2-foot { padding: 4px calc(18px * var(--s, 1)) calc(16px * var(--s, 1)); }
+.rk-fill .rk-team2-bar { height: calc(8px * var(--s, 1)); }
+.rk-fill .rk-team2-foot small { font-size: calc(12.5px * var(--s, 1)); }
+/* name tiles */
+.rk-fill .rk-name { align-content: center; height: 100%; box-sizing: border-box; gap: calc(6px * var(--s, 1)); padding: 18px 12px; }
+.rk-fill .rk-name .rk-av.is-big { width: calc(64px * var(--s, 1)); height: calc(64px * var(--s, 1)); font-size: calc(24px * var(--s, 1)); }
+.rk-fill .rk-name b { font-size: calc(16px * var(--s, 1)); }
+.rk-fill .rk-name small { font-size: calc(12.5px * var(--s, 1)); }
+/* split screen and small windows: keep the type a little smaller */
+@media (max-width: 600px) {
+  .rk-main.rk-fill { padding: 12px; }
+  .rk-fill .rk-teams, .rk-fill .rk-names { gap: 12px; }
+  .rk-fill .rk-name b { font-size: calc(15px * min(var(--s, 1), 1.35)); }
+  .rk-fill .rk-name .rk-av.is-big { width: calc(56px * min(var(--s, 1), 1.35)); height: calc(56px * min(var(--s, 1), 1.35)); }
+}

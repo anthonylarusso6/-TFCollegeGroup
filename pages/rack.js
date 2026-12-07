@@ -33,6 +33,22 @@ const rowText = (lift, h) => {
   return h.weight + " × " + (h.reps || 1) + (it === "kb2_yards" || it === "weight_yards" ? " yds" : "") + spd;
 };
 
+// Picks how many columns the pick screens use so the cards fill the iPad.
+// --cl is for landscape, --cp for portrait and split screen, --s scales the type.
+function gridFit(n, kind) {
+  n = Math.max(1, n || 1);
+  if (kind === "team") {
+    const cl = n <= 3 ? n : n === 4 ? 2 : 3;
+    const cp = n <= 2 ? 1 : 2;
+    const s = n === 1 ? 1.55 : n === 2 ? 1.25 : n <= 4 ? 1.08 : 1;
+    return { "--cl": cl, "--cp": cp, "--s": s };
+  }
+  const cl = n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : Math.ceil(Math.sqrt(n * 1.5));
+  const cp = n <= 3 ? 1 : n <= 8 ? 2 : 3;
+  const s = n <= 4 ? 1.7 : n <= 6 ? 1.5 : n <= 9 ? 1.25 : 1;
+  return { "--cl": cl, "--cp": cp, "--s": s };
+}
+
 function Avatar({ a, big }) {
   return (
     <span className={"rk-av" + (big ? " is-big" : "")} style={{ "--c": a.role === "forge" ? "#C0392B" : "#708090" }}>
@@ -664,13 +680,13 @@ export default function Rack() {
         </div>
       )}
       {!mounted ? null : !team ? (
-        <main className="rk-main">
+        <main className="rk-main rk-fill">
           <div className="rk-intro">
             <div className="tfx-eyebrow">{DAY_LABELS[day] || "Today"}{phase ? " · " + phase : ""}</div>
             <h1>Who are you lifting with?</h1>
           </div>
           {loadErr && <div className="ir-err">{loadErr}</div>}
-          <div className="rk-teams">
+          <div className="rk-teams" style={gridFit(teams.length, "team")}>
             {teams.map((t) => {
               const ink = inkOn(t.color);
               const per = (aid) => lifts.reduce((n, l) => n + Math.min(setsOf(l).length, todayAll.filter((x) => x.athlete_id === aid && x.lift === l.name).length), 0);
@@ -707,12 +723,12 @@ export default function Rack() {
           </div>
         </main>
       ) : !athlete ? (
-        <main className="rk-main">
+        <main className="rk-main rk-fill">
           <div className="rk-intro">
             <div className="tfx-eyebrow">{team.label} · {DAY_LABELS[day]}</div>
             <h1>Tap your name</h1>
           </div>
-          <div className="rk-names">
+          <div className="rk-names" style={gridFit(team.members.length, "name")}>
             {team.members.map((a) => {
               const pg = progress(a.id);
               return (
