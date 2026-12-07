@@ -659,7 +659,7 @@ export default function Rack() {
       {inBrowser && (
         <div className="rk-install" role="note">
           <b>Make this a full-screen app:</b>
-          <span>tap <em>Share</em> (the square with the arrow, top right) → <em>Add to Home Screen</em> → turn on <em>Open as Web App</em> (if you see it) → <em>Add</em>. Then open <em>TF Rack</em> from the Home Screen.</span>
+          <span>make sure the address is <em>www.tfcollegegroup.com/rack</em> (with www), then tap <em>Share</em> (the square with the arrow, top right) → <em>Add to Home Screen</em> → turn on <em>Open as Web App</em> if you see it → <em>Add</em>. Open <em>TF Rack</em> from the Home Screen.</span>
           <button className="ir-mini tfx-press" onClick={() => { try { localStorage.setItem("tf_rack_install_hide", "1"); } catch (e) {} setInBrowser(false); }}>Hide</button>
         </div>
       )}
