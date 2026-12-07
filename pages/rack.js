@@ -97,7 +97,7 @@ function KbGrid({ value, onPick, label }) {
 
 // One set's entry panel. Keyed by athlete + lift + set number, so it resets
 // for each set — starting from the last set's weight (or last session's).
-function Entry({ lift, sets, today, last, onLog, onMarkDone, busy }) {
+function Entry({ lift, sets, today, last, onLog, onMarkDone, busy, onVel }) {
   const it = lift.inputType || "weight";
   const nextIdx = today.length;
   const st = sets[Math.min(nextIdx, sets.length - 1)] || { target: null, label: "Set" };
@@ -111,7 +111,9 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy }) {
   const [r, setR] = useState(st.timed ? "1" : st.target != null ? String(st.target) : "");
   const [kb, setKb] = useState(kbMatch(startW));
   const [kb2, setKb2] = useState("");
-  const [vel, setVel] = useState("");
+  const [vel, setVelRaw] = useState("");
+  const setVel = (v) => { setVelRaw(v); if (onVel) onVel(v); };
+  useEffect(() => { if (onVel) onVel(""); }, []);
   const topOnly = isTopSetLift(lift);
   const vt = topOnly ? velocityTarget(lift) : null;
   const [kbMode, setKbMode] = useState(it === "kb" || it === "band_kb" || (it === "weight_kb" && !!kbMatch(startW)));
@@ -270,6 +272,99 @@ function PhoneCard({ accessories, day }) {
   );
 }
 
+// Readable ink on a bracelet color (light bracelets get dark text).
+function inkOn(hex) {
+  const h = String(hex || "#444").replace("#", "");
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.35 ? "#14110c" : "#ffffff";
+}
+
+// The group's bracelet across the top: who's lifting, the bracelet's verse, the band itself.
+function BraceletHero({ team, athlete, verse, day, setDay }) {
+  const ink = inkOn(team.color);
+  return (
+    <header className="rk-hero" style={{ "--ink": ink }}>
+      <div className="rk-hero-main">
+        <div className="rk-hero-eyebrow">{team.label}{team.bracelet ? " · " + team.bracelet.color + " bracelet" : ""} · now lifting</div>
+        <h1>{athlete.name}</h1>
+        {verse && <blockquote>“{verse.text}” <cite>{verse.ref}</cite></blockquote>}
+      </div>
+      <div className="rk-hero-side">
+        <svg className="rk-band" viewBox="0 0 120 44" aria-hidden="true">
+          <rect x="4" y="6" width="112" height="32" rx="16" fill="none" stroke={ink} strokeOpacity=".8" strokeWidth="7" />
+          <rect x="4" y="6" width="112" height="32" rx="16" fill="none" stroke="#000" strokeOpacity=".18" strokeWidth="2" />
+          {team.bracelet && <text x="60" y="26.5" textAnchor="middle" fill={ink} fillOpacity=".85" fontSize="9" fontWeight="700" fontFamily="system-ui">{team.bracelet.ref}</text>}
+        </svg>
+        <div className="ir-seg rk-days" role="tablist" aria-label="Training day">
+          {DAYS.map((d) => <button key={d} role="tab" aria-selected={day === d} className={"tfx-press" + (day === d ? " is-on" : "")} onClick={() => setDay(d)}>{d}</button>)}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+// Live bar-speed gauge (Vitruve average velocity). The program's target is the
+// shaded zone; the needle follows what's being typed, then the logged set.
+function SpeedGauge({ lift, value, prev, label }) {
+  const t = String(lift?.sets || "");
+  const n = "(\\d*\\.\\d+|\\d+(?:\\.\\d+)?)";
+  const range = !/peak/i.test(t) && new RegExp(n + "\\s*(?:to|-|–)\\s*" + n + "\\s*m\\/s", "i").exec(t);
+  const min = !/peak/i.test(t) && new RegExp(">\\s*" + n + "\\s*m\\/s", "i").exec(t);
+  const lo = range ? parseFloat(range[1]) : min ? parseFloat(min[1]) : null, hi = range ? parseFloat(range[2]) : null;
+  const v = parseFloat(value) || 0;
+  const max = Math.max(1, Math.ceil(Math.max(v * 1.15, (hi || lo || 0.6) * 1.35) * 10) / 10);
+  const cx = 100, cy = 100, R = 78;
+  const pt = (x) => { const a = Math.PI * (1 - Math.min(Math.max(x, 0), max) / max); return [cx + R * Math.cos(a), cy - R * Math.sin(a)]; };
+  const arc = (a, b) => { const [x1, y1] = pt(a), [x2, y2] = pt(b); return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${R} ${R} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`; };
+  const state = !v || lo == null ? null : v < lo ? "low" : hi != null && v > hi ? "high" : "in";
+  const [nx, ny] = pt(v);
+  const delta = v && prev ? Math.round((v - prev) * 100) / 100 : null;
+  return (
+    <section className={"tfx-card rk-gauge" + (state ? " is-" + state : "")} aria-label="Bar speed">
+      <div className="rk-gauge-head"><span className="tfx-eyebrow">Bar speed · avg. vel (MPV)</span><small>{label}</small></div>
+      <svg viewBox="0 0 200 124" role="img" aria-label={v ? `${v.toFixed(2)} meters per second` : "No speed entered yet"}>
+        <path d={arc(0, max)} className="rk-g-track" />
+        {lo != null && <path d={arc(lo, hi != null ? hi : max)} className="rk-g-zone" />}
+        {v > 0 && <path d={arc(0, v)} className="rk-g-fill" />}
+        {v > 0 && <line x1={cx} y1={cy} x2={nx} y2={ny} className="rk-g-needle" />}
+        <circle cx={cx} cy={cy} r="5" className="rk-g-hub" />
+        <text x={22} y={121} className="rk-g-tick" textAnchor="middle">0</text>
+        <text x={178} y={121} className="rk-g-tick" textAnchor="middle">{max.toFixed(1)}</text>
+      </svg>
+      <div className="rk-gauge-read">
+        <b className="tfx-num">{v ? v.toFixed(2) : "–"}<small> m/s</small></b>
+        <span>{state === "in" ? "In the zone" : state === "low" ? "Below target" : state === "high" ? "Above range" : lo != null ? `Target ${hi != null ? lo + "–" + hi : "above " + lo} m/s` : "Enter the Vitruve number"}
+          {delta != null && delta !== 0 ? <em className={delta > 0 ? "is-up" : "is-down"}>{delta > 0 ? " +" : " "}{delta.toFixed(2)} vs last time</em> : null}</span>
+      </div>
+    </section>
+  );
+}
+
+// Whose turn: the group in rack order, sets done as dots, and a countdown ring
+// around the next lifter while the 10-second handoff runs.
+function Rotation({ team, who, progress, autoNext, autoMs, onPick }) {
+  const C = 2 * Math.PI * 21;
+  return (
+    <section className="tfx-card rk-rot" aria-label="Rotation">
+      <div className="tfx-eyebrow">Rotation</div>
+      {team.members.map((a) => {
+        const pg = progress(a.id), next = autoNext && autoNext.id === a.id;
+        const left = next ? Math.max(0, (autoNext.until - Date.now()) / autoMs) : 0;
+        return (
+          <button key={a.id} className={"rk-rot-row tfx-press" + (a.id === who ? " is-now" : "") + (next ? " is-next" : "") + (pg.total && pg.done >= pg.total ? " is-fin" : "")} onClick={() => onPick(a.id)} aria-pressed={a.id === who}>
+            <span className="rk-rot-av">
+              <Avatar a={a} />
+              {next && <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" className="rk-rot-ring" strokeDasharray={C} strokeDashoffset={C * (1 - left)} transform="rotate(-90 24 24)" /></svg>}
+            </span>
+            <span className="rk-rot-name"><b>{a.name}</b><small>{a.id === who ? "Lifting now" : next ? `Up in ${Math.ceil(left * autoMs / 1000)}s` : pg.total && pg.done >= pg.total ? "Done at the rack" : pg.done ? `${pg.done} of ${pg.total} sets` : "Not started"}</small></span>
+            <span className="rk-rot-dots" aria-hidden="true">{Array.from({ length: pg.total }).map((_, k) => <i key={k} className={k < pg.done ? "is-on" : ""} />)}</span>
+          </button>
+        );
+      })}
+    </section>
+  );
+}
+
 export default function Rack() {
   const [mounted, setMounted] = useState(false);
   const [athletes, setAthletes] = useState([]);
@@ -290,6 +385,7 @@ export default function Rack() {
   const [draftBracelets, setDraftBracelets] = useState([]); // per group, from the draft
   const [autoNext, setAutoNext] = useState(null); // { id, until } → switch to the next lifter
   const [tick, setTick] = useState(0);
+  const [liveVel, setLiveVel] = useState("");
   const lastTouch = useRef(Date.now());
   const toastTimer = useRef(null);
 
@@ -466,7 +562,7 @@ export default function Rack() {
       <header className="rk-bar tfx-glassbar">
         <div className="rk-brand"><b>TF</b> Rack</div>
         {team && (
-          <button className="rk-teamchip tfx-press" style={{ "--c": team.color }} onClick={() => { setAutoNext(null); setTeamKey(null); setWho(null); }}>
+          <button className="rk-teamchip tfx-press" style={{ "--c": team.color }} onClick={() => { setAutoNext(null); setToast(null); setTeamKey(null); setWho(null); }}>
             <i />{team.label}{team.bracelet ? " · " + team.bracelet.color : ""}<span>Change</span>
           </button>
         )}
@@ -527,22 +623,7 @@ export default function Rack() {
             })}
           </nav>
 
-          <div className="rk-who">
-            <div>
-              <div className="tfx-eyebrow">Now lifting{team.bracelet ? " · " + team.bracelet.color + " bracelet" : ""}</div>
-              <h1>{athlete.name}</h1>
-            </div>
-            <div className="ir-seg rk-days" role="tablist" aria-label="Training day">
-              {DAYS.map((d) => <button key={d} role="tab" aria-selected={day === d} className={"tfx-press" + (day === d ? " is-on" : "")} onClick={() => setDay(d)}>{d}</button>)}
-            </div>
-          </div>
-
-          {verse && (
-            <figure className="rk-verse">
-              <blockquote>“{verse.text}”</blockquote>
-              <figcaption>{verse.ref}{team.bracelet ? " · " + team.label + "'s bracelet" : " · verse of the day"}</figcaption>
-            </figure>
-          )}
+          <BraceletHero team={team} athlete={athlete} verse={verse} day={day} setDay={setDay} />
 
           {toast && (
             <div className="tfx-card rk-toast" role="status">
@@ -589,12 +670,22 @@ export default function Rack() {
                   </header>
                   <SetTiles lift={lift} sets={sets} today={tdy} last={lastFor(athlete.id, lift.name)} />
                   {done && <p className="rk-after"><Icon name="smartphone" size={16} color="currentColor" /> Rack work done. Log your accessories in the Iron Room on your phone.</p>}
-                  <Entry key={athlete.id + "|" + lift.name + "|" + tdy.length} lift={lift} sets={sets} today={tdy} last={lastFor(athlete.id, lift.name)} busy={busy}
+                  <Entry key={athlete.id + "|" + lift.name + "|" + tdy.length} lift={lift} sets={sets} today={tdy} last={lastFor(athlete.id, lift.name)} busy={busy} onVel={setLiveVel}
                     onLog={(p) => logSet(athlete, lift, p)}
                     onMarkDone={() => { hSuccess(); setBwDone((b) => ({ ...b, [athlete.id + "|" + lift.name]: true })); setLiftSel((s) => ({ ...s, [athlete.id]: undefined })); showToast({ text: `${firstName(athlete.name)} · ${lift.name} done`, sub: "Bodyweight", undoId: null, from: athlete.id }); }} />
                 </section>
 
                 <div className="rk-side">
+                  <Rotation team={team} who={who} progress={progress} autoNext={autoNext} autoMs={AUTO_MS} onPick={(id) => { hTap(); setAutoNext(null); setWho(id); setErr(""); }} />
+                  {(() => {
+                    const lastLogged = tdy[tdy.length - 1];
+                    const typing = parseFloat(liveVel) > 0;
+                    const shown = typing ? liveVel : lastLogged ? (lastLogged.mean_velocity || lastLogged.peak_velocity || "") : "";
+                    const idx = typing ? tdy.length : tdy.length - 1;
+                    const prevRow = lastFor(athlete.id, lift.name).find((x) => x.set_num === idx + 1);
+                    const prevV = prevRow ? parseFloat(prevRow.mean_velocity || prevRow.peak_velocity) || 0 : 0;
+                    return <SpeedGauge lift={lift} value={shown} prev={prevV} label={typing ? "Set " + (tdy.length + 1) + " · typing" : lastLogged ? "Set " + tdy.length + " logged" : "Waiting for set 1"} />;
+                  })()}
                   {lifts.length > 1 && (
                     <section className="tfx-card rk-list" aria-label="Barbell lifts today">
                       <div className="tfx-eyebrow rk-list-head">Barbell lifts</div>

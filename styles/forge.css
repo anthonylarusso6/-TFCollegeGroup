@@ -1631,3 +1631,62 @@ html[data-theme="light"] .csc-tip { background: #ffffff; border-color: rgba(0,0,
 .rk-verse figcaption { margin-top: 4px; font-family: var(--font-ui); font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--tx3); }
 .rk-countbar { flex-basis: 100%; height: 4px; border-radius: 4px; background: var(--track, rgba(127,127,127,.2)); overflow: hidden; }
 .rk-countbar i { display: block; height: 100%; background: var(--c); transition: width 0.25s linear; }
+
+/* Rack station: bracelet band (group color + verse) */
+.rk-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; flex-wrap: wrap; padding: clamp(18px, 2.6vw, 28px); border-radius: 24px; color: var(--ink);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--c) 88%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 62%, #000)); box-shadow: 0 18px 40px -24px var(--c); }
+.rk-hero-main { flex: 1 1 420px; display: grid; gap: 6px; }
+.rk-hero-eyebrow { font-family: var(--font-ui); font-size: 12.5px; font-weight: 750; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0.85; }
+.rk-hero h1 { margin: 0; font-size: clamp(30px, 4.6vw, 48px); font-weight: 900; letter-spacing: -0.025em; line-height: 1.02; color: var(--ink); }
+.rk-hero blockquote { margin: 4px 0 0; max-width: 62ch; font-family: var(--font-brand, Georgia, serif); font-style: italic; font-size: clamp(15px, 1.9vw, 18.5px); line-height: 1.4; opacity: 0.95; text-wrap: balance; }
+.rk-hero cite { font-style: normal; font-family: var(--font-ui); font-size: 0.78em; font-weight: 750; letter-spacing: 0.04em; opacity: 0.8; white-space: nowrap; }
+.rk-hero-side { display: grid; justify-items: end; gap: 12px; }
+.rk-band { width: 150px; height: auto; }
+.rk-hero .rk-days { background: color-mix(in srgb, #000 22%, transparent); }
+.rk-hero .rk-days button { color: var(--ink); opacity: 0.8; }
+.rk-hero .rk-days button.is-on { opacity: 1; background: color-mix(in srgb, #fff 22%, transparent); }
+
+/* Rack station: live speed gauge */
+.rk-gauge { display: grid; gap: 6px; padding: 14px 16px; }
+.rk-gauge-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.rk-gauge-head small { font-family: var(--font-ui); font-size: 12px; color: var(--tx3); }
+.rk-gauge svg { width: 100%; max-width: 320px; justify-self: center; height: auto; overflow: visible; }
+.rk-g-track { fill: none; stroke: var(--track, rgba(127,127,127,.22)); stroke-width: 14; stroke-linecap: round; }
+.rk-g-zone { fill: none; stroke: color-mix(in srgb, var(--green) 38%, transparent); stroke-width: 14; }
+.rk-g-fill { fill: none; stroke: var(--tx2); stroke-width: 14; stroke-linecap: round; transition: d 0.3s ease; }
+.rk-gauge.is-in .rk-g-fill { stroke: var(--green); }
+.rk-gauge.is-low .rk-g-fill, .rk-gauge.is-high .rk-g-fill { stroke: #e3a043; }
+.rk-g-needle { stroke: var(--tx); stroke-width: 3; stroke-linecap: round; }
+.rk-g-hub { fill: var(--tx); }
+.rk-g-tick { font-family: var(--font-ui); font-size: 9px; fill: var(--tx3); }
+.rk-gauge-read { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rk-gauge-read b { font-family: var(--font-num); font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; color: var(--tx); }
+.rk-gauge-read b small { font-size: 14px; font-weight: 600; color: var(--tx3); }
+.rk-gauge-read span { font-family: var(--font-ui); font-size: 13.5px; font-weight: 700; color: var(--tx2); }
+.rk-gauge.is-in .rk-gauge-read span { color: var(--green); }
+.rk-gauge.is-low .rk-gauge-read span, .rk-gauge.is-high .rk-gauge-read span { color: #e3a043; }
+.rk-gauge-read em { font-style: normal; font-weight: 600; margin-left: 4px; }
+.rk-gauge-read em.is-up { color: var(--green); } .rk-gauge-read em.is-down { color: #e3a043; }
+
+/* Rack station: rotation */
+.rk-rot { display: grid; gap: 4px; padding: 14px 10px; }
+.rk-rot > .tfx-eyebrow { padding: 0 8px 6px; }
+.rk-rot-row { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 8px; border: 1px solid transparent; border-radius: 16px; background: transparent; color: var(--tx); text-align: left; cursor: pointer; font: inherit; }
+.rk-rot-row.is-now { background: color-mix(in srgb, var(--c) 18%, var(--field)); border-color: color-mix(in srgb, var(--c) 60%, transparent); }
+.rk-rot-row.is-next { background: var(--field); }
+.rk-rot-row.is-fin .rk-rot-name b { color: var(--tx2); }
+.rk-rot-av { position: relative; width: 48px; height: 48px; display: grid; place-items: center; }
+.rk-rot-av .rk-av { width: 40px; height: 40px; }
+.rk-rot-av svg { position: absolute; inset: 0; width: 48px; height: 48px; }
+.rk-rot-ring { fill: none; stroke: var(--c); stroke-width: 3.5; stroke-linecap: round; transition: stroke-dashoffset 0.25s linear; }
+.rk-rot-name { display: grid; gap: 1px; min-width: 0; }
+.rk-rot-name b { font-size: 16px; font-weight: 750; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-rot-name small { font-family: var(--font-ui); font-size: 12.5px; color: var(--tx3); }
+.rk-rot-row.is-next .rk-rot-name small { color: var(--tx); font-weight: 700; }
+.rk-rot-dots { display: inline-flex; gap: 5px; }
+.rk-rot-dots i { width: 10px; height: 10px; border-radius: 50%; background: var(--track, rgba(127,127,127,.25)); }
+.rk-rot-dots i.is-on { background: var(--green); }
+/* side-by-side on an iPad: the rotation card replaces the top strip; stacked screens keep the strip */
+@media (min-width: 880px) { .rk-station .rk-strip { display: none; } }
+@media (max-width: 879px) { .rk-rot { display: none; } }
+@media (prefers-reduced-motion: reduce) { .rk-g-fill, .rk-rot-ring { transition: none; } }
