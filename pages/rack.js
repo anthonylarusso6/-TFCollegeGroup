@@ -181,9 +181,18 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy, onVel }) {
           ))}
         </div>
       )}
-      {!st.timed && <Big label={yards ? "Yards" : "Reps"} value={r} onChange={setR} steps={[yards ? 5 : 1]} unit={yards ? "yds" : ""} placeholder={st.target != null ? String(st.target) : "0"} />}
+      {!st.timed && !vt && <Big label={yards ? "Yards" : "Reps"} value={r} onChange={setR} steps={[yards ? 5 : 1]} unit={yards ? "yds" : ""} placeholder={st.target != null ? String(st.target) : "0"} />}
     </>);
-    if (vt) fields = (<>{fields}<Big label={vt.label + (vt.target ? " · target " + vt.target : "")} value={vel} onChange={setVel} steps={[0.05]} decimal unit="m/s" placeholder="0.00" /></>);
+    if (vt) {
+      const prevSame = last.find((x) => x.set_num === nextIdx + 1);
+      fields = (<>{fields}
+        <div className="rk-pair">
+          {!st.timed && <Big label="Reps" value={r} onChange={setR} steps={[1]} placeholder={st.target != null ? String(st.target) : "0"} />}
+          <Big label={"Avg. vel (MPV)" + (vt.target ? " · " + vt.target : "")} value={vel} onChange={setVel} steps={[0.05]} decimal unit="m/s" placeholder="0.00" />
+        </div>
+        <SpeedMeter lift={lift} value={vel} prev={prevSame ? parseFloat(prevSame.mean_velocity || prevSame.peak_velocity) || 0 : 0} />
+      </>);
+    }
     ready = !!w && !!(r || st.target || st.timed);
     summary = ready ? (st.timed ? `${w} lbs · ${st.label}` : `${w} × ${r || st.target}${yards ? " yds" : ""}`) : "";
   }
@@ -340,6 +349,29 @@ function SpeedGauge({ lift, value, prev, label }) {
   );
 }
 
+// Slim speed bar for split screen: same target zone and verdict as the gauge.
+function SpeedMeter({ lift, value, prev }) {
+  const t = String(lift?.sets || "");
+  const n = "(\\d*\\.\\d+|\\d+(?:\\.\\d+)?)";
+  const range = !/peak/i.test(t) && new RegExp(n + "\\s*(?:to|-|–)\\s*" + n + "\\s*m\\/s", "i").exec(t);
+  const min = !/peak/i.test(t) && new RegExp(">\\s*" + n + "\\s*m\\/s", "i").exec(t);
+  const lo = range ? parseFloat(range[1]) : min ? parseFloat(min[1]) : null, hi = range ? parseFloat(range[2]) : null;
+  const v = parseFloat(value) || 0;
+  const max = Math.max(1, Math.ceil(Math.max(v * 1.15, (hi || lo || 0.6) * 1.35) * 10) / 10);
+  const pc = (x) => Math.min(100, Math.max(0, (x / max) * 100)) + "%";
+  const state = !v || lo == null ? null : v < lo ? "low" : hi != null && v > hi ? "high" : "in";
+  const delta = v && prev ? Math.round((v - prev) * 100) / 100 : null;
+  return (
+    <div className={"rk-meter" + (state ? " is-" + state : "")} aria-live="polite">
+      <div className="rk-meter-bar">
+        {lo != null && <span className="rk-meter-zone" style={{ left: pc(lo), width: hi != null ? `calc(${pc(hi)} - ${pc(lo)})` : `calc(100% - ${pc(lo)})` }} />}
+        {v > 0 && <span className="rk-meter-fill" style={{ width: pc(v) }} />}
+      </div>
+      <span className="rk-meter-txt">{state === "in" ? "In the zone" : state === "low" ? "Below target" : state === "high" ? "Above range" : "Bar speed"}{delta != null && delta !== 0 ? ` · ${delta > 0 ? "+" : ""}${delta.toFixed(2)} vs last time` : ""}</span>
+    </div>
+  );
+}
+
 // Whose turn: the group in rack order, sets done as dots, and a countdown ring
 // around the next lifter while the 10-second handoff runs.
 function Rotation({ team, who, progress, autoNext, autoMs, onPick }) {
@@ -392,6 +424,8 @@ export default function Rack() {
   useEffect(() => {
     setMounted(true);
     setMood("iron");
+    const html = document.documentElement, prevTheme = html.getAttribute("data-theme");
+    html.setAttribute("data-theme", "light");
     const wd = weekdayET();
     setDay(DAYS.includes(wd) ? wd : "Mon");
     (async () => {
@@ -411,7 +445,7 @@ export default function Rack() {
       setNow(Date.now());
       if (Date.now() - lastTouch.current > IDLE_MS) { setTeamKey(null); setWho(null); lastTouch.current = Date.now(); }
     }, 15000);
-    return () => clearInterval(t);
+    return () => { clearInterval(t); if (prevTheme) html.setAttribute("data-theme", prevTheme); else html.removeAttribute("data-theme"); };
   }, []);
 
   const teams = useMemo(() => {
@@ -614,9 +648,9 @@ export default function Rack() {
             {team.members.map((a) => {
               const pg = progress(a.id);
               return (
-                <button key={a.id} className={"rk-mate tfx-press" + (a.id === who ? " is-on" : "")} onClick={() => { hTap(); setAutoNext(null); setWho(a.id); setErr(""); }} aria-pressed={a.id === who}>
+                <button key={a.id} className={"rk-mate tfx-press" + (a.id === who ? " is-on" : "") + (autoNext && autoNext.id === a.id ? " is-next" : "")} onClick={() => { hTap(); setAutoNext(null); setWho(a.id); setErr(""); }} aria-pressed={a.id === who}>
                   <Avatar a={a} />
-                  <span>{firstName(a.name)}</span>
+                  <span>{firstName(a.name)}{autoNext && autoNext.id === a.id ? ` · ${Math.max(0, Math.ceil((autoNext.until - Date.now()) / 1000))}s` : ""}</span>
                   <MiniRing done={pg.done} total={pg.total} />
                 </button>
               );

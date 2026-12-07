@@ -31,7 +31,7 @@
 
 .cf-pill { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 6px 11px; border-radius: 999px; white-space: nowrap;
   font-family: var(--font-ui); font-size: 12.5px; font-weight: 600; color: var(--tx);
-  background: color-mix(in srgb, var(--c, var(--tx3)) 16%, transparent); border: 1px solid color-mix(in srgb, var(--c, var(--tx3)) 40%, transparent); }
+  background: transparent; background: color-mix(in srgb, var(--c, var(--tx3)) 16%, transparent); border: 1px solid transparent; border: 1px solid color-mix(in srgb, var(--c, var(--tx3)) 40%, transparent); }
 .cf-pill b { font-weight: 750; }
 .cf-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--c); }
 .cf-empty { margin: 0; padding: 10px 4px; text-align: center; font-family: var(--font-ui); font-size: 13.5px; line-height: 1.5; color: var(--tx2); }
@@ -39,7 +39,7 @@
 .cf .cf-ta { display: block; min-height: 112px; padding: 12px 14px; border-radius: 14px; resize: vertical; font-size: 15px; line-height: 1.55; }
 .cf-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .cf-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 11px; border-radius: 999px; font-family: var(--font-ui); font-size: 13px; font-weight: 550; color: var(--tx);
-  background: color-mix(in srgb, var(--c, var(--tx3)) 12%, var(--field)); border: 1px solid color-mix(in srgb, var(--c, var(--tx3)) 34%, transparent); }
+  background: var(--field); background: color-mix(in srgb, var(--c, var(--tx3)) 12%, var(--field)); border: 1px solid transparent; border: 1px solid color-mix(in srgb, var(--c, var(--tx3)) 34%, transparent); }
 .cf-chip b { font-weight: 750; }
 .cf-chev { display: grid; place-items: center; flex-shrink: 0; color: var(--tx3); transition: transform 0.25s var(--ease-out); }
 
@@ -47,7 +47,7 @@
 .cf-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .cf-stats.is-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .cf-stats > div { --c: var(--tx3); position: relative; display: grid; align-content: start; gap: 4px; padding: 11px 10px 10px; border-radius: 14px;
-  background: color-mix(in srgb, var(--c) 11%, var(--field)); border: 1px solid color-mix(in srgb, var(--c) 32%, var(--glass-line)); }
+  background: var(--field); background: color-mix(in srgb, var(--c) 11%, var(--field)); border: 1px solid var(--glass-line); border: 1px solid color-mix(in srgb, var(--c) 32%, var(--glass-line)); }
 .cf-stats > div::after { content: ""; position: absolute; top: 11px; right: 10px; width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
 .cf-stats > div.is-muted { background: var(--field); border-color: var(--glass-line); }
 .cf-stats > div.is-muted::after { display: none; }
@@ -59,7 +59,7 @@
    OVERVIEW
    ════════════════════════════════════════════════════════════════════ */
 /* Needs attention */
-.cf-attn { border-color: color-mix(in srgb, var(--red) 34%, var(--glass-line)); }
+.cf-attn { border-color: var(--glass-line); border-color: color-mix(in srgb, var(--red) 34%, var(--glass-line)); }
 .cf-attn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
 .cf-attn-list li { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px 11px 18px; border-radius: 14px; background: var(--field); }
 .cf-attn-list li::before { content: ""; position: absolute; left: 7px; top: 12px; bottom: 12px; width: 3px; border-radius: 3px; background: var(--c); }
@@ -67,7 +67,7 @@
 .cf-attn-txt b { font-size: 15px; font-weight: 700; color: var(--tx); }
 .cf-attn-txt small { font-family: var(--font-ui); font-size: 13px; line-height: 1.45; color: var(--tx2); overflow-wrap: anywhere; }
 .cf-tag { flex-shrink: 0; padding: 3px 9px; border-radius: 999px; font-family: var(--font-ui); font-size: 11.5px; font-weight: 650; color: var(--tx);
-  background: color-mix(in srgb, var(--c) 16%, transparent); border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); }
+  background: transparent; background: color-mix(in srgb, var(--c) 16%, transparent); border: 1px solid transparent; border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); }
 
 /* Music vote */
 .cf-votes { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
@@ -85,7 +85,7 @@
 .cf-genre-n small { font-size: 12px; font-weight: 500; color: var(--tx3); }
 .cf-genres li.is-top .cf-genre-name, .cf-genres li.is-top .cf-genre-n { font-weight: 700; color: var(--tx); }
 .cf-bar { height: 6px; border-radius: 999px; background: var(--track); overflow: hidden; }
-.cf-bar i { display: block; height: 100%; border-radius: inherit; background: color-mix(in srgb, var(--tx3) 75%, transparent); transition: width 0.5s var(--ease-out); }
+.cf-bar i { display: block; height: 100%; border-radius: inherit; background: var(--tx3); background: color-mix(in srgb, var(--tx3) 75%, transparent); transition: width 0.5s var(--ease-out); }
 .cf-genres li.is-top .cf-bar i { background: linear-gradient(90deg, var(--ember), var(--gold)); }
 .cf .cf-top { padding: 3px 9px; font-size: 11.5px; }
 
@@ -96,7 +96,7 @@
 /* This week — attendance mini-chart */
 .cf-chart { display: flex; gap: 8px; border-bottom: 1px solid var(--glass-line); }
 .cf-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 4px 0 8px; border-radius: 12px 12px 0 0; }
-.cf-col.is-today { background: color-mix(in srgb, var(--gold) 9%, transparent); }
+.cf-col.is-today { background: transparent; background: color-mix(in srgb, var(--gold) 9%, transparent); }
 .cf-col-bars { width: 100%; height: 120px; padding-top: 24px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; }
 .cf-col-bars i { display: block; flex-shrink: 0; width: min(44px, 62%); min-height: 4px; background: var(--c); }
 .cf-col-bars i:first-of-type { border-radius: 6px 6px 0 0; }
@@ -126,7 +126,7 @@
 .cf-flow-list li { position: relative; display: grid; grid-template-columns: 58px 14px minmax(0, 1fr); column-gap: 10px; padding: 10px 0; }
 .cf-flow-list li:not(:last-child)::after { content: ""; position: absolute; left: 74px; top: 30px; bottom: -10px; width: 2px; border-radius: 2px; background: var(--glass-line); }
 .cf-flow-t { padding-top: 1px; font-size: 13px; font-weight: 650; color: var(--tx2); white-space: nowrap; }
-.cf-flow-dot { justify-self: center; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent); }
+.cf-flow-dot { justify-self: center; width: 10px; height: 10px; margin-top: 5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px transparent; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 22%, transparent); }
 .cf-flow-txt { min-width: 0; }
 .cf-flow-top { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; }
 .cf-flow-top b { font-size: 15px; font-weight: 700; color: var(--tx); }
@@ -146,7 +146,7 @@
 .cf-pr-list blockquote { margin: 0; font-size: 16px; font-style: italic; line-height: 1.65; color: var(--tx); overflow-wrap: anywhere; }
 .cf-pr-list li.is-done blockquote { color: var(--tx2); }
 .cf-pr-btn { justify-self: start; min-height: 40px; padding: 9px 16px; border-radius: 999px; cursor: pointer; font-family: var(--font-ui); font-size: 13.5px; font-weight: 650; color: var(--tx);
-  background: color-mix(in srgb, var(--c) 18%, transparent); border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); }
+  background: transparent; background: color-mix(in srgb, var(--c) 18%, transparent); border: 1px solid transparent; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); }
 
 /* ════════════════════════════════════════════════════════════════════
    FAITH SERIES — Fellowship Friday + Mindset Monday
@@ -169,7 +169,7 @@
   font-size: 14px; font-weight: 650; color: var(--tx2); background: var(--field); border: 1px solid var(--glass-line); }
 .cf-wk.has-dot { padding-bottom: 5px; }
 .cf-wk.has-dot i { position: absolute; left: 50%; bottom: 5px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: 50%; background: var(--tone); }
-.cf-wk.is-done { color: var(--green); background: color-mix(in srgb, var(--green) 12%, var(--field)); border-color: color-mix(in srgb, var(--green) 35%, transparent); }
+.cf-wk.is-done { color: var(--green); background: var(--field); background: color-mix(in srgb, var(--green) 12%, var(--field)); border-color: transparent; border-color: color-mix(in srgb, var(--green) 35%, transparent); }
 .cf-wk.is-on { color: var(--tx); background: var(--glass-strong); border-color: var(--violet); box-shadow: 0 0 0 1px var(--violet), 0 4px 12px -6px rgba(0, 0, 0, 0.5); }
 html[data-theme="light"] .cf-wk.is-done { color: #1f7a4d; }
 .cf-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 0 4px; font-family: var(--font-ui); font-size: 12px; color: var(--tx2); }
@@ -182,13 +182,13 @@ html[data-theme="light"] .cf-wk.is-done { color: #1f7a4d; }
 .cf-wcard-top .tfx-eyebrow { min-width: 0; }
 .cf-title { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; color: var(--tx); text-wrap: balance; }
 .cf-speaker { justify-self: start; display: inline-flex; align-items: center; gap: 7px; padding: 5px 11px 5px 9px; border-radius: 999px; font-family: var(--font-ui); font-size: 12.5px; font-weight: 650; color: var(--tx);
-  background: color-mix(in srgb, var(--tone) 16%, transparent); border: 1px solid color-mix(in srgb, var(--tone) 42%, transparent); }
+  background: transparent; background: color-mix(in srgb, var(--tone) 16%, transparent); border: 1px solid transparent; border: 1px solid color-mix(in srgb, var(--tone) 42%, transparent); }
 .cf-speaker i { width: 7px; height: 7px; border-radius: 50%; background: var(--tone); }
 .cf-focus { margin: 0; font-family: var(--font-ui); font-size: 14.5px; line-height: 1.6; color: var(--tx2); }
 
 /* Scripture */
-.cf-verse { margin: 4px 0 0; padding: 14px 16px 16px; border-radius: 16px; background: color-mix(in srgb, var(--violet) 10%, var(--field)); border: 1px solid color-mix(in srgb, var(--violet) 26%, transparent); }
-.cf .cf-verse.is-card { margin: 0; padding: 16px 18px 18px; border-radius: 22px; background: color-mix(in srgb, var(--violet) 12%, var(--glass)); border-color: color-mix(in srgb, var(--violet) 30%, var(--glass-line)); }
+.cf-verse { margin: 4px 0 0; padding: 14px 16px 16px; border-radius: 16px; background: var(--field); background: color-mix(in srgb, var(--violet) 10%, var(--field)); border: 1px solid transparent; border: 1px solid color-mix(in srgb, var(--violet) 26%, transparent); }
+.cf .cf-verse.is-card { margin: 0; padding: 16px 18px 18px; border-radius: 22px; background: var(--glass); background: color-mix(in srgb, var(--violet) 12%, var(--glass)); border-color: var(--glass-line); border-color: color-mix(in srgb, var(--violet) 30%, var(--glass-line)); }
 .cf-verse.is-card blockquote { font-size: 17px; }
 .cf-verse figcaption { font-family: var(--font-ui); font-size: 12.5px; font-weight: 700; letter-spacing: 0.01em; color: var(--violet); }
 .cf-verse blockquote { margin: 8px 0 0; font-size: 16px; font-style: italic; line-height: 1.75; color: var(--tx); text-wrap: pretty; }
@@ -216,7 +216,7 @@ html[data-theme="light"] .cf-verse figcaption { color: #5b4fd0; }
 .cf-points li > div { display: contents; }
 .cf-points li p { grid-column: 1 / -1; margin-top: 6px; }
 .cf-ref { min-width: 34px; padding: 3px 8px; border-radius: 8px; text-align: center; white-space: nowrap; font-family: var(--font-ui); font-size: 11.5px; font-weight: 700; color: var(--tx);
-  background: color-mix(in srgb, var(--tone) 16%, transparent); border: 1px solid color-mix(in srgb, var(--tone) 40%, transparent); }
+  background: transparent; background: color-mix(in srgb, var(--tone) 16%, transparent); border: 1px solid transparent; border: 1px solid color-mix(in srgb, var(--tone) 40%, transparent); }
 .cf-points b, .cf-takes b { display: block; font-size: 15.5px; font-weight: 700; line-height: 1.35; color: var(--tx); }
 .cf-points p, .cf-takes li > div > p { margin: 4px 0 0; font-family: var(--font-ui); font-size: 14px; line-height: 1.6; color: var(--tx2); }
 
@@ -224,14 +224,14 @@ html[data-theme="light"] .cf-verse figcaption { color: #5b4fd0; }
 .cf-takes { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .cf-takes li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--field); border: 1px solid var(--glass-line); }
 .cf-takes li > span { display: grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%; font-size: 13px; font-weight: 750; color: var(--tx);
-  background: color-mix(in srgb, var(--tone) 20%, transparent); border: 1px solid color-mix(in srgb, var(--tone) 50%, transparent); }
+  background: transparent; background: color-mix(in srgb, var(--tone) 20%, transparent); border: 1px solid var(--tone); border: 1px solid color-mix(in srgb, var(--tone) 50%, transparent); }
 .cf-takes li > p { margin: 3px 0 0; font-size: 15.5px; font-weight: 600; line-height: 1.5; color: var(--tx); }
 .cf-takes li > div { flex: 1; min-width: 0; padding-top: 3px; }
 
 /* Discussion questions */
 .cf-qs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .cf-qs li { border-radius: 14px; background: var(--field); border: 1px solid var(--glass-line); overflow: hidden; transition: border-color 0.2s ease, background 0.2s ease; }
-.cf-qs li.is-open { background: color-mix(in srgb, var(--violet) 8%, var(--field)); border-color: color-mix(in srgb, var(--violet) 45%, transparent); }
+.cf-qs li.is-open { background: var(--field); background: color-mix(in srgb, var(--violet) 8%, var(--field)); border-color: transparent; border-color: color-mix(in srgb, var(--violet) 45%, transparent); }
 .cf-q { display: flex; align-items: flex-start; gap: 10px; width: 100%; min-height: 44px; padding: 12px 12px 12px 14px; border: 0; background: transparent; cursor: pointer; text-align: left; color: var(--tx); font-family: var(--font-brand); }
 .cf-q:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; border-radius: 14px; }
 .cf-qn { flex-shrink: 0; min-width: 24px; margin-top: 1px; font-size: 13px; font-weight: 750; color: var(--tx3); }
@@ -243,7 +243,7 @@ html[data-theme="light"] .cf-qs li.is-open .cf-qn { color: #5b4fd0; }
 .cf-a { padding: 0 14px 14px 48px; }
 .cf-a p { margin: 4px 0 0; font-family: var(--font-ui); font-size: 14px; line-height: 1.65; color: var(--tx2); }
 
-.cf-deep { display: grid; gap: 8px; padding: 16px; border-radius: 16px; background: color-mix(in srgb, var(--violet) 10%, var(--field)); border: 1px solid color-mix(in srgb, var(--violet) 30%, transparent); }
+.cf-deep { display: grid; gap: 8px; padding: 16px; border-radius: 16px; background: var(--field); background: color-mix(in srgb, var(--violet) 10%, var(--field)); border: 1px solid transparent; border: 1px solid color-mix(in srgb, var(--violet) 30%, transparent); }
 .cf-deep p { margin: 0; font-size: 18px; font-style: italic; font-weight: 600; line-height: 1.5; color: var(--tx); text-wrap: pretty; }
 .cf-deep small { font-family: var(--font-ui); font-size: 12.5px; color: var(--tx2); }
 
@@ -251,7 +251,7 @@ html[data-theme="light"] .cf-qs li.is-open .cf-qn { color: #5b4fd0; }
 .cf-arc { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--glass-line); }
 .cf-chip.is-arc { padding: 5px 10px; font-size: 12.5px; background: var(--field); border-color: var(--glass-line); }
 .cf-chip.is-arc i { width: 7px; height: 7px; border-radius: 50%; background: var(--tone); }
-.cf-chip.is-arc.is-now { font-weight: 700; background: color-mix(in srgb, var(--tone) 18%, transparent); border-color: color-mix(in srgb, var(--tone) 50%, transparent); }
+.cf-chip.is-arc.is-now { font-weight: 700; background: transparent; background: color-mix(in srgb, var(--tone) 18%, transparent); border-color: var(--tone); border-color: color-mix(in srgb, var(--tone) 50%, transparent); }
 
 /* Notes */
 .cf-notes { gap: 10px; }
@@ -263,14 +263,14 @@ html[data-theme="light"] .cf-qs li.is-open .cf-qn { color: #5b4fd0; }
 .cf-acts.is-row > * { flex: 1 1 auto; }
 .cf .cf-acts .tfx-btn { padding: 14px 18px; font-size: 15px; }
 .cf .cf-acts .tfx-btn-ghost { padding: 12px 16px; font-size: 14.5px; }
-.cf-ff .cf-primary { background: linear-gradient(135deg, var(--red), #b2343a); box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--red) 75%, transparent); }
-.cf-mm .cf-primary { color: #2a1f00; background: linear-gradient(135deg, #f0d477, var(--gold)); box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--gold) 75%, transparent); }
-.cf .cf-primary:disabled, .cf .cf-primary.is-done { cursor: default; color: var(--tx); background: color-mix(in srgb, var(--green) 16%, transparent); border: 1px solid color-mix(in srgb, var(--green) 45%, transparent); box-shadow: none; }
+.cf-ff .cf-primary { background: linear-gradient(135deg, var(--red), #b2343a); box-shadow: 0 10px 24px -12px var(--red); box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--red) 75%, transparent); }
+.cf-mm .cf-primary { color: #2a1f00; background: linear-gradient(135deg, #f0d477, var(--gold)); box-shadow: 0 10px 24px -12px var(--gold); box-shadow: 0 10px 24px -12px color-mix(in srgb, var(--gold) 75%, transparent); }
+.cf .cf-primary:disabled, .cf .cf-primary.is-done { cursor: default; color: var(--tx); background: transparent; background: color-mix(in srgb, var(--green) 16%, transparent); border: 1px solid transparent; border: 1px solid color-mix(in srgb, var(--green) 45%, transparent); box-shadow: none; }
 .cf .cf-primary:disabled:active { transform: none; }
 
 /* MM — complete + handout cards */
 .cf-complete { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
-.cf-complete.is-done { border-color: color-mix(in srgb, var(--green) 40%, var(--glass-line)); }
+.cf-complete.is-done { border-color: var(--glass-line); border-color: color-mix(in srgb, var(--green) 40%, var(--glass-line)); }
 .cf-complete-txt { flex: 1 1 200px; min-width: 0; display: grid; gap: 3px; }
 .cf-complete-txt b { font-size: 16px; font-weight: 750; color: var(--tx); }
 .cf-complete-txt small { font-family: var(--font-ui); font-size: 12.5px; line-height: 1.4; color: var(--tx2); }

@@ -17,5 +17,12 @@
     "react-body-highlighter": "^2.0.5",
     "react-dom": "^18",
     "web-push": "^3.6.7"
-  }
+  },
+  "browserslist": [
+    "safari >= 15",
+    "ios_saf >= 15",
+    "chrome >= 90",
+    "edge >= 90",
+    "firefox >= 90"
+  ]
 }
