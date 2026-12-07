@@ -1889,43 +1889,6 @@ html.tf-lite[data-theme="light"], html.tf-lite[data-theme="light"] body { backgr
   .rk-fill .rk-name .rk-av.is-big { width: calc(56px * min(var(--s, 1), 1.35)); height: calc(56px * min(var(--s, 1), 1.35)); }
 }
 
-/* ---- Rack: today strip (team readiness, weather, lifts, fastest bar) ---- */
-.rk-main.rk-fill:has(.rk-pulse) { grid-template-rows: auto auto minmax(0, 1fr); }
-.rk-pulse { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.rk-pulse-tile { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px 14px; border-radius: 18px; background: #fff; border: 1px solid rgba(20,24,40,.06); box-shadow: 0 1px 2px rgba(20,24,40,.05), 0 6px 18px rgba(20,24,40,.05); }
-.rk-pulse-txt { display: grid; gap: 1px; min-width: 0; }
-.rk-pulse-txt small { font-family: var(--font-ui); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--tx3); }
-.rk-pulse-txt b { font-size: 19px; font-weight: 800; line-height: 1.15; color: var(--tx); }
-.rk-pulse-txt b em { font-style: normal; font-family: var(--font-ui); font-size: 13px; font-weight: 650; color: var(--tx2); }
-.rk-pulse-txt span { font-family: var(--font-ui); font-size: 12.5px; font-weight: 600; color: var(--tx3); }
-.rk-pulse-clip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.rk-pulse-ico { display: grid; place-items: center; flex-shrink: 0; width: 52px; height: 52px; border-radius: 16px; color: #3f5fa8; background: #e8eefb; }
-.rk-pulse-ico.is-fast { color: #b7791f; background: #fbf1dc; }
-.rk-ring { width: 56px; height: 56px; flex-shrink: 0; }
-.rk-ring-track { stroke: #e6e8ee; }
-.rk-ring-val { stroke: #9aa3b2; }
-.rk-ring.is-ready .rk-ring-val { stroke: #1f9d55; }
-.rk-ring.is-steady .rk-ring-val { stroke: #d69e2e; }
-.rk-ring.is-easy .rk-ring-val { stroke: #d64545; }
-.rk-ring-num { font-family: var(--font-ui); font-size: 16px; font-weight: 800; fill: #1c2230; }
-.rk-team2-ready { display: inline-flex; align-items: center; gap: 5px; justify-self: start; margin-top: 6px; padding: 4px 10px; border-radius: 999px; font-family: var(--font-ui); font-size: calc(12.5px * var(--s, 1)); font-weight: 700; background: rgba(255,255,255,.9); color: #1c2230; }
-.rk-team2-ready b { font-weight: 850; }
-.rk-team2-ready.is-ready b { color: #1f9d55; }
-.rk-team2-ready.is-steady b { color: #b7791f; }
-.rk-team2-ready.is-easy b { color: #d64545; }
-@media (max-width: 879px) {
-  .rk-pulse { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-}
-@media (max-width: 600px) {
-  .rk-pulse-tile { gap: 9px; padding: 10px; border-radius: 14px; }
-  .rk-pulse-ico { width: 40px; height: 40px; border-radius: 12px; }
-  .rk-ring { width: 44px; height: 44px; }
-  .rk-pulse-txt b { font-size: 16px; }
-  .rk-pulse-txt small { font-size: 10px; }
-  .rk-pulse-txt span { font-size: 11.5px; }
-}
-.rk-fill .rk-team2-title .rk-team2-ready b { font-size: inherit; letter-spacing: 0; line-height: 1; }
-.rk-pulse-txt span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (orientation: landscape) and (max-height: 820px) {
   .rk-main.rk-fill { gap: 12px; padding-top: 10px; }
   .rk-fill .rk-intro h1 { font-size: 30px; }
@@ -1933,7 +1896,73 @@ html.tf-lite[data-theme="light"], html.tf-lite[data-theme="light"] body { backgr
   .rk-fill .rk-team2-row { padding-top: 3px; padding-bottom: 3px; }
   .rk-fill .rk-team2-ready { margin-top: 4px; }
   .rk-fill .rk-team2-foot { padding-bottom: 12px; }
-  .rk-pulse-tile { padding-top: 10px; padding-bottom: 10px; }
+  .rk-pt { padding-top: 11px; padding-bottom: 11px; gap: 6px; }
 }
 .rk:has(> .rk-fill) { padding-bottom: 0; }
 @media (max-width: 600px) { .rk-fill .rk-teams { --s: 1 !important; } }
+
+/* ---- Rack group screen: same look as the lifting screen ---- */
+.rk-main.rk-fill:has(.rk-pulse) { grid-template-rows: auto auto minmax(0, 1fr); }
+.rk-pulse { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.rk-pt { display: grid; gap: 8px; min-width: 0; padding: 14px 16px; }
+.rk-pt-row { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.rk-pt-vis { display: grid; place-items: center; flex-shrink: 0; width: 76px; color: var(--tx2); }
+.rk-mg { width: 76px; height: auto; overflow: visible; }
+.rk-mg .rk-g-track, .rk-mg .rk-g-fill { stroke-width: 10; }
+.rk-pt.is-good .rk-g-fill { stroke: var(--green); }
+.rk-pt.is-warn .rk-g-fill { stroke: #e3a043; }
+.rk-pt.is-bad .rk-g-fill { stroke: #d64545; }
+.rk-pt-read { display: grid; gap: 3px; min-width: 0; }
+.rk-pt-read b { font-family: var(--font-num); font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; color: var(--tx); white-space: nowrap; }
+.rk-pt-read b small { font-size: 13px; font-weight: 600; letter-spacing: 0; color: var(--tx3); }
+.rk-pt-status { font-family: var(--font-ui); font-size: 13px; font-weight: 700; color: var(--tx2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-pt.is-good .rk-pt-status { color: var(--green); }
+.rk-pt.is-warn .rk-pt-status { color: #c9822a; }
+.rk-pt.is-bad .rk-pt-status { color: #d64545; }
+.rk-pt-sub { font-family: var(--font-ui); font-size: 12.5px; color: var(--tx3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.rk-team2-head { align-items: flex-end; background: linear-gradient(155deg, var(--c), var(--c) 45%, var(--c)); background: linear-gradient(155deg, color-mix(in srgb, var(--c) 88%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 62%, #000)); }
+.rk-team2-title { gap: 4px; }
+.rk-team2-title .rk-hero-eyebrow { font-size: calc(11.5px * var(--s, 1)); }
+.rk-fill .rk-team2-title b, .rk-team2-title b { font-size: calc(30px * var(--s, 1)); font-weight: 900; letter-spacing: -0.025em; line-height: 1.02; }
+.rk-team2-verse { font-family: var(--font-brand, Georgia, serif); font-style: italic; font-size: calc(14px * var(--s, 1)); line-height: 1.35; opacity: 0.95; }
+.rk-team2-verse cite { font-style: normal; font-family: var(--font-ui); font-size: 0.8em; font-weight: 750; letter-spacing: 0.04em; opacity: 0.8; white-space: nowrap; }
+.rk-team2-side { display: grid; justify-items: end; gap: 10px; flex-shrink: 0; }
+.rk-fill .rk-team2-band, .rk-team2-band { width: calc(110px * var(--s, 1)); }
+.rk-team2-ready { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-ui); font-size: calc(13px * var(--s, 1)); margin: 0; padding: 6px 12px; border-radius: 12px; color: var(--ink); background: rgba(0,0,0,.2); background: color-mix(in srgb, #000 22%, transparent); font-weight: 650; }
+.rk-team2-ready b, .rk-team2-ready.is-ready b, .rk-team2-ready.is-steady b, .rk-team2-ready.is-easy b { color: var(--ink); font-weight: 850; }
+.rk-team2-list { gap: 2px; }
+.rk-fill .rk-team2-row, .rk-team2-row { grid-template-columns: calc(48px * var(--s, 1)) minmax(0, 1fr) auto; gap: 12px; padding: 6px 8px; border: 1px solid transparent; cursor: inherit; }
+.rk-fill .rk-team2-row .rk-rot-av { width: calc(48px * var(--s, 1)); height: calc(48px * var(--s, 1)); }
+.rk-fill .rk-team2-row .rk-rot-av .rk-av, .rk-team2-row .rk-rot-av .rk-av { width: calc(40px * var(--s, 1)); height: calc(40px * var(--s, 1)); font-size: calc(15px * var(--s, 1)); }
+.rk-team2-row .rk-rot-name b { font-size: calc(16px * var(--s, 1)); }
+.rk-team2-row .rk-rot-name b em { font-style: normal; font-family: var(--font-ui); font-size: 0.75em; font-weight: 700; color: var(--tx3); }
+.rk-team2-row .rk-rot-name small { font-size: calc(12.5px * var(--s, 1)); }
+.rk-team2-row .rk-rot-dots { gap: calc(5px * var(--s, 1)); }
+.rk-team2-row .rk-rot-dots i { width: calc(10px * var(--s, 1)); height: calc(10px * var(--s, 1)); }
+.rk-pick-hero { border-radius: 24px; }
+@media (max-width: 879px) {
+  .rk-pulse { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
+@media (max-width: 600px) {
+  .rk-pt { padding: 11px 12px; gap: 6px; }
+  .rk-pt-vis, .rk-mg { width: 56px; }
+  .rk-pt-row { gap: 9px; }
+  .rk-pt-read b { font-size: 22px; }
+  .rk-pt-status { font-size: 12px; }
+  .rk-pt-sub { font-size: 11.5px; }
+  .rk-team2-verse { display: none; }
+}
+@media (orientation: landscape) and (max-height: 820px) {
+  .rk-fill .rk-team2-row { padding-top: 2px; padding-bottom: 2px; }
+}
+@media (orientation: landscape) and (max-height: 820px) {
+  .rk-fill .rk-team2-head { padding-top: 12px; padding-bottom: 12px; }
+  .rk-pt-read b { font-size: 26px; }
+  .rk-pt-vis, .rk-mg { width: 64px; }
+}
+@media (max-width: 600px) {
+  .rk-pt-sub { display: none; }
+  .rk-fill .rk-intro h1 { font-size: 26px; }
+}
+@media (orientation: landscape) and (max-height: 820px) { .rk-main.rk-fill { gap: 10px; padding-bottom: 10px; } }

@@ -34,18 +34,39 @@ const rowText = (lift, h) => {
 };
 
 const BAND_TXT = { ready: "Ready to push", steady: "Steady", easy: "Take it easy" };
-function ReadyRing({ score, band }) {
-  const r = 22, c = 2 * Math.PI * r, p = score == null ? 0 : Math.max(0, Math.min(100, score)) / 100;
+
+// Small version of the bar-speed gauge on the lifting screen, so the tiles
+// above the groups read the same way.
+function MiniGauge({ value, max, tone }) {
+  const cx = 50, cy = 50, R = 40;
+  const pt = (x) => { const a = Math.PI * (1 - Math.min(Math.max(x, 0), max) / max); return [cx + R * Math.cos(a), cy - R * Math.sin(a)]; };
+  const arc = (a2, b2) => { const [x1, y1] = pt(a2), [x2, y2] = pt(b2); return `M${x1.toFixed(1)} ${y1.toFixed(1)} A${R} ${R} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`; };
+  const v = Math.min(value || 0, max);
   return (
-    <svg className={"rk-ring is-" + (band || "none")} viewBox="0 0 56 56" aria-hidden="true">
-      <circle cx="28" cy="28" r={r} fill="none" strokeWidth="6" className="rk-ring-track" />
-      <circle cx="28" cy="28" r={r} fill="none" strokeWidth="6" strokeLinecap="round" className="rk-ring-val" strokeDasharray={`${c * p} ${c}`} transform="rotate(-90 28 28)" />
-      <text x="28" y="33" textAnchor="middle" className="rk-ring-num">{score == null ? "--" : score}</text>
+    <svg className={"rk-mg" + (tone ? " is-" + tone : "")} viewBox="0 0 100 58" aria-hidden="true">
+      <path d={arc(0, max)} className="rk-g-track" />
+      {v > 0 && <path d={arc(0, v)} className="rk-g-fill" />}
     </svg>
   );
 }
 
-// The strip above the groups: team readiness, weather, today's lifts, fastest bar.
+function PulseTile({ label, visual, big, unit, status, tone, sub }) {
+  return (
+    <section className={"tfx-card rk-pt" + (tone ? " is-" + tone : "")}>
+      <div className="tfx-eyebrow">{label}</div>
+      <div className="rk-pt-row">
+        <span className="rk-pt-vis">{visual}</span>
+        <div className="rk-pt-read">
+          <b className="tfx-num">{big}{unit ? <small>{unit}</small> : null}</b>
+          <span className="rk-pt-status">{status}</span>
+        </div>
+      </div>
+      <small className="rk-pt-sub">{sub}</small>
+    </section>
+  );
+}
+
+// The tiles above the groups: team readiness, weather, today's lifts, fastest bar.
 function PulseStrip({ pulse, lifts, todayAll, athletes, setsOf }) {
   const team = pulse && pulse.team, wx = pulse && pulse.weather;
   const active = athletes.filter((a) => a.status === "active" && a.group_idx != null);
@@ -56,40 +77,26 @@ function PulseStrip({ pulse, lifts, todayAll, athletes, setsOf }) {
   todayAll.forEach((x) => { const v = normVel(x.mean_velocity); if (v > 0 && v < 3 && (!fast || v > fast.v)) fast = { v, x }; });
   const fastName = fast ? ((athletes.find((a) => a.id === fast.x.athlete_id) || {}).name || "") : "";
   const short = (n) => String(n || "").replace(/^Barbell /i, "");
+  const scored = team && team.score != null;
+  const toneOf = { ready: "good", steady: "warn", easy: "bad" };
   return (
     <div className="rk-pulse">
-      <div className="rk-pulse-tile">
-        <ReadyRing score={team ? team.score : null} band={team ? team.band : null} />
-        <div className="rk-pulse-txt">
-          <small>Team readiness</small>
-          <b>{team && team.score != null ? BAND_TXT[team.band] : "Waiting on scores"}</b>
-          <span className="tfx-num">{team ? `${team.scored} of ${team.total} scored today` : "Rings, watches and check-ins"}</span>
-        </div>
-      </div>
-      <div className="rk-pulse-tile">
-        <span className="rk-pulse-ico"><Icon name={wx ? wx.icon : "cloudSun"} size={30} color="currentColor" /></span>
-        <div className="rk-pulse-txt">
-          <small>Weather</small>
-          <b className="tfx-num">{wx && wx.temp != null ? `${wx.temp}°` : "--"}{wx && wx.text ? <em> {wx.text}</em> : null}</b>
-          <span className="tfx-num">{wx ? [wx.hi != null && wx.lo != null ? `H ${wx.hi}° · L ${wx.lo}°` : null, wx.rain ? `${wx.rain}% rain` : null].filter(Boolean).join(" · ") : "Knoxville"}</span>
-        </div>
-      </div>
-      <div className="rk-pulse-tile">
-        <span className="rk-pulse-ico"><Icon name="barbell" size={30} color="currentColor" /></span>
-        <div className="rk-pulse-txt">
-          <small>Today on the rack</small>
-          <b className="rk-pulse-clip">{lifts.length ? lifts.map((l) => short(l.name)).join(" · ") : "No barbell lifts today"}</b>
-          <span className="tfx-num">{total ? `${done} of ${total} sets done` : " "}</span>
-        </div>
-      </div>
-      <div className="rk-pulse-tile">
-        <span className="rk-pulse-ico is-fast"><Icon name="zap" size={30} color="currentColor" /></span>
-        <div className="rk-pulse-txt">
-          <small>Fastest bar today</small>
-          <b className="tfx-num">{fast ? `${fast.v.toFixed(2)} m/s` : "Nobody yet"}</b>
-          <span className="rk-pulse-clip">{fast ? `${fastName} · ${short(fast.x.lift)}${fast.x.weight ? " · " + fast.x.weight + " lb" : ""}` : "Enter Avg. vel to get on the board"}</span>
-        </div>
-      </div>
+      <PulseTile label="Team readiness" tone={scored ? toneOf[team.band] : null}
+        visual={<MiniGauge value={scored ? team.score : 0} max={100} />}
+        big={scored ? team.score : "–"} status={scored ? BAND_TXT[team.band] : "Waiting on scores"}
+        sub={team ? `${team.scored} of ${team.total} scored today` : "Rings, watches and check-ins"} />
+      <PulseTile label="Weather"
+        visual={<Icon name={wx ? wx.icon : "cloudSun"} size={40} color="currentColor" />}
+        big={wx && wx.temp != null ? wx.temp : "–"} unit="°" status={wx && wx.text ? wx.text : "Knoxville"}
+        sub={wx ? [wx.hi != null && wx.lo != null ? `H ${wx.hi}° · L ${wx.lo}°` : null, wx.rain ? `${wx.rain}% rain` : null].filter(Boolean).join(" · ") : " "} />
+      <PulseTile label="Today on the rack" tone={done > 0 ? "good" : null}
+        visual={<MiniGauge value={done} max={Math.max(1, total)} />}
+        big={total ? done : "–"} unit={total ? ` / ${total}` : ""} status={total ? "working sets done" : "No barbell lifts today"}
+        sub={lifts.map((l) => short(l.name)).join(" · ") || " "} />
+      <PulseTile label="Fastest bar today" tone={fast ? "good" : null}
+        visual={<MiniGauge value={fast ? fast.v : 0} max={1.2} />}
+        big={fast ? fast.v.toFixed(2) : "–"} unit=" m/s" status={fast ? fastName : "Nobody yet"}
+        sub={fast ? `${short(fast.x.lift)}${fast.x.weight ? " · " + fast.x.weight + " lb" : ""}` : "Enter Avg. vel to get on the board"} />
     </div>
   );
 }
@@ -756,33 +763,35 @@ export default function Rack() {
               const ink = inkOn(t.color);
               const per = (aid) => lifts.reduce((n, l) => n + Math.min(setsOf(l).length, todayAll.filter((x) => x.athlete_id === aid && x.lift === l.name).length), 0);
               const each = lifts.reduce((n, l) => n + setsOf(l).length, 0);
-              const done = t.members.reduce((n, a) => n + per(a.id), 0), total = each * t.members.length;
               return (
                 <button key={t.key} className="rk-team2 tfx-press" style={{ "--c": t.color, "--ink": ink }} onClick={() => { hTap(); setTeamKey(t.key); setWho(null); }}>
                   <span className="rk-team2-head">
-                    <span className="rk-team2-title"><b>{t.label}</b><small>{t.bracelet ? `${t.bracelet.color} bracelet · ${t.bracelet.ref}` : t.leader ? `Led by ${firstName(t.leader.name)}` : `${t.members.length} athletes`}</small>
-                      {(() => { const g = pulse && pulse.groups && pulse.groups[t.key.slice(1)]; return g && g.score != null ? <span className={"rk-team2-ready is-" + g.band}><Icon name="activity" size={13} color="currentColor" /> Readiness <b className="tfx-num">{g.score}</b></span> : null; })()}
+                    <span className="rk-team2-title">
+                      <span className="rk-hero-eyebrow">{t.bracelet ? `${t.bracelet.color} bracelet` : `${t.members.length} athletes`}{t.leader ? ` · Led by ${firstName(t.leader.name)}` : ""}</span>
+                      <b>{t.label}</b>
+                      {t.bracelet && t.bracelet.text && <span className="rk-team2-verse">“{t.bracelet.text}” <cite>{t.bracelet.ref}</cite></span>}
                     </span>
-                    {t.bracelet && <svg className="rk-team2-band" viewBox="0 0 120 44" aria-hidden="true"><rect x="4" y="6" width="112" height="32" rx="16" fill="none" stroke={ink} strokeOpacity=".8" strokeWidth="7" /></svg>}
+                    <span className="rk-team2-side">
+                      {t.bracelet && <svg className="rk-team2-band" viewBox="0 0 120 44" aria-hidden="true">
+                        <rect x="4" y="6" width="112" height="32" rx="16" fill="none" stroke={ink} strokeOpacity=".8" strokeWidth="7" />
+                        <rect x="4" y="6" width="112" height="32" rx="16" fill="none" stroke="#000" strokeOpacity=".18" strokeWidth="2" />
+                        <text x="60" y="26.5" textAnchor="middle" fill={ink} fillOpacity=".85" fontSize="9" fontWeight="700" fontFamily="system-ui">{t.bracelet.ref}</text>
+                      </svg>}
+                      {(() => { const g = pulse && pulse.groups && pulse.groups[t.key.slice(1)]; return g && g.score != null ? <span className={"rk-team2-ready is-" + g.band}>Readiness <b className="tfx-num">{g.score}</b></span> : null; })()}
+                    </span>
                   </span>
                   <span className="rk-team2-list">
                     {t.members.map((a) => {
                       const d = per(a.id);
                       return (
-                        <span key={a.id} className="rk-team2-row">
-                          <Avatar a={a} />
-                          <span className="rk-team2-name">{a.name}{t.leader && t.leader.id === a.id && <em> · leader</em>}</span>
-                          {each > 0 && <span className="rk-team2-dots" aria-label={`${d} of ${each} sets`}>{Array.from({ length: each }).map((_, k) => <i key={k} className={k < d ? "is-on" : ""} />)}</span>}
+                        <span key={a.id} className={"rk-rot-row rk-team2-row" + (each && d >= each ? " is-fin" : "")}>
+                          <span className="rk-rot-av"><Avatar a={a} /></span>
+                          <span className="rk-rot-name"><b>{a.name}{t.leader && t.leader.id === a.id && <em> · leader</em>}</b><small>{!each ? " " : d >= each ? "Done at the rack" : d ? `${d} of ${each} sets` : "Not started"}</small></span>
+                          {each > 0 && <span className="rk-rot-dots" aria-label={`${d} of ${each} sets`}>{Array.from({ length: each }).map((_, k) => <i key={k} className={k < d ? "is-on" : ""} />)}</span>}
                         </span>
                       );
                     })}
                   </span>
-                  {total > 0 && (
-                    <span className="rk-team2-foot">
-                      <span className="rk-team2-bar"><i style={{ width: (done / total) * 100 + "%" }} /></span>
-                      <small className="tfx-num">{done ? `${done} of ${total} working sets today` : "Not started today"}</small>
-                    </span>
-                  )}
                 </button>
               );
             })}
@@ -791,10 +800,13 @@ export default function Rack() {
         </main>
       ) : !athlete ? (
         <main className="rk-main rk-fill">
-          <div className="rk-intro">
-            <div className="tfx-eyebrow">{team.label} · {DAY_LABELS[day]}</div>
-            <h1>Tap your name</h1>
-          </div>
+          <header className="rk-hero rk-pick-hero" style={{ "--c": team.color, "--ink": inkOn(team.color) }}>
+            <div className="rk-hero-main">
+              <div className="rk-hero-eyebrow">{team.label}{team.bracelet ? " · " + team.bracelet.color + " bracelet" : ""} · {DAY_LABELS[day]}</div>
+              <h1>Tap your name</h1>
+              {verse && <blockquote>“{verse.text}” <cite>{verse.ref}</cite></blockquote>}
+            </div>
+          </header>
           <div className="rk-names" style={gridFit(team.members.length, "name")}>
             {team.members.map((a) => {
               const pg = progress(a.id);
