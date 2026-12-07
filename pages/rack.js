@@ -3,7 +3,7 @@ import Head from "next/head";
 import { supabase } from "../lib/supabase";
 import { setMood, pulseMood } from "../lib/ambient";
 import { hSuccess, hTap, hError } from "../lib/haptics";
-import { GROUP_COLORS } from "../lib/teams";
+import { GROUP_COLORS, BRACELETS } from "../lib/teams";
 import Icon from "../components/Icon";
 import { DAYS, DAY_LABELS, TIERS, KB_COLORS, MB_WEIGHTS, epley, isVert, loadProgram, parseSets, todayET, weekdayET, setsFor, isTopSetLift, heaviest, weightPresets, centerPreset, velocityTarget } from "../lib/lifting";
 
@@ -287,6 +287,9 @@ export default function Rack() {
   const [err, setErr] = useState("");
   const [loadErr, setLoadErr] = useState("");
   const [now, setNow] = useState(() => Date.now());
+  const [draftBracelets, setDraftBracelets] = useState([]); // per group, from the draft
+  const [autoNext, setAutoNext] = useState(null); // { id, until } → switch to the next lifter
+  const [tick, setTick] = useState(0);
   const lastTouch = useRef(Date.now());
   const toastTimer = useRef(null);
 
@@ -299,10 +302,14 @@ export default function Rack() {
       const p = await loadProgram();
       setProgram(p.program); setPhase(p.phase);
       try {
-        const { data, error } = await supabase.from("athletes").select("id,name,gender,role,photo_url,group_idx,status").neq("status", "archived");
+        const { data, error } = await supabase.from("athletes").select("id,name,gender,role,photo_url,group_idx,status,bracelet").neq("status", "archived");
         if (error) throw error;
         setAthletes(data || []);
       } catch (e) { setLoadErr("Couldn't load the roster. Check the Wi-Fi and refresh."); }
+      try {
+        const { data: d } = await supabase.from("draft").select("bracelets").order("created_at", { ascending: false }).limit(1).maybeSingle();
+        if (d && Array.isArray(d.bracelets)) setDraftBracelets(d.bracelets);
+      } catch (e) {}
     })();
     const t = setInterval(() => {
       setNow(Date.now());
@@ -314,15 +321,24 @@ export default function Rack() {
   const teams = useMemo(() => {
     const by = {};
     athletes.forEach((a) => { if (a.group_idx == null) return; (by[a.group_idx] = by[a.group_idx] || []).push(a); });
-    const list = Object.keys(by).map(Number).sort((a, b) => a - b).map((i) => ({
-      key: "g" + i, label: "Group " + (i + 1), color: GROUP_COLORS[i % GROUP_COLORS.length],
-      members: by[i].slice().sort(byName), leader: by[i].find((a) => a.role === "forge") || null,
-    }));
+    const braceletOf = (i, members) => {
+      const ref = (draftBracelets[i] && (draftBracelets[i].ref || draftBracelets[i])) || (members.find((a) => a.bracelet) || {}).bracelet;
+      return BRACELETS.find((b) => b.ref === ref) || null;
+    };
+    const list = Object.keys(by).map(Number).sort((a, b) => a - b).map((i) => {
+      const bracelet = braceletOf(i, by[i]);
+      return {
+        key: "g" + i, label: "Group " + (i + 1), color: bracelet ? bracelet.hex : GROUP_COLORS[i % GROUP_COLORS.length], bracelet,
+        members: by[i].slice().sort(byName), leader: by[i].find((a) => a.role === "forge") || null,
+      };
+    });
     const loose = athletes.filter((a) => a.group_idx == null && a.status === "active").sort(byName);
     if (loose.length) list.push({ key: "none", label: list.length ? "Not on a team yet" : "Everyone", color: "#708090", members: loose, leader: null });
     return list;
-  }, [athletes]);
+  }, [athletes, draftBracelets]);
   const team = teams.find((t) => t.key === teamKey) || null;
+  const dayVerse = BRACELETS[Math.floor(Date.now() / 86400000) % BRACELETS.length];
+  const verse = (team && team.bracelet) || dayVerse;
   const memberIds = team ? team.members.map((m) => m.id) : [];
 
   // Team's lift history (for "last time", PRs and today's progress); refresh while open
@@ -402,13 +418,26 @@ export default function Rack() {
       const after = lifts.every((l) => (l.name === lift.name ? finishedLift : liftDone(athlete.id, l)));
       if (finishedLift) setLiftSel((s) => ({ ...s, [athlete.id]: undefined }));
       showToast({ text: after ? `${firstName(athlete.name)}'s rack work is done` : `${firstName(athlete.name)} · working set ${setNum} logged`, sub: after ? "Accessories next: log them in the Iron Room on your phone" : rowText(lift, entry), undoId: data.id, from: athlete.id });
+      // Hand the rack to the next lifter after 10 seconds (Stay cancels).
+      const nx = nextLifter(athlete.id);
+      setAutoNext(nx && nx.id !== athlete.id ? { id: nx.id, until: Date.now() + AUTO_MS } : null);
     } catch (e) {
       hError();
       setErr("Didn't save. Check the Wi-Fi and tap Log again.");
     }
     setBusy(false);
   };
+  useEffect(() => {
+    if (!autoNext) return;
+    const t = setInterval(() => {
+      setTick((x) => x + 1);
+      if (Date.now() >= autoNext.until) { setWho(autoNext.id); setAutoNext(null); setToast(null); setErr(""); hTap(); }
+    }, 250);
+    return () => clearInterval(t);
+  }, [autoNext]);
+  const AUTO_MS = 10000;
   const undo = async (id) => {
+    setAutoNext(null);
     try { await supabase.from("pr_log").delete().eq("id", id); setRows((rs) => rs.filter((r) => r.id !== id)); setToast(null); } catch (e) { setErr("Couldn't undo. Try again."); }
   };
 
@@ -437,8 +466,8 @@ export default function Rack() {
       <header className="rk-bar tfx-glassbar">
         <div className="rk-brand"><b>TF</b> Rack</div>
         {team && (
-          <button className="rk-teamchip tfx-press" style={{ "--c": team.color }} onClick={() => { setTeamKey(null); setWho(null); }}>
-            <i />{team.label}<span>Change</span>
+          <button className="rk-teamchip tfx-press" style={{ "--c": team.color }} onClick={() => { setAutoNext(null); setTeamKey(null); setWho(null); }}>
+            <i />{team.label}{team.bracelet ? " · " + team.bracelet.color : ""}<span>Change</span>
           </button>
         )}
         <div className="rk-clock tfx-num" suppressHydrationWarning>{clock}</div>
@@ -456,6 +485,7 @@ export default function Rack() {
               <button key={t.key} className="tfx-card rk-team tfx-press" style={{ "--c": t.color }} onClick={() => { hTap(); setTeamKey(t.key); setWho(null); }}>
                 <span className="rk-team-bar" />
                 <b>{t.label}</b>
+                {t.bracelet && <span className="rk-bracelet"><i />{t.bracelet.color} bracelet · {t.bracelet.ref}</span>}
                 {t.leader ? <small>Led by {firstName(t.leader.name)}</small> : <small>{t.members.length} athlete{t.members.length !== 1 ? "s" : ""}</small>}
                 <span className="rk-stack">{t.members.slice(0, 5).map((a) => <Avatar key={a.id} a={a} />)}{t.members.length > 5 && <span className="rk-av is-more">+{t.members.length - 5}</span>}</span>
               </button>
@@ -488,7 +518,7 @@ export default function Rack() {
             {team.members.map((a) => {
               const pg = progress(a.id);
               return (
-                <button key={a.id} className={"rk-mate tfx-press" + (a.id === who ? " is-on" : "")} onClick={() => { hTap(); setWho(a.id); setErr(""); }} aria-pressed={a.id === who}>
+                <button key={a.id} className={"rk-mate tfx-press" + (a.id === who ? " is-on" : "")} onClick={() => { hTap(); setAutoNext(null); setWho(a.id); setErr(""); }} aria-pressed={a.id === who}>
                   <Avatar a={a} />
                   <span>{firstName(a.name)}</span>
                   <MiniRing done={pg.done} total={pg.total} />
@@ -499,7 +529,7 @@ export default function Rack() {
 
           <div className="rk-who">
             <div>
-              <div className="tfx-eyebrow">Now lifting</div>
+              <div className="tfx-eyebrow">Now lifting{team.bracelet ? " · " + team.bracelet.color + " bracelet" : ""}</div>
               <h1>{athlete.name}</h1>
             </div>
             <div className="ir-seg rk-days" role="tablist" aria-label="Training day">
@@ -507,12 +537,30 @@ export default function Rack() {
             </div>
           </div>
 
+          {verse && (
+            <figure className="rk-verse">
+              <blockquote>“{verse.text}”</blockquote>
+              <figcaption>{verse.ref}{team.bracelet ? " · " + team.label + "'s bracelet" : " · verse of the day"}</figcaption>
+            </figure>
+          )}
+
           {toast && (
             <div className="tfx-card rk-toast" role="status">
               <span className="rk-toast-check" aria-hidden="true">✓</span>
               <div className="rk-toast-txt"><b>{toast.text}</b><small className="tfx-num">{toast.sub}</small></div>
               {toast.undoId && <button className="ir-mini tfx-press" onClick={() => undo(toast.undoId)}>Undo</button>}
-              {(() => { const n = nextLifter(toast.from); return n && n.id !== who ? <button className="tfx-btn tfx-press rk-next" onClick={() => { setWho(n.id); setToast(null); }}>Next: {firstName(n.name)} →</button> : null; })()}
+              {(() => {
+                const n = autoNext ? team.members.find((a) => a.id === autoNext.id) : nextLifter(toast.from);
+                if (!n || n.id === who) return null;
+                const left = autoNext ? Math.max(0, Math.ceil((autoNext.until - Date.now()) / 1000)) : null;
+                return (<>
+                  {autoNext && <button className="ir-mini tfx-press" onClick={() => setAutoNext(null)}>Stay</button>}
+                  <button className="tfx-btn tfx-press rk-next" onClick={() => { setAutoNext(null); setWho(n.id); setToast(null); }}>
+                    Next: {firstName(n.name)}{left != null ? ` in ${left}s` : ""} →
+                  </button>
+                  {autoNext && <span className="rk-countbar" aria-hidden="true"><i style={{ width: Math.max(0, (autoNext.until - Date.now()) / AUTO_MS) * 100 + "%" }} /></span>}
+                </>);
+              })()}
             </div>
           )}
           {err && <div className="ir-err" role="alert">{err}</div>}
