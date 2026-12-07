@@ -283,7 +283,7 @@ const TYPE_KEYS=[["coach","Coach Ant"],["kevin","Kevin"],["testimony","Athlete t
 
 // Each season keeps its own weeks, notes and progress on this device.
 const SEASONS={
-  winter:{label:WINTER_LABEL,sub:"The Break Is the Test · 4 weeks",weeks:MM_WINTER,meta:MM_WINTER_META,store:"mm_w26_"},
+  winter:{label:WINTER_LABEL,sub:"Mental Toughness · 4 weeks",weeks:MM_WINTER,meta:MM_WINTER_META,store:"mm_w26_"},
   summer:{label:"Summer 2026",sub:"12 weeks · 3 series",weeks:WEEKS,meta:SERIES_META,store:"mm_"},
 };
 

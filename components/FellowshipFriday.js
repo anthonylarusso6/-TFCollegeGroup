@@ -243,7 +243,7 @@ const TONE={1:"var(--red)",2:"var(--sky)",3:"var(--teal)"};
 
 // Each season keeps its own weeks, notes and progress on this device.
 const SEASONS={
-  winter:{label:WINTER_LABEL,sub:"A study of James · 5 weeks",weeks:FF_WINTER,meta:FF_WINTER_META,tone:{1:"var(--gold)"},store:"ff_w26_"},
+  winter:{label:WINTER_LABEL,sub:"David: Giants to Grace · 5 weeks",weeks:FF_WINTER,meta:FF_WINTER_META,tone:{1:"var(--gold)"},store:"ff_w26_"},
   summer:{label:"Summer 2026",sub:"Summer series · 12 weeks",weeks:SERIES,meta:SERIES_META,tone:TONE,store:"ff_"},
 };
 
