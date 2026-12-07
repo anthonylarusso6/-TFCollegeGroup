@@ -193,7 +193,6 @@ export default function Athlete(){
   const[notifLoading,setNotifLoading]=useState(false);
   const pollRef=useRef(null);
   const athleteIdRef=useRef(null);
-  const touchStartRef=useRef(null);
   const slideDirRef=useRef(0);
   // Remember scroll position per tab so switching away and back returns you
   // to where you were instead of jumping to the top (home/profile view).
@@ -1161,31 +1160,8 @@ export default function Athlete(){
       {id:"private",label:"Private"},
     ];
 
-    // Swipe between bottom-nav tabs
-    const validPinnedForSwipe=pinnedTabs.filter(id=>TABS.find(t=>t.id===id));
-    const PRIMARY_NAV=["profile",...validPinnedForSwipe];
-    // A swipe that starts on something that scrolls sideways (quick-pick weights, set
-    // chips, band/kettlebell pickers, charts) or on a field you type in belongs to that
-    // thing, not to the page — it must never flip to another tab.
-    const ownsSwipe=(el)=>{
-      for(let n=el;n&&n!==document.body;n=n.parentElement){
-        if(n.matches&&n.matches("input,textarea,select,[contenteditable=true],[data-noswipe],.ir-presets,.rk-reps,.ir-sets,.ir-chips,.ir-sw-grid,svg"))return true;
-        if(n.scrollWidth>n.clientWidth+2){const ox=getComputedStyle(n).overflowX;if(ox==="auto"||ox==="scroll")return true;}
-      }
-      return false;
-    };
-    const handleTouchStart=(e)=>{touchStartRef.current=ownsSwipe(e.target)?null:{x:e.touches[0].clientX,y:e.touches[0].clientY};};
-    const handleTouchEnd=(e)=>{
-      if(!touchStartRef.current)return;
-      const dx=e.changedTouches[0].clientX-touchStartRef.current.x;
-      const dy=e.changedTouches[0].clientY-touchStartRef.current.y;
-      touchStartRef.current=null;
-      if(Math.abs(dx)<52||Math.abs(dx)<Math.abs(dy)*1.5)return;
-      const idx=PRIMARY_NAV.indexOf(tab);
-      if(idx<0)return; // current tab isn't in the primary swipe nav (opened from More) — don't hijack the swipe
-      if(dx>0&&idx<PRIMARY_NAV.length-1){slideDirRef.current=1;setTab(PRIMARY_NAV[idx+1]);}
-      else if(dx<0&&idx>0){slideDirRef.current=-1;setTab(PRIMARY_NAV[idx-1]);}
-    };
+    // Tabs change only from the bottom bar; swiping the page does nothing (it fought
+    // with things that scroll sideways, like the quick-pick weights).
 
     // Group info is driven entirely by the athlete record. Coach assigns groups
     // manually in the coach Teams tab, which writes group_idx / role / tier / bracelet.
@@ -1270,7 +1246,7 @@ export default function Athlete(){
             </div>
           </div>
         )}
-        <div className="tfx ag-page" onTouchStart={handleTouchStart} onTouchEnd={handleTouchEnd}>
+        <div className="tfx ag-page">
           {/* Profile header */}
           <header className="cs-head ag-head">
             <div className="cs-head-in ag-head-in">
