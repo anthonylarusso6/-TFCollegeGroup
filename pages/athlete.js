@@ -1164,7 +1164,17 @@ export default function Athlete(){
     // Swipe between bottom-nav tabs
     const validPinnedForSwipe=pinnedTabs.filter(id=>TABS.find(t=>t.id===id));
     const PRIMARY_NAV=["profile",...validPinnedForSwipe];
-    const handleTouchStart=(e)=>{touchStartRef.current={x:e.touches[0].clientX,y:e.touches[0].clientY};};
+    // A swipe that starts on something that scrolls sideways (quick-pick weights, set
+    // chips, band/kettlebell pickers, charts) or on a field you type in belongs to that
+    // thing, not to the page — it must never flip to another tab.
+    const ownsSwipe=(el)=>{
+      for(let n=el;n&&n!==document.body;n=n.parentElement){
+        if(n.matches&&n.matches("input,textarea,select,[contenteditable=true],[data-noswipe],.ir-presets,.rk-reps,.ir-sets,.ir-chips,.ir-sw-grid,svg"))return true;
+        if(n.scrollWidth>n.clientWidth+2){const ox=getComputedStyle(n).overflowX;if(ox==="auto"||ox==="scroll")return true;}
+      }
+      return false;
+    };
+    const handleTouchStart=(e)=>{touchStartRef.current=ownsSwipe(e.target)?null:{x:e.touches[0].clientX,y:e.touches[0].clientY};};
     const handleTouchEnd=(e)=>{
       if(!touchStartRef.current)return;
       const dx=e.changedTouches[0].clientX-touchStartRef.current.x;
