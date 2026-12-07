@@ -52,6 +52,9 @@ const VERSES=[
 ];
 
 export default function Landing(){
+  // Older iPads (lite mode) get the still photo; the 4 MB background video only loads elsewhere.
+  const[heroVideo,setHeroVideo]=useState(false);
+  useEffect(()=>{try{setHeroVideo(!document.documentElement.classList.contains("tf-lite"));}catch(e){}},[]);
   useMood("base");
   const[qrDataUrl,setQrDataUrl]=useState("");
   const[qrFullscreen,setQrFullscreen]=useState(false);
@@ -288,7 +291,7 @@ export default function Landing(){
         <main className="hm-main">
           {/* Hero — the video stays dark behind white text in both themes */}
           <section className="tfVideoHero hm-hero">
-            <video src="/home-hero.mp4" poster="/home-hero.jpg" autoPlay loop muted playsInline preload="auto"/>
+            {heroVideo&&<video src="/home-hero.mp4" poster="/home-hero.jpg" autoPlay loop muted playsInline preload="auto"/>}
             <div className="hm-hero-shade"/>
             <div className="hm-hero-copy">
               <div className="he hm-hero-eyebrow">Triple F Sports · Knoxville</div>

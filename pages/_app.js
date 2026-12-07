@@ -66,7 +66,7 @@ export default function App({ Component, pageProps }) {
     <>
       <Head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover" />
-        <meta name="theme-color" content="#080808" />
+        <meta name="theme-color" content="#080808" key="themecolor" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <style>{`html,body{background:#080808 !important;margin:0}`}</style>
@@ -76,8 +76,8 @@ export default function App({ Component, pageProps }) {
         <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png" />
         <link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png" />
         <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
-        <link rel="manifest" href="/manifest.json" />
-        <meta name="apple-mobile-web-app-title" content="TF College" />
+        <link rel="manifest" href="/manifest.json" key="manifest" />
+        <meta name="apple-mobile-web-app-title" content="TF College" key="apptitle" />
         <meta property="og:image" content="https://tfcollegegroup.com/og-image.jpg" />
         <meta property="og:title" content="TF College Group" />
         <meta property="og:description" content="Faith · Family · Fitness — Triple F, Knoxville TN" />

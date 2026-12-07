@@ -438,7 +438,15 @@ export default function Rack() {
   const [autoNext, setAutoNext] = useState(null); // { id, until } → switch to the next lifter
   const [tick, setTick] = useState(0);
   const [liveVel, setLiveVel] = useState("");
-  const [todayAll, setTodayAll] = useState([]); // today's logged sets, all athletes (team picker progress)
+  const [todayAll, setTodayAll] = useState([]);
+  const [inBrowser, setInBrowser] = useState(false); // opened in Safari, not as the Home Screen app
+  useEffect(() => {
+    try {
+      const standalone = window.navigator.standalone === true || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+      const apple = /iPad|iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+      setInBrowser(apple && !standalone && localStorage.getItem("tf_rack_install_hide") !== "1");
+    } catch (e) {}
+  }, []); // today's logged sets, all athletes (team picker progress)
   const lastTouch = useRef(Date.now());
   const toastTimer = useRef(null);
 
@@ -621,6 +629,9 @@ export default function Rack() {
       <Head>
         <title>Rack · TF College Group</title>
         <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+              <link rel="manifest" href="/manifest-rack.json" key="manifest" />
+        <meta name="apple-mobile-web-app-title" content="TF Rack" key="apptitle" />
+        <meta name="theme-color" content="#eef0f4" key="themecolor" />
       </Head>
 
       {celebrate && (
@@ -645,6 +656,13 @@ export default function Rack() {
         <div className="rk-clock tfx-num" suppressHydrationWarning>{clock}</div>
       </header>
 
+      {inBrowser && (
+        <div className="rk-install" role="note">
+          <b>Make this a full-screen app:</b>
+          <span>tap <em>Share</em> (the square with the arrow, top right) → <em>Add to Home Screen</em> → turn on <em>Open as Web App</em> (if you see it) → <em>Add</em>. Then open <em>TF Rack</em> from the Home Screen.</span>
+          <button className="ir-mini tfx-press" onClick={() => { try { localStorage.setItem("tf_rack_install_hide", "1"); } catch (e) {} setInBrowser(false); }}>Hide</button>
+        </div>
+      )}
       {!mounted ? null : !team ? (
         <main className="rk-main">
           <div className="rk-intro">
