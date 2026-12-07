@@ -3,17 +3,19 @@ import { supabase } from "../lib/supabase";
 
 export default function EngagementTab(){
   const[engAthletes,setEngAthletes]=useState([]);
+  const[noteCounts,setNoteCounts]=useState({}); // { athleteId: { mm, ff } } from the private notes store
 
   useEffect(()=>{
     (async()=>{
-      try{const{data}=await supabase.from("athletes").select("id,name,photo_url,athletic_goal,character_goal,mindset_note_1,mindset_note_2,mindset_note_3,mindset_note_4,mindset_note_5,mindset_note_6").eq("status","active").order("name");if(data)setEngAthletes(data);}catch(e){}
+      try{const r=await fetch("/api/notes?counts=1");if(r.ok){const j=await r.json();setNoteCounts(j.counts||{});}}catch(e){}
+      try{const{data}=await supabase.from("athletes").select("id,name,photo_url,athletic_goal,character_goal").eq("status","active").order("name");if(data)setEngAthletes(data);}catch(e){}
     })();
   },[]);
 
   const rows=engAthletes.map(a=>({
     a,
     hasGoal:!!(a.athletic_goal||a.character_goal),
-    noteCount:[1,2,3,4,5,6].filter(n=>a["mindset_note_"+n]).length,
+    noteCount:(noteCounts[a.id]?.mm||0)+(noteCounts[a.id]?.ff||0),
     hasPhoto:!!a.photo_url,
   }));
   const total=rows.length;
@@ -51,7 +53,7 @@ export default function EngagementTab(){
                     </span>
                   </td>
                   <td><span className={"cc-mark"+(hasGoal?" is-on":"")} role="img" aria-label={hasGoal?"Goals set":"No goals"}>✓</span></td>
-                  <td><span className={"cc-notes"+(noteCount>0?" is-on":"")}>{noteCount}<small>/6</small></span></td>
+                  <td><span className={"cc-notes"+(noteCount>0?" is-on":"")}>{noteCount}<small> note{noteCount===1?"":"s"}</small></span></td>
                   <td><span className={"cc-mark"+(hasPhoto?" is-on":"")} role="img" aria-label={hasPhoto?"Has photo":"No photo"}>✓</span></td>
                 </tr>
               ))}

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { GREEN, GOLD, RED, PUR } from "../lib/constants";
 import { supabase } from "../lib/supabase";
 import { MM_WINTER_NOTES, FF_WINTER_NOTES, WINTER_LABEL } from "../lib/studySeries";
@@ -42,54 +42,54 @@ export default function NotesTab({athleteId}){
   const[saved,setSaved]=useState(null);
   const[saveError,setSaveError]=useState(null);
 
+  const timers=useRef({});
+  const backupKey="tf_notes_draft_"+athleteId;
+  const readBackup=()=>{try{return JSON.parse(localStorage.getItem(backupKey)||"{}");}catch(e){return{};}};
+  const writeBackup=(k,v)=>{try{const b=readBackup();if(v==null)delete b[k];else b[k]=v;localStorage.setItem(backupKey,JSON.stringify(b));}catch(e){}};
+
+  // Notes live on the server, private to this athlete. Anything typed but not yet
+  // saved (no signal, app closed) is kept on the phone and saved next time.
   useEffect(()=>{
     if(!athleteId)return;
     (async()=>{
+      const loaded={};
       try{
-        const{data}=await supabase.from("announcements")
-          .select("week_label,message,type,created_at")
-          .eq("day",String(athleteId))
-          .in("type",["mm_note","ff_note"])
-          .eq("active",true)
-          .order("created_at",{ascending:false});
-        const loaded={};
-        (data||[]).forEach(r=>{
-          const prefix=r.type==="mm_note"?"mm_":"ff_";
-          const k=prefix+r.week_label;
-          if(!loaded[k])loaded[k]=r.message;
-        });
-        setNotes(loaded);
+        const r=await fetch("/api/notes");
+        if(r.ok){const j=await r.json();(j.notes||[]).forEach(n=>{loaded[n.series+"_"+n.week]=n.body;});}
       }catch(e){}
+      setNotes(loaded);
+      const pending=readBackup();
+      if(Object.keys(pending).length){
+        setDrafts(prev=>({...pending,...prev}));
+        Object.entries(pending).forEach(([k,v])=>{if(v!==loaded[k])saveNote(k,v);else writeBackup(k,null);});
+      }
     })();
   },[athleteId]);
 
   const saveNote=async(key,val)=>{
-    if(!val.trim())return;
-    setSaving(key);setSaved(null);setSaveError(null);
-    const isFF=key.startsWith("ff_");
-    const weekNum=key.split("_").pop();
-    const type=isFF?"ff_note":"mm_note";
-    const trimmed=val.trim();
+    const series=key.startsWith("ff_")?"ff":"mm";
+    const week=key.slice(3);
+    setSaving(key);setSaveError(null);
     try{
-      const{error:insErr}=await supabase.from("announcements").insert({
-        type,
-        day:String(athleteId),
-        week_label:weekNum,
-        message:trimmed,
-        active:true,
-      });
-      if(insErr)throw insErr;
-      setNotes(prev=>({...prev,[key]:trimmed}));
-      setDrafts(prev=>({...prev,[key]:trimmed}));
+      const r=await fetch("/api/notes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({series,week,body:val})});
+      if(!r.ok)throw new Error(r.status===401?"signin":"save");
+      setNotes(prev=>({...prev,[key]:val.trim()?val:""}));
+      writeBackup(key,null);
       setSaved(key);
-      setTimeout(()=>setSaved(k=>k===key?null:k),3000);
+      setTimeout(()=>setSaved(k=>k===key?null:k),2500);
     }catch(e){
-      console.error("Note save error",e);
-      setSaveError(key);
-      setTimeout(()=>setSaveError(k=>k===key?null:k),4000);
+      setSaveError(e.message==="signin"?key+"|signin":key);
     }
-    setSaving(null);
+    setSaving(s=>s===key?null:s);
   };
+  // Autosave a second after they stop typing.
+  const onType=(key,val)=>{
+    setDrafts(prev=>({...prev,[key]:val}));
+    writeBackup(key,val);
+    clearTimeout(timers.current[key]);
+    timers.current[key]=setTimeout(()=>saveNote(key,val),1000);
+  };
+  const flush=(key)=>{if(timers.current[key]){clearTimeout(timers.current[key]);timers.current[key]=null;const v=drafts[key];if(v!=null&&v!==(notes[key]||""))saveNote(key,v);}};
 
   const winter=season==="winter";
   const weeks=category==="mindset"?(winter?MM_WINTER_NOTES:MINDSET_WEEKS):(winter?FF_WINTER_NOTES:FELLOWSHIP_WEEKS);
@@ -104,7 +104,7 @@ export default function NotesTab({athleteId}){
         <div>
           <div className="tfx-eyebrow">Study notes</div>
           <h2>{catLabel}</h2>
-          <p>{winter?WINTER_LABEL+" · ":"Summer 2026 · "}Write your personal takeaway. Only you can see these.</p>
+          <p>{winter?WINTER_LABEL+" · ":"Summer 2026 · "}Write your personal takeaway. It saves as you type, and only you can read it.</p>
         </div>
       </header>
 
@@ -128,19 +128,18 @@ export default function NotesTab({athleteId}){
         const key=prefix+w.week;
         const saved_val=notes[key]||"";
         const draft=drafts[key]??saved_val;
-        const isDirty=draft!==saved_val&&draft.trim().length>0;
+        const isDirty=draft!==saved_val;
         const isSaving=saving===key;
         const isSaved=saved===key;
-        const isError=saveError===key;
-        const state=isError?" is-err":isDirty?" is-dirty":isSaved?" is-saved":"";
+        const isError=saveError===key||saveError===key+"|signin";
+        const state=isError?" is-err":isSaved?" is-saved":"";
         return(
           <section key={i} className={"tfx-card ae-week"+state} style={{"--c":w.color}}>
             <div className="ae-week-top">
               <div className="tfx-eyebrow"><i aria-hidden="true"/>Week {w.week}{w.date?" · "+w.date:""}</div>
-              {isSaved&&<span className="ae-status is-saved">✓ Saved</span>}
-              {isSaving&&<span className="ae-status">Saving...</span>}
-              {isError&&<span className="ae-status is-err">Save failed — try again</span>}
-              {saved_val&&!isSaving&&!isSaved&&!isError&&<span className="ae-status">✓ saved</span>}
+              <span className={"ae-status"+(isError?" is-err":isSaved||(!isDirty&&saved_val)?" is-saved":"")} aria-live="polite">
+                {isError?(saveError===key+"|signin"?"Sign in again to save":"Not saved yet · kept on this phone"):isSaving?"Saving…":isDirty?"Typing…":saved_val?"✓ Saved":""}
+              </span>
             </div>
             <h3>{w.title}</h3>
             <div className="ae-scrip">
@@ -151,20 +150,12 @@ export default function NotesTab({athleteId}){
             <textarea
               className="tfx-field ae-ta is-grow"
               value={draft}
-              onChange={e=>setDrafts(prev=>({...prev,[key]:e.target.value}))}
-              placeholder="Your personal takeaway from this session..."
+              onChange={e=>onType(key,e.target.value)}
+              onBlur={()=>flush(key)}
+              placeholder="Your personal takeaway from this session... (saves as you type)"
               aria-label={"Your notes for week "+w.week}
             />
-            <div className="ae-week-act">
-              <button
-                type="button"
-                className={(isDirty?"tfx-btn ae-btn":"tfx-btn-ghost")+" tfx-press ae-save"+(isSaved?" is-saved":"")}
-                style={{"--c":catColor}}
-                onClick={()=>saveNote(key,draft)}
-                disabled={!isDirty&&!!saved_val||isSaving}>
-                {isSaving?"Saving...":isSaved?"✓ Saved":saved_val?"Update":"Save note"}
-              </button>
-            </div>
+            {isError&&<div className="ae-week-act"><button type="button" className="tfx-btn ae-btn tfx-press ae-save" style={{"--c":catColor}} onClick={()=>saveNote(key,draft)}>Try again</button></div>}
           </section>
         );
       })}
