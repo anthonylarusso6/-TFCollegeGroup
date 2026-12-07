@@ -113,6 +113,7 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy, onVel }) {
   const [kb, setKb] = useState(kbMatch(startW));
   const [kb2, setKb2] = useState("");
   const [vel, setVelRaw] = useState("");
+  const [fewer, setFewer] = useState(false); // "Got fewer?" opened for a fixed-rep set
   const setVel = (v) => { setVelRaw(v); if (onVel) onVel(v); };
   useEffect(() => { if (onVel) onVel(""); }, []);
   const topOnly = isTopSetLift(lift);
@@ -189,11 +190,15 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy, onVel }) {
       const prevSame = last.find((x) => x.set_num === nextIdx + 1);
       const rg = /^(\d+)\s*[–-]\s*(\d+)$/.exec(st.label || "");
       const tLo = rg ? +rg[1] : st.target, tHi = rg ? +rg[2] : st.target;
-      const repChoices = rg ? Array.from({ length: Math.min(20, tHi - tLo + 1) }, (_, i) => tLo + i) : [];
+      // Reps: a range → its buttons; a fixed number → none (unless "Got fewer?" is opened:
+      // 1 … target); nothing readable in the program → 1–12.
+      const repChoices = rg ? Array.from({ length: Math.min(20, tHi - tLo + 1) }, (_, i) => tLo + i)
+        : st.target == null ? Array.from({ length: 12 }, (_, i) => i + 1)
+        : fewer ? Array.from({ length: st.target }, (_, i) => i + 1) : [];
       const bump = (d) => { hTap(); setW(String(Math.max(0, (parseFloat(w || startW || 0) || 0) + d))); };
       fields = (<>
         <div className="rk-c-block">
-          <div className="rk-c-label"><span>Weight{!rg && st.target ? ` · ${st.target} reps` : ""}</span>{startW && <em>last time {startW} lb</em>}</div>
+          <div className="rk-c-label"><span>Weight{!rg && st.target && !fewer ? ` · ${st.target} reps` : ""}</span>{startW && <em>last time {startW} lb</em>}</div>
           <div className="rk-wt">
             <button type="button" className="rk-wt-btn tfx-press" onClick={() => bump(-5)} aria-label="Minus 5 pounds">−5</button>
             <label className="rk-wt-val"><input type="number" inputMode="decimal" value={w} placeholder={startW || "0"} onChange={(e) => setW(e.target.value)} aria-label="Weight in pounds" /><small>lb</small></label>
@@ -205,15 +210,18 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy, onVel }) {
             ))}
           </div>
         </div>
-        {rg && (
+        {repChoices.length > 0 && (
           <div className="rk-c-block">
-            <div className="rk-c-label"><span>Reps</span><em>pick {st.label}</em></div>
+            <div className="rk-c-label"><span>Reps</span><em>{rg ? "pick " + st.label : fewer ? `program says ${st.target}` : "pick reps"}</em></div>
             <div className="rk-reps" role="radiogroup" aria-label="Reps" style={{ gridTemplateColumns: `repeat(${Math.min(repChoices.length, 10)}, minmax(0, 1fr))` }}>
               {repChoices.map((n) => (
                 <button key={n} type="button" role="radio" aria-checked={String(r) === String(n)} className={"rk-rep tfx-press" + (String(r) === String(n) ? " is-on" : "")} onClick={() => { hTap(); setR(String(n)); }}>{n}</button>
               ))}
             </div>
           </div>
+        )}
+        {!rg && st.target != null && st.target > 1 && !fewer && (
+          <button type="button" className="rk-fewer" onClick={() => { hTap(); setFewer(true); setR(String(st.target)); }}>Got fewer than {st.target}?</button>
         )}
         <div className="rk-c-block">
           <div className="rk-c-label"><span>Avg. vel (MPV)</span><em>{vt.target ? "target " + vt.target : "from Vitruve"}</em></div>
@@ -226,6 +234,7 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy, onVel }) {
     }
     const rangeTarget = /[–-]/.test(String(st.label || ""));
     ready = !!(w || (vt && startW)) && !!(r || (!rangeTarget && st.target) || st.timed);
+    if (vt && st.target == null && !st.timed && !r) ready = false; // no prescribed reps: pick them
     const wEff = w || (vt ? startW : "");
     summary = ready ? (st.timed ? `${wEff} lbs · ${st.label}` : `${wEff} × ${r || st.target}${yards ? " yds" : ""}`) : "";
     if (vt && !ready) summary = "";

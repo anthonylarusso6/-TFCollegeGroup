@@ -101,21 +101,29 @@ export default function PRLog({athleteId,gender,onNavigate}){
        :q.delete().eq("type","lift_done").eq("day",String(athleteId)).eq("week_label",todayET()).eq("message",name)).then(()=>{},()=>{});
   };
 
+  // Sets come from this phone and from the rack iPad, so the log reloads when the app
+  // comes back on screen and every 20 seconds while the Iron Room is open.
+  const loadLogs=async(quiet)=>{
+    if(!athleteId)return;
+    try{
+      const{data,error}=await supabase.from("pr_log").select("*").eq("athlete_id",athleteId)
+        .order("date",{ascending:false});
+      if(error){if(!quiet)setLoadError(error.message);return;}
+      const grouped={};
+      (data||[]).forEach(r=>{
+        if(!grouped[r.lift])grouped[r.lift]=[];
+        grouped[r.lift].push(r);
+      });
+      setLogs(grouped);
+    }catch(e){if(!quiet)setLoadError(e.message);}
+  };
   useEffect(()=>{
     if(!athleteId)return;
-    (async()=>{
-      try{
-        const{data,error}=await supabase.from("pr_log").select("*").eq("athlete_id",athleteId)
-          .order("date",{ascending:false});
-        if(error){setLoadError(error.message);return;}
-        const grouped={};
-        (data||[]).forEach(r=>{
-          if(!grouped[r.lift])grouped[r.lift]=[];
-          grouped[r.lift].push(r);
-        });
-        setLogs(grouped);
-      }catch(e){setLoadError(e.message);}
-    })();
+    loadLogs(false);
+    const onVis=()=>{if(document.visibilityState==="visible")loadLogs(true);};
+    document.addEventListener("visibilitychange",onVis);
+    const t=setInterval(()=>{if(document.visibilityState==="visible")loadLogs(true);},20000);
+    return()=>{document.removeEventListener("visibilitychange",onVis);clearInterval(t);};
   },[athleteId]);
 
   // Load team data lazily when dashboard opens
@@ -222,7 +230,7 @@ export default function PRLog({athleteId,gender,onNavigate}){
       if(error){setLoadError(error.message);setSaving(null);return;}
       setLogs(prev=>{const existing=prev[liftName]||[];return{...prev,[liftName]:[data,...existing]};});
       // Keep the weight (and kettlebell/band pick) for the next set; reps reset to the next target
-      setInputs(prev=>({...prev,[liftName]:{...(prev[liftName]||{}),reps:"",vel:""}}));
+      setInputs(prev=>({...prev,[liftName]:{...(prev[liftName]||{}),reps:"",vel:"",fewer:false}}));
       if(liftObj&&setNum>=setsOf(liftObj).length)setReopened(s=>{const n=new Set(s);n.delete(keyOf(liftName));return n;});
       setSaving(null);setSaved(liftName);setTimeout(()=>setSaved(null),2000);hSuccess();
       // New PR? Only celebrate when beating an existing best (avoids confetti on every first-ever log).
@@ -623,15 +631,20 @@ export default function PRLog({athleteId,gender,onNavigate}){
             const usesTarget=!(itype==="rsi"||itype==="vert_lr"||isVert(lift.name));
             // Reps come from the program. Only a range ("2-4", "1-10") asks the athlete to pick.
             const rgM=/^(\d+)\s*[–-]\s*(\d+)$/.exec(String(nextSet?.label||""));
-            const needReps=!!rgM&&!inp.reps;
-            const fixedReps=!rgM&&!nextSet?.timed&&target!=null?target:null;
+            const noTarget=!rgM&&!nextSet?.timed&&target==null;
+            const needReps=(!!rgM||(topOnly&&noTarget))&&!inp.reps;
+            const fixedReps=!rgM&&!nextSet?.timed&&target!=null&&!inp.fewer?target:null;
             const repsInline=()=>(!rgM&&!nextSet?.timed&&target==null)?field(lift.name,"reps",{label:"Reps",step:1,placeholder:tgtPh}):null;
+            // "Got fewer?" — only for a fixed number of reps, opens 1 … target.
+            const fewerLink=()=>(!rgM&&!nextSet?.timed&&target!=null&&target>1&&usesTarget&&!yardsType&&!inp.fewer)?(
+              <button type="button" className="rk-fewer" onClick={()=>setInputs(prev=>({...prev,[lift.name]:{...(prev[lift.name]||{}),fewer:true,reps:String(target)}}))}>Got fewer than {target}?</button>
+            ):null;
             const repsChips=()=>{
-              if(!rgM)return null;
-              const lo=+rgM[1],hi=+rgM[2],n=Math.min(20,hi-lo+1);
+              if(!rgM&&!(inp.fewer&&target!=null)&&!(topOnly&&noTarget))return fewerLink();
+              const lo=rgM?+rgM[1]:1,hi=rgM?+rgM[2]:(inp.fewer&&target!=null?target:12),n=Math.min(20,hi-lo+1);
               return(
                 <div className="rk-c-block" style={{"--c":tier.c,"--ink":"#fff"}}>
-                  <div className="rk-c-label"><span>Reps</span><em>pick {nextSet.label}</em></div>
+                  <div className="rk-c-label"><span>Reps</span><em>{rgM?"pick "+nextSet.label:inp.fewer?`program says ${target}`:"pick reps"}</em></div>
                   <div className="rk-reps" role="radiogroup" aria-label="Reps" style={{gridTemplateColumns:`repeat(${Math.min(n,10)}, minmax(0, 1fr))`}}>
                     {Array.from({length:n},(_,k)=>lo+k).map(v=>(
                       <button key={v} type="button" role="radio" aria-checked={String(inp.reps)===String(v)} className={"rk-rep tfx-press"+(String(inp.reps)===String(v)?" is-on":"")} onClick={()=>setInput(lift.name,"reps",String(v))}>{v}</button>
