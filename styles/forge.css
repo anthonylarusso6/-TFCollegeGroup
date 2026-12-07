@@ -1782,3 +1782,49 @@ html[data-theme="light"] .csc-tip { background: #ffffff; border-color: rgba(0,0,
 .rk-team2-bar { height: 8px; border-radius: 8px; background: var(--track, rgba(0,0,0,.1)); overflow: hidden; }
 .rk-team2-bar i { display: block; height: 100%; border-radius: 8px; background: var(--c); }
 .rk-team2-foot small { font-family: var(--font-ui); font-size: 12.5px; font-weight: 600; color: var(--tx3); }
+
+/* Rack: compound-lift entry (weight display, rep buttons, speed box) */
+.rk-c-block { display: grid; gap: 8px; }
+.rk-c-label { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-family: var(--font-ui); font-size: 12px; font-weight: 750; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tx3); }
+.rk-c-label em { font-style: normal; letter-spacing: 0; text-transform: none; font-weight: 600; font-size: 13px; color: var(--tx2); }
+.rk-wt { display: grid; grid-template-columns: 64px minmax(0, 1fr) 64px; align-items: center; gap: 0; height: 72px; border-radius: 20px; background: var(--field); border: 1.5px solid var(--field-line); overflow: hidden; }
+.rk-wt:focus-within { border-color: var(--c, var(--ember)); }
+.rk-wt-btn { height: 100%; border: 0; background: transparent; font-family: var(--font-num); font-size: 18px; font-weight: 700; color: var(--tx2); cursor: pointer; }
+.rk-wt-btn:active { background: var(--glass-hi, rgba(0,0,0,.06)); }
+.rk-wt-val, .rk-vel-val { position: relative; display: flex; align-items: baseline; justify-content: center; gap: 6px; height: 100%; padding: 0 6px; cursor: text; }
+.rk-wt-val { border-left: 1px solid var(--field-line); border-right: 1px solid var(--field-line); align-items: center; }
+html body .rk-wt-val input, html body .rk-vel-val input { width: 100%; min-width: 0; max-width: 5.5ch; padding: 0; border: 0 !important; outline: none; background: transparent !important; box-shadow: none !important; text-align: center;
+  color: var(--tx) !important; font-family: var(--font-num); font-size: 38px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; -moz-appearance: textfield; }
+.rk-wt-val input::-webkit-outer-spin-button, .rk-wt-val input::-webkit-inner-spin-button, .rk-vel-val input::-webkit-outer-spin-button, .rk-vel-val input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.rk-wt-val input::placeholder, .rk-vel-val input::placeholder { color: var(--tx3); opacity: 0.45; }
+.rk-wt-val small, .rk-vel-val small { font-family: var(--font-ui); font-size: 14px; font-weight: 700; color: var(--tx3); }
+.rk-reps { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+.rk-rep { height: 50px; border-radius: 14px; border: 1.5px solid var(--field-line); background: var(--field); font-family: var(--font-num); font-size: 19px; font-weight: 750; color: var(--tx); cursor: pointer; font-variant-numeric: tabular-nums; }
+.rk-rep.is-tgt { border-color: var(--c, var(--ember)); border-style: dashed; }
+.rk-rep.is-on { background: var(--c, var(--ember)); border-color: var(--c, var(--ember)); border-style: solid; color: var(--ink, #fff); }
+.rk-vel { display: grid; grid-template-columns: minmax(130px, 200px) minmax(0, 1fr); align-items: center; gap: 14px; }
+.rk-vel-val { height: 64px; border-radius: 18px; background: var(--field); border: 1.5px solid var(--field-line); align-items: center; }
+.rk-vel-val:focus-within { border-color: var(--c, var(--ember)); }
+html body .rk-vel-val input { font-size: 32px; max-width: 4.5ch; }
+.rk-vel .rk-meter { display: grid; }
+.rk-log.is-compound:not(:disabled) { background: var(--c); background: linear-gradient(135deg, var(--c), color-mix(in srgb, var(--c) 70%, #000)); color: var(--ink, #fff); box-shadow: 0 12px 26px -14px var(--c); }
+.rk-log.is-compound:disabled { font-size: 15.5px; }
+.rk-tile b.is-target { color: var(--tx2); }
+.rk-tile b.is-target small { color: var(--tx3); }
+@media (min-width: 880px) { .rk-vel { grid-template-columns: minmax(150px, 220px) minmax(0, 1fr); } }
+@media (max-width: 879px) {
+  .rk-wt { height: 62px; grid-template-columns: 56px minmax(0, 1fr) 56px; border-radius: 16px; }
+  html body .rk-wt-val input { font-size: 32px; }
+  .rk-rep { height: 44px; font-size: 17px; border-radius: 12px; }
+  .rk-reps { gap: 5px; }
+  .rk-vel { grid-template-columns: 132px minmax(0, 1fr); gap: 10px; }
+  .rk-vel-val { height: 56px; border-radius: 16px; }
+  html body .rk-vel-val input { font-size: 26px; }
+}
+@media (max-width: 380px) { .rk-vel { grid-template-columns: 1fr; } }
+/* beat the light-theme input skin inside the rack's own fields */
+html[data-theme="light"] body .rk-wt-val input:not([type="range"]):not([type="file"]):not([type="color"]):not([type="checkbox"]):not([type="radio"]),
+html[data-theme="light"] body .rk-vel-val input:not([type="range"]):not([type="file"]):not([type="color"]):not([type="checkbox"]):not([type="radio"]),
+html body .rk-wt-val input:not([type="range"]):not([type="file"]):not([type="color"]):not([type="checkbox"]):not([type="radio"]),
+html body .rk-vel-val input:not([type="range"]):not([type="file"]):not([type="color"]):not([type="checkbox"]):not([type="radio"]) {
+  background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; color: var(--tx) !important; border-radius: 0 !important; }

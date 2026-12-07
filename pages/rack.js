@@ -184,17 +184,50 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy, onVel }) {
       {!st.timed && !vt && <Big label={yards ? "Yards" : "Reps"} value={r} onChange={setR} steps={[yards ? 5 : 1]} unit={yards ? "yds" : ""} placeholder={st.target != null ? String(st.target) : "0"} />}
     </>);
     if (vt) {
+      // Compound lift: weight display + quick picks, reps as one tap, speed typed from Vitruve.
       const prevSame = last.find((x) => x.set_num === nextIdx + 1);
-      fields = (<>{fields}
-        <div className="rk-pair">
-          {!st.timed && <Big label="Reps" value={r} onChange={setR} steps={[1]} placeholder={st.target != null ? String(st.target) : "0"} />}
-          <Big label={"Avg. vel (MPV)" + (vt.target ? " · " + vt.target : "")} value={vel} onChange={setVel} steps={[0.05]} decimal unit="m/s" placeholder="0.00" />
+      const rg = /^(\d+)\s*[–-]\s*(\d+)$/.exec(st.label || "");
+      const tLo = rg ? +rg[1] : st.target, tHi = rg ? +rg[2] : st.target;
+      const repMax = Math.max(8, (tHi || 0) + 2);
+      const bump = (d) => { hTap(); setW(String(Math.max(0, (parseFloat(w || startW || 0) || 0) + d))); };
+      fields = (<>
+        <div className="rk-c-block">
+          <div className="rk-c-label"><span>Weight</span>{startW && <em>last time {startW} lb</em>}</div>
+          <div className="rk-wt">
+            <button type="button" className="rk-wt-btn tfx-press" onClick={() => bump(-5)} aria-label="Minus 5 pounds">−5</button>
+            <label className="rk-wt-val"><input type="number" inputMode="decimal" value={w} placeholder={startW || "0"} onChange={(e) => setW(e.target.value)} aria-label="Weight in pounds" /><small>lb</small></label>
+            <button type="button" className="rk-wt-btn tfx-press" onClick={() => bump(5)} aria-label="Plus 5 pounds">+5</button>
+          </div>
+          <div className="ir-presets" role="group" aria-label="Quick pick weight" ref={centerPreset}>
+            {weightPresets(lift).map((pw) => (
+              <button key={pw} type="button" className={"ir-preset tfx-press" + (String(w) === String(pw) ? " is-on" : "") + (startW === String(pw) ? " is-last" : "")} onClick={() => { hTap(); setW(String(pw)); }}>{pw}</button>
+            ))}
+          </div>
         </div>
-        <SpeedMeter lift={lift} value={vel} prev={prevSame ? parseFloat(prevSame.mean_velocity || prevSame.peak_velocity) || 0 : 0} />
+        <div className="rk-c-block">
+          <div className="rk-c-label"><span>Reps</span>{st.label && <em>target {st.label}</em>}</div>
+          <div className="rk-reps" role="radiogroup" aria-label="Reps">
+            {Array.from({ length: repMax }, (_, i) => i + 1).map((n) => {
+              const on = String(r || (tLo && !rg ? tLo : "")) === String(n);
+              const tgt = tLo != null && n >= tLo && n <= tHi;
+              return <button key={n} type="button" role="radio" aria-checked={on} className={"rk-rep tfx-press" + (on ? " is-on" : "") + (tgt ? " is-tgt" : "")} onClick={() => { hTap(); setR(String(n)); }}>{n}</button>;
+            })}
+          </div>
+        </div>
+        <div className="rk-c-block">
+          <div className="rk-c-label"><span>Avg. vel (MPV)</span><em>{vt.target ? "target " + vt.target : "from Vitruve"}</em></div>
+          <div className="rk-vel">
+            <label className="rk-vel-val"><input type="number" inputMode="decimal" step="0.01" value={vel} placeholder="0.00" onChange={(e) => setVel(e.target.value)} aria-label="Average velocity in meters per second" /><small>m/s</small></label>
+            <SpeedMeter lift={lift} value={vel} prev={prevSame ? parseFloat(prevSame.mean_velocity || prevSame.peak_velocity) || 0 : 0} />
+          </div>
+        </div>
       </>);
     }
-    ready = !!w && !!(r || st.target || st.timed);
-    summary = ready ? (st.timed ? `${w} lbs · ${st.label}` : `${w} × ${r || st.target}${yards ? " yds" : ""}`) : "";
+    const rangeTarget = /[–-]/.test(String(st.label || ""));
+    ready = !!(w || (vt && startW)) && !!(r || (!rangeTarget && st.target) || st.timed);
+    const wEff = w || (vt ? startW : "");
+    summary = ready ? (st.timed ? `${wEff} lbs · ${st.label}` : `${wEff} × ${r || st.target}${yards ? " yds" : ""}`) : "";
+    if (vt && !ready) summary = "";
   }
 
   const submit = () => {
@@ -204,7 +237,7 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy, onVel }) {
       onLog({ weight: Math.round((k1.weight + k2.weight) * 10) / 10, reps: parseInt(r || st.target, 10) || 1, setNum });
     } else if (it === "rsi" || isVert(lift.name)) onLog({ weight: parseFloat(w), reps: 1, setNum });
     else if (it === "vert_lr") onLog({ weight: parseFloat(w), reps: parseFloat(r), setNum });
-    else onLog({ weight: parseFloat(w), reps: st.timed ? 1 : parseInt(r || st.target, 10) || 1, setNum, ...(vt && parseFloat(vel) > 0 ? { [vt.field]: parseFloat(vel) } : {}) });
+    else onLog({ weight: parseFloat(w || (vt ? startW : "")), reps: st.timed ? 1 : parseInt(r || st.target, 10) || 1, setNum, ...(vt && parseFloat(vel) > 0 ? { [vt.field]: parseFloat(vel) } : {}) });
   };
 
   return (
@@ -216,8 +249,8 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy, onVel }) {
         </div>
       )}
       <div className="rk-fields">{fields}</div>
-      <button className="tfx-btn tfx-press rk-log" disabled={!ready || busy} onClick={submit}>
-        {busy ? "Saving…" : `Log ${isTopSetLift(lift) && !extra ? "working set " + setNum : extra ? "extra " + noun : noun + " " + setNum}${summary ? " · " + summary : ""}`}
+      <button className={"tfx-btn tfx-press rk-log" + (vt ? " is-compound" : "")} disabled={!ready || busy} onClick={submit}>
+        {busy ? "Saving…" : vt && !ready ? (!(w || startW) ? "Pick a weight" : "Pick the reps") : `Log ${isTopSetLift(lift) && !extra ? "working set " + setNum : extra ? "extra " + noun : noun + " " + setNum}${summary ? " · " + summary : ""}`}
       </button>
     </div>
   );
@@ -245,8 +278,8 @@ function SetTiles({ lift, sets, today, last }) {
                 {dV != null && dV !== 0 && <span className={dV > 0 ? "is-up" : "is-down"}>{dV > 0 ? "+" : ""}{dV.toFixed(2)} m/s</span>}
               </div>
             </>) : (<>
-              <b className="tfx-num is-empty">{prev ? prev.weight : "—"}<small>{prev ? " × " + prev.reps : ""}</small></b>
-              <div className="rk-tile-sub">{prev ? "last time" + (num(prev.mean_velocity) ? " · " + num(prev.mean_velocity).toFixed(2) + " m/s" : "") : si === today.length ? "up next" : "\u00a0"}</div>
+              <b className={"tfx-num" + (prev ? " is-empty" : " is-target")}>{prev ? prev.weight : st.label}<small>{prev ? " × " + prev.reps : " reps"}</small></b>
+              <div className="rk-tile-sub">{prev ? "last time" + (num(prev.mean_velocity) ? " · " + num(prev.mean_velocity).toFixed(2) + " m/s" : "") : si === today.length ? "Up next · target" : "Target"}</div>
             </>)}
           </div>
         );
@@ -367,7 +400,7 @@ function SpeedMeter({ lift, value, prev }) {
         {lo != null && <span className="rk-meter-zone" style={{ left: pc(lo), width: hi != null ? `calc(${pc(hi)} - ${pc(lo)})` : `calc(100% - ${pc(lo)})` }} />}
         {v > 0 && <span className="rk-meter-fill" style={{ width: pc(v) }} />}
       </div>
-      <span className="rk-meter-txt">{state === "in" ? "In the zone" : state === "low" ? "Below target" : state === "high" ? "Above range" : "Bar speed"}{delta != null && delta !== 0 ? ` · ${delta > 0 ? "+" : ""}${delta.toFixed(2)} vs last time` : ""}</span>
+      <span className="rk-meter-txt">{state === "in" ? "In the zone" : state === "low" ? "Below target" : state === "high" ? "Above range" : "Type the Vitruve number"}{delta != null && delta !== 0 ? ` · ${delta > 0 ? "+" : ""}${delta.toFixed(2)} vs last time` : ""}</span>
     </div>
   );
 }
@@ -675,7 +708,7 @@ export default function Rack() {
           </div>
         </main>
       ) : (
-        <main className="rk-main rk-station" style={{ "--c": team.color }}>
+        <main className="rk-main rk-station" style={{ "--c": team.color, "--ink": inkOn(team.color) }}>
           <nav className="rk-strip" aria-label="Teammates on this rack">
             {team.members.map((a) => {
               const pg = progress(a.id);
