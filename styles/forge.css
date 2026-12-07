@@ -1758,3 +1758,27 @@ html[data-theme="light"] .csc-tip { background: #ffffff; border-color: rgba(0,0,
   .rk-pair .rk-big-btn { font-size: 13px; letter-spacing: -0.02em; }
   html body .rk-pair .rk-big-val input:not([type="range"]):not([type="file"]):not([type="color"]):not([type="checkbox"]):not([type="radio"]) { font-size: 28px; }
 }
+
+/* Rack: team picker — each group as its bracelet, with names and today's progress */
+.rk-teams { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 14px; }
+.rk-team2 { display: grid; align-content: start; gap: 0; padding: 0; overflow: hidden; border-radius: 22px; text-align: left; cursor: pointer; font: inherit; color: var(--tx);
+  background: var(--card, #fff); border: 1px solid var(--glass-line, rgba(0,0,0,.08)); box-shadow: 0 14px 30px -22px rgba(0,0,0,.45); }
+.rk-team2-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px; color: var(--ink);
+  background: var(--c); background: linear-gradient(150deg, color-mix(in srgb, var(--c) 86%, #fff), var(--c) 50%, color-mix(in srgb, var(--c) 70%, #000)); }
+.rk-team2-title { display: grid; gap: 2px; min-width: 0; }
+.rk-team2-title b { font-size: 26px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.05; }
+.rk-team2-title small { font-family: var(--font-ui); font-size: 13px; font-weight: 700; opacity: 0.9; }
+.rk-team2-band { width: 74px; height: auto; flex-shrink: 0; }
+.rk-team2-list { display: grid; padding: 8px 10px; }
+.rk-team2-row { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 7px 8px; border-bottom: 1px solid var(--glass-line, rgba(0,0,0,.07)); }
+.rk-team2-row:last-child { border-bottom: 0; }
+.rk-team2-row .rk-av { width: 34px; height: 34px; font-size: 14px; }
+.rk-team2-name { font-size: 16px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-team2-name em { font-style: normal; font-family: var(--font-ui); font-size: 12px; font-weight: 700; color: var(--tx3); }
+.rk-team2-dots { display: inline-flex; gap: 4px; }
+.rk-team2-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--track, rgba(0,0,0,.12)); }
+.rk-team2-dots i.is-on { background: var(--green); }
+.rk-team2-foot { display: grid; gap: 6px; padding: 4px 18px 16px; }
+.rk-team2-bar { height: 8px; border-radius: 8px; background: var(--track, rgba(0,0,0,.1)); overflow: hidden; }
+.rk-team2-bar i { display: block; height: 100%; border-radius: 8px; background: var(--c); }
+.rk-team2-foot small { font-family: var(--font-ui); font-size: 12.5px; font-weight: 600; color: var(--tx3); }

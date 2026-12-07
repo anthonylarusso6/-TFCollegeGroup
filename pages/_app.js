@@ -51,7 +51,7 @@ export default function App({ Component, pageProps }) {
         if(m&&m[1]&&m[1]!==current){
           // Don't interrupt someone typing.
           const a=document.activeElement;
-          if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&a.type!=="checkbox")return;
+          if(a&&(a.tagName==="INPUT"||a.tagName==="TEXTAREA")&&a.type!=="checkbox"){lastCheck=0;setTimeout(checkVersion,30000);return;}
           window.location.reload();
         }
       }catch(e){}

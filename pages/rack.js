@@ -418,6 +418,7 @@ export default function Rack() {
   const [autoNext, setAutoNext] = useState(null); // { id, until } → switch to the next lifter
   const [tick, setTick] = useState(0);
   const [liveVel, setLiveVel] = useState("");
+  const [todayAll, setTodayAll] = useState([]); // today's logged sets, all athletes (team picker progress)
   const lastTouch = useRef(Date.now());
   const toastTimer = useRef(null);
 
@@ -488,6 +489,13 @@ export default function Rack() {
   }, [teamKey, athletes.length]);
 
   const today = todayET();
+  useEffect(() => {
+    if (team) return;
+    const load = () => supabase.from("pr_log").select("athlete_id,lift").eq("date", today).then(({ data }) => setTodayAll(data || []), () => {});
+    load();
+    const t = setInterval(load, POLL_MS);
+    return () => clearInterval(t);
+  }, [teamKey]);
   // The rack only takes the compound barbell lifts; accessories are logged on
   // each athlete's own phone after the workout.
   const dayLifts = (program && program[day]) || [];
@@ -538,6 +546,7 @@ export default function Rack() {
       if (error) throw error;
       setRows((rs) => [data, ...rs]);
       hSuccess();
+      try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
       const m = metricOf(lift, weight, reps);
       if (prevBest != null && m > prevBest) {
         setCelebrate({ name: firstName(athlete.name), lift: lift.name, value: m, unit: lift.inputType === "rsi" ? "RSI" : higherIsBetter(lift) ? "in" : "lbs", detail: higherIsBetter(lift) ? null : `Est. 1RM from ${weight} × ${reps}` });
@@ -611,15 +620,38 @@ export default function Rack() {
           </div>
           {loadErr && <div className="ir-err">{loadErr}</div>}
           <div className="rk-teams">
-            {teams.map((t) => (
-              <button key={t.key} className="tfx-card rk-team tfx-press" style={{ "--c": t.color }} onClick={() => { hTap(); setTeamKey(t.key); setWho(null); }}>
-                <span className="rk-team-bar" />
-                <b>{t.label}</b>
-                {t.bracelet && <span className="rk-bracelet"><i />{t.bracelet.color} bracelet · {t.bracelet.ref}</span>}
-                {t.leader ? <small>Led by {firstName(t.leader.name)}</small> : <small>{t.members.length} athlete{t.members.length !== 1 ? "s" : ""}</small>}
-                <span className="rk-stack">{t.members.slice(0, 5).map((a) => <Avatar key={a.id} a={a} />)}{t.members.length > 5 && <span className="rk-av is-more">+{t.members.length - 5}</span>}</span>
-              </button>
-            ))}
+            {teams.map((t) => {
+              const ink = inkOn(t.color);
+              const per = (aid) => lifts.reduce((n, l) => n + Math.min(setsOf(l).length, todayAll.filter((x) => x.athlete_id === aid && x.lift === l.name).length), 0);
+              const each = lifts.reduce((n, l) => n + setsOf(l).length, 0);
+              const done = t.members.reduce((n, a) => n + per(a.id), 0), total = each * t.members.length;
+              return (
+                <button key={t.key} className="rk-team2 tfx-press" style={{ "--c": t.color, "--ink": ink }} onClick={() => { hTap(); setTeamKey(t.key); setWho(null); }}>
+                  <span className="rk-team2-head">
+                    <span className="rk-team2-title"><b>{t.label}</b><small>{t.bracelet ? `${t.bracelet.color} bracelet · ${t.bracelet.ref}` : t.leader ? `Led by ${firstName(t.leader.name)}` : `${t.members.length} athletes`}</small></span>
+                    {t.bracelet && <svg className="rk-team2-band" viewBox="0 0 120 44" aria-hidden="true"><rect x="4" y="6" width="112" height="32" rx="16" fill="none" stroke={ink} strokeOpacity=".8" strokeWidth="7" /></svg>}
+                  </span>
+                  <span className="rk-team2-list">
+                    {t.members.map((a) => {
+                      const d = per(a.id);
+                      return (
+                        <span key={a.id} className="rk-team2-row">
+                          <Avatar a={a} />
+                          <span className="rk-team2-name">{a.name}{t.leader && t.leader.id === a.id && <em> · leader</em>}</span>
+                          {each > 0 && <span className="rk-team2-dots" aria-label={`${d} of ${each} sets`}>{Array.from({ length: each }).map((_, k) => <i key={k} className={k < d ? "is-on" : ""} />)}</span>}
+                        </span>
+                      );
+                    })}
+                  </span>
+                  {total > 0 && (
+                    <span className="rk-team2-foot">
+                      <span className="rk-team2-bar"><i style={{ width: (done / total) * 100 + "%" }} /></span>
+                      <small className="tfx-num">{done ? `${done} of ${total} working sets today` : "Not started today"}</small>
+                    </span>
+                  )}
+                </button>
+              );
+            })}
             {!teams.length && !loadErr && <p className="rk-note">Loading the roster…</p>}
           </div>
         </main>
