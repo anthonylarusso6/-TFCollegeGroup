@@ -280,3 +280,9 @@ html[data-theme="light"] .ae-skel { background-image: linear-gradient(90deg, var
 .ir-preset.is-last { border-style: dashed; border-color: var(--t, #8e7cf0); border-color: color-mix(in srgb, var(--t, #8e7cf0) 60%, transparent); }
 .ir-preset.is-on { background: var(--t, #8e7cf0); border-color: var(--t, #8e7cf0); color: #fff; }
 .ir-vt { font-style: normal; font-size: 11px; color: var(--tx3); }
+
+/* Phone Iron Room: compound-lift entry shares the rack's pieces (rk-*) */
+.ir-compound { display: grid; gap: 12px; }
+.ir-compound .rk-vel { grid-template-columns: 128px minmax(0, 1fr); gap: 10px; }
+.ir-compound .rk-vel .rk-meter { display: grid; }
+.ir-compound .rk-wt { height: 62px; grid-template-columns: 56px minmax(0, 1fr) 56px; border-radius: 16px; }

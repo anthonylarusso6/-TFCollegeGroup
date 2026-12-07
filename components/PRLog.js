@@ -5,6 +5,7 @@ import { isFemale as computeFemale } from "../lib/teams";
 import { nowEST } from "../lib/dates";
 import Icon from "./Icon";
 import SpeedChart from "./SpeedChart";
+import SpeedMeter from "./SpeedMeter";
 import { Skeleton, SkeletonList } from "./Skeleton";
 import { hSuccess } from "../lib/haptics";
 import { pulseMood } from "../lib/ambient";
@@ -620,9 +621,28 @@ export default function PRLog({athleteId,gender,onNavigate}){
             }
 
             const usesTarget=!(itype==="rsi"||itype==="vert_lr"||isVert(lift.name));
+            // Reps come from the program. Only a range ("2-4", "1-10") asks the athlete to pick.
+            const rgM=/^(\d+)\s*[–-]\s*(\d+)$/.exec(String(nextSet?.label||""));
+            const needReps=!!rgM&&!inp.reps;
+            const fixedReps=!rgM&&!nextSet?.timed&&target!=null?target:null;
+            const repsInline=()=>(!rgM&&!nextSet?.timed&&target==null)?field(lift.name,"reps",{label:"Reps",step:1,placeholder:tgtPh}):null;
+            const repsChips=()=>{
+              if(!rgM)return null;
+              const lo=+rgM[1],hi=+rgM[2],n=Math.min(20,hi-lo+1);
+              return(
+                <div className="rk-c-block" style={{"--c":tier.c,"--ink":"#fff"}}>
+                  <div className="rk-c-label"><span>Reps</span><em>pick {nextSet.label}</em></div>
+                  <div className="rk-reps" role="radiogroup" aria-label="Reps" style={{gridTemplateColumns:`repeat(${Math.min(n,10)}, minmax(0, 1fr))`}}>
+                    {Array.from({length:n},(_,k)=>lo+k).map(v=>(
+                      <button key={v} type="button" role="radio" aria-checked={String(inp.reps)===String(v)} className={"rk-rep tfx-press"+(String(inp.reps)===String(v)?" is-on":"")} onClick={()=>setInput(lift.name,"reps",String(v))}>{v}</button>
+                    ))}
+                  </div>
+                </div>
+              );
+            };
             const logBtn=(disabled,label=setLabel)=>(<>
-              <button className={"tfx-btn tfx-press ir-log"+(isSaved?" is-saved":"")} disabled={disabled||isSaving} onClick={()=>saveLog(lift.name,lift.tier,usesTarget?target:null)}>
-                {isSaved?"✓ Logged":isSaving?"Saving…":label}
+              <button className={"tfx-btn tfx-press ir-log"+(isSaved?" is-saved":"")} disabled={disabled||needReps||isSaving} onClick={()=>saveLog(lift.name,lift.tier,usesTarget?target:null)}>
+                {isSaved?"✓ Logged":isSaving?"Saving…":needReps&&!disabled?"Pick the reps":label+(!disabled&&fixedReps!=null&&usesTarget&&!yardsType?` · ${fixedReps} reps`:"")}
               </button>
               {rowsToday.length>0&&nextIdx<sets.length&&(
                 <button className="ir-finish" onClick={()=>{setSessionDone(s=>new Set(s).add(keyOf(lift.name)));setReopened(s=>{const n=new Set(s);n.delete(keyOf(lift.name));return n;});}}>Done with this lift · skip {sets.length-nextIdx} set{sets.length-nextIdx!==1?"s":""}</button>
@@ -660,20 +680,20 @@ export default function PRLog({athleteId,gender,onNavigate}){
                   <div className="ir-flabel"><span>Med ball</span></div>
                   <div className="ir-chips">{MB_WEIGHTS.map(w=><button key={w} type="button" className={"tfx-chipbtn tfx-press"+(inp.weight===String(w)?" is-on":"")} style={{"--c":tier.c}} onClick={()=>setInput(lift.name,"weight",String(w))}>{w} lbs</button>)}</div>
                 </div>
-                <div className="ir-fields is-1">{field(lift.name,"reps",{label:"Reps",step:1,placeholder:tgtPh})}</div>
+                {repsInline()&&<div className="ir-fields is-1">{repsInline()}</div>}{repsChips()}
                 {logBtn(!inp.weight)}
               </>);
             }else if(itype==="band_weight"||itype==="band_pallof"){
               body=(<>
                 {swatches(BAND_COLORS,inp.bandColor,pickBand,{label:"Band",kind:"band"})}
-                <div className="ir-fields">{field(lift.name,"weight",{label:itype==="band_pallof"?"Cable lbs":"Weight (lbs)",step:5,decimal:true,placeholder:lastW||"0"})}{field(lift.name,"reps",{label:"Reps",step:1,placeholder:tgtPh})}</div>
+                <div className={"ir-fields"+(repsInline()?"":" is-1")}>{field(lift.name,"weight",{label:itype==="band_pallof"?"Cable lbs":"Weight (lbs)",step:5,decimal:true,placeholder:lastW||"0"})}{repsInline()}</div>{repsChips()}
                 {logBtn(!inp.weight)}
               </>);
             }else if(itype==="band_kb"){
               body=(<>
                 {swatches(BAND_COLORS,inp.bandColor,pickBand,{label:"Band",kind:"band"})}
                 {swatches(KB_COLORS,inp.kbColor,pickKB,{label:"Kettlebell",kind:"kb"})}
-                <div className="ir-fields is-1">{field(lift.name,"reps",{label:"Reps",step:1,placeholder:tgtPh})}</div>
+                {repsInline()&&<div className="ir-fields is-1">{repsInline()}</div>}{repsChips()}
                 {logBtn(!inp.weight)}
                 {ormReadout()}
               </>);
@@ -697,7 +717,7 @@ export default function PRLog({athleteId,gender,onNavigate}){
             }else if(itype==="kb"){
               body=(<>
                 {swatches(KB_COLORS,inp.kbColor,pickKB,{label:"Kettlebell",kind:"kb"})}
-                <div className="ir-fields is-1">{field(lift.name,"reps",{label:"Reps",step:1,placeholder:tgtPh})}</div>
+                {repsInline()&&<div className="ir-fields is-1">{repsInline()}</div>}{repsChips()}
                 {logBtn(!inp.weight)}
                 {ormReadout()}
               </>);
@@ -716,10 +736,11 @@ export default function PRLog({athleteId,gender,onNavigate}){
                   <button type="button" role="radio" aria-checked={useKB} className={"tfx-press"+(useKB?" is-on":"")} onClick={()=>{setInput(lift.name,"useKB",true);setInput(lift.name,"weight","");setInput(lift.name,"bw",false);}}>Kettlebell</button>
                 </div>
                 {useKB?swatches(KB_COLORS,inp.kbColor,pickKB,{label:"Kettlebell",kind:"kb"}):null}
-                <div className={"ir-fields"+(useKB?" is-1":"")}>
+                {(!useKB||repsInline())&&<div className={"ir-fields"+((useKB||!repsInline())?" is-1":"")}>
                   {!useKB&&field(lift.name,"weight",{label:"Weight",step:inp.bw?null:5,decimal:true,readOnly:!!inp.bw,placeholder:inp.bw&&!latestBW?"Log weight first":lastW||"0",extra:bwChip(lift.name)})}
-                  {field(lift.name,"reps",{label:"Reps",step:1,placeholder:tgtPh})}
-                </div>
+                  {repsInline()}
+                </div>}
+                {repsChips()}
                 {logBtn(!inp.weight)}
                 {ormReadout()}
               </>);
@@ -728,12 +749,44 @@ export default function PRLog({athleteId,gender,onNavigate}){
                 <div className="ir-fields">{field(lift.name,"weight",{label:"Weight (lbs)",step:10,decimal:true,placeholder:lastW||"0"})}{field(lift.name,"reps",{label:"Yards",step:5,placeholder:tgtPh})}</div>
                 {logBtn(!inp.weight||!repsEff)}
               </>);
+            }else if(topOnly){
+              // Compound lift: same entry as the rack — weight display + quick picks, reps from
+              // the program (pick only for a range), Vitruve avg. velocity with the live meter.
+              const vt=velocityTarget(lift);
+              const prevSame=prevSess.find(r=>r.set_num===nextIdx+1);
+              const bump=(d)=>setInput(lift.name,"weight",String(Math.max(0,(parseFloat(inp.weight||lastW||0)||0)+d)));
+              body=(<div className="ir-compound" style={{"--c":tier.c,"--ink":"#fff"}}>
+                <div className="rk-c-block">
+                  <div className="rk-c-label"><span>Weight{fixedReps!=null?` · ${fixedReps} reps`:""}</span>{lastW&&<em>last time {lastW} lb</em>}</div>
+                  <div className="rk-wt">
+                    <button type="button" className="rk-wt-btn tfx-press" onClick={()=>bump(-5)} aria-label="Minus 5 pounds">−5</button>
+                    <label className="rk-wt-val"><input type="number" inputMode="decimal" value={inp.weight||""} placeholder={lastW||"0"} onChange={e=>setInput(lift.name,"weight",e.target.value)} aria-label="Weight in pounds"/><small>lb</small></label>
+                    <button type="button" className="rk-wt-btn tfx-press" onClick={()=>bump(5)} aria-label="Plus 5 pounds">+5</button>
+                  </div>
+                  <div className="ir-presets" role="group" aria-label="Quick pick weight" ref={centerPreset}>
+                    {weightPresets(lift).map(pw=>(
+                      <button key={pw} type="button" className={"ir-preset tfx-press"+(String(inp.weight)===String(pw)?" is-on":"")+(String(lastW)===String(pw)?" is-last":"")} onClick={()=>setInput(lift.name,"weight",String(pw))}>{pw}</button>
+                    ))}
+                  </div>
+                </div>
+                {repsChips()}
+                <div className="rk-c-block">
+                  <div className="rk-c-label"><span>Avg. vel (MPV)</span><em>{vt.target?"target "+vt.target:"from Vitruve"}</em></div>
+                  <div className="rk-vel">
+                    <label className="rk-vel-val"><input type="number" inputMode="decimal" step="0.01" value={inp.vel||""} placeholder="0.00" onChange={e=>setInput(lift.name,"vel",e.target.value)} aria-label="Average velocity in meters per second"/><small>m/s</small></label>
+                    <SpeedMeter lift={lift} value={inp.vel} prev={prevSame?parseFloat(prevSame.mean_velocity||prevSame.peak_velocity)||0:0}/>
+                  </div>
+                </div>
+                {logBtn(!inp.weight,!inp.weight?"Pick a weight":setLabel)}
+                {ormReadout()}
+              </div>);
             }else{
               body=(<>
-                <div className="ir-fields">
+                <div className={"ir-fields"+(repsInline()?"":" is-1")}>
                   {field(lift.name,"weight",{label:"Weight",step:inp.bw?null:5,decimal:true,readOnly:!!inp.bw,placeholder:inp.bw&&!latestBW?"Log weight first":lastW||"0",extra:bwChip(lift.name)})}
-                  {field(lift.name,"reps",{label:"Reps",step:1,placeholder:tgtPh})}
+                  {repsInline()}
                 </div>
+                {repsChips()}
                 {!inp.bw&&(
                   <div className="ir-presets" role="group" aria-label="Quick pick weight" ref={centerPreset}>
                     {weightPresets(lift).map(pw=>(

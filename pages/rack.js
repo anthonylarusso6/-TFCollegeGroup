@@ -5,6 +5,7 @@ import { setMood, pulseMood } from "../lib/ambient";
 import { hSuccess, hTap, hError } from "../lib/haptics";
 import { GROUP_COLORS, BRACELETS } from "../lib/teams";
 import Icon from "../components/Icon";
+import SpeedMeter from "../components/SpeedMeter";
 import { DAYS, DAY_LABELS, TIERS, KB_COLORS, MB_WEIGHTS, epley, isVert, loadProgram, parseSets, todayET, weekdayET, setsFor, isTopSetLift, heaviest, weightPresets, centerPreset, velocityTarget } from "../lib/lifting";
 
 // ─────────────────────────────────────────────────────────────────────
@@ -188,11 +189,11 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy, onVel }) {
       const prevSame = last.find((x) => x.set_num === nextIdx + 1);
       const rg = /^(\d+)\s*[–-]\s*(\d+)$/.exec(st.label || "");
       const tLo = rg ? +rg[1] : st.target, tHi = rg ? +rg[2] : st.target;
-      const repMax = Math.max(8, (tHi || 0) + 2);
+      const repChoices = rg ? Array.from({ length: Math.min(20, tHi - tLo + 1) }, (_, i) => tLo + i) : [];
       const bump = (d) => { hTap(); setW(String(Math.max(0, (parseFloat(w || startW || 0) || 0) + d))); };
       fields = (<>
         <div className="rk-c-block">
-          <div className="rk-c-label"><span>Weight</span>{startW && <em>last time {startW} lb</em>}</div>
+          <div className="rk-c-label"><span>Weight{!rg && st.target ? ` · ${st.target} reps` : ""}</span>{startW && <em>last time {startW} lb</em>}</div>
           <div className="rk-wt">
             <button type="button" className="rk-wt-btn tfx-press" onClick={() => bump(-5)} aria-label="Minus 5 pounds">−5</button>
             <label className="rk-wt-val"><input type="number" inputMode="decimal" value={w} placeholder={startW || "0"} onChange={(e) => setW(e.target.value)} aria-label="Weight in pounds" /><small>lb</small></label>
@@ -204,16 +205,16 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy, onVel }) {
             ))}
           </div>
         </div>
-        <div className="rk-c-block">
-          <div className="rk-c-label"><span>Reps</span>{st.label && <em>target {st.label}</em>}</div>
-          <div className="rk-reps" role="radiogroup" aria-label="Reps">
-            {Array.from({ length: repMax }, (_, i) => i + 1).map((n) => {
-              const on = String(r || (tLo && !rg ? tLo : "")) === String(n);
-              const tgt = tLo != null && n >= tLo && n <= tHi;
-              return <button key={n} type="button" role="radio" aria-checked={on} className={"rk-rep tfx-press" + (on ? " is-on" : "") + (tgt ? " is-tgt" : "")} onClick={() => { hTap(); setR(String(n)); }}>{n}</button>;
-            })}
+        {rg && (
+          <div className="rk-c-block">
+            <div className="rk-c-label"><span>Reps</span><em>pick {st.label}</em></div>
+            <div className="rk-reps" role="radiogroup" aria-label="Reps" style={{ gridTemplateColumns: `repeat(${Math.min(repChoices.length, 10)}, minmax(0, 1fr))` }}>
+              {repChoices.map((n) => (
+                <button key={n} type="button" role="radio" aria-checked={String(r) === String(n)} className={"rk-rep tfx-press" + (String(r) === String(n) ? " is-on" : "")} onClick={() => { hTap(); setR(String(n)); }}>{n}</button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
         <div className="rk-c-block">
           <div className="rk-c-label"><span>Avg. vel (MPV)</span><em>{vt.target ? "target " + vt.target : "from Vitruve"}</em></div>
           <div className="rk-vel">
@@ -379,29 +380,6 @@ function SpeedGauge({ lift, value, prev, label }) {
           {delta != null && delta !== 0 ? <em className={delta > 0 ? "is-up" : "is-down"}>{delta > 0 ? " +" : " "}{delta.toFixed(2)} vs last time</em> : null}</span>
       </div>
     </section>
-  );
-}
-
-// Slim speed bar for split screen: same target zone and verdict as the gauge.
-function SpeedMeter({ lift, value, prev }) {
-  const t = String(lift?.sets || "");
-  const n = "(\\d*\\.\\d+|\\d+(?:\\.\\d+)?)";
-  const range = !/peak/i.test(t) && new RegExp(n + "\\s*(?:to|-|–)\\s*" + n + "\\s*m\\/s", "i").exec(t);
-  const min = !/peak/i.test(t) && new RegExp(">\\s*" + n + "\\s*m\\/s", "i").exec(t);
-  const lo = range ? parseFloat(range[1]) : min ? parseFloat(min[1]) : null, hi = range ? parseFloat(range[2]) : null;
-  const v = parseFloat(value) || 0;
-  const max = Math.max(1, Math.ceil(Math.max(v * 1.15, (hi || lo || 0.6) * 1.35) * 10) / 10);
-  const pc = (x) => Math.min(100, Math.max(0, (x / max) * 100)) + "%";
-  const state = !v || lo == null ? null : v < lo ? "low" : hi != null && v > hi ? "high" : "in";
-  const delta = v && prev ? Math.round((v - prev) * 100) / 100 : null;
-  return (
-    <div className={"rk-meter" + (state ? " is-" + state : "")} aria-live="polite">
-      <div className="rk-meter-bar">
-        {lo != null && <span className="rk-meter-zone" style={{ left: pc(lo), width: hi != null ? `calc(${pc(hi)} - ${pc(lo)})` : `calc(100% - ${pc(lo)})` }} />}
-        {v > 0 && <span className="rk-meter-fill" style={{ width: pc(v) }} />}
-      </div>
-      <span className="rk-meter-txt">{state === "in" ? "In the zone" : state === "low" ? "Below target" : state === "high" ? "Above range" : "Type the Vitruve number"}{delta != null && delta !== 0 ? ` · ${delta > 0 ? "+" : ""}${delta.toFixed(2)} vs last time` : ""}</span>
-    </div>
   );
 }
 
