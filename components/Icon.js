@@ -72,6 +72,7 @@ const PATHS = {
   cloud:       <><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></>,
   cloudSun:    <><path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M17.66 6.34l1.41-1.41"/><path d="M15.95 12.65A4 4 0 0 0 8.4 9.3"/><path d="M16 16h-1a5 5 0 1 0-4.6 7H16a3.5 3.5 0 0 0 0-7z" transform="translate(0 -3)"/></>,
   cloudRain:   <><path d="M16 13v8M8 13v8M12 15v8"/><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/></>,
+  snow:        <><path d="M12 2v20M4.93 7l14.14 10M4.93 17L19.07 7"/><path d="M9.5 3.5L12 6l2.5-2.5M9.5 20.5L12 18l2.5 2.5"/></>,
   fog:         <><path d="M4 14h16M4 18h12M6 10h14"/><path d="M17.5 6.5A5 5 0 0 0 8 7"/></>,
   music:       <><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></>,
   mic:         <><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4M8 22h8"/></>,

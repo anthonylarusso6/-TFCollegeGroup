@@ -1888,3 +1888,52 @@ html.tf-lite[data-theme="light"], html.tf-lite[data-theme="light"] body { backgr
   .rk-fill .rk-name b { font-size: calc(15px * min(var(--s, 1), 1.35)); }
   .rk-fill .rk-name .rk-av.is-big { width: calc(56px * min(var(--s, 1), 1.35)); height: calc(56px * min(var(--s, 1), 1.35)); }
 }
+
+/* ---- Rack: today strip (team readiness, weather, lifts, fastest bar) ---- */
+.rk-main.rk-fill:has(.rk-pulse) { grid-template-rows: auto auto minmax(0, 1fr); }
+.rk-pulse { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.rk-pulse-tile { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px 14px; border-radius: 18px; background: #fff; border: 1px solid rgba(20,24,40,.06); box-shadow: 0 1px 2px rgba(20,24,40,.05), 0 6px 18px rgba(20,24,40,.05); }
+.rk-pulse-txt { display: grid; gap: 1px; min-width: 0; }
+.rk-pulse-txt small { font-family: var(--font-ui); font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--tx3); }
+.rk-pulse-txt b { font-size: 19px; font-weight: 800; line-height: 1.15; color: var(--tx); }
+.rk-pulse-txt b em { font-style: normal; font-family: var(--font-ui); font-size: 13px; font-weight: 650; color: var(--tx2); }
+.rk-pulse-txt span { font-family: var(--font-ui); font-size: 12.5px; font-weight: 600; color: var(--tx3); }
+.rk-pulse-clip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rk-pulse-ico { display: grid; place-items: center; flex-shrink: 0; width: 52px; height: 52px; border-radius: 16px; color: #3f5fa8; background: #e8eefb; }
+.rk-pulse-ico.is-fast { color: #b7791f; background: #fbf1dc; }
+.rk-ring { width: 56px; height: 56px; flex-shrink: 0; }
+.rk-ring-track { stroke: #e6e8ee; }
+.rk-ring-val { stroke: #9aa3b2; }
+.rk-ring.is-ready .rk-ring-val { stroke: #1f9d55; }
+.rk-ring.is-steady .rk-ring-val { stroke: #d69e2e; }
+.rk-ring.is-easy .rk-ring-val { stroke: #d64545; }
+.rk-ring-num { font-family: var(--font-ui); font-size: 16px; font-weight: 800; fill: #1c2230; }
+.rk-team2-ready { display: inline-flex; align-items: center; gap: 5px; justify-self: start; margin-top: 6px; padding: 4px 10px; border-radius: 999px; font-family: var(--font-ui); font-size: calc(12.5px * var(--s, 1)); font-weight: 700; background: rgba(255,255,255,.9); color: #1c2230; }
+.rk-team2-ready b { font-weight: 850; }
+.rk-team2-ready.is-ready b { color: #1f9d55; }
+.rk-team2-ready.is-steady b { color: #b7791f; }
+.rk-team2-ready.is-easy b { color: #d64545; }
+@media (max-width: 879px) {
+  .rk-pulse { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+}
+@media (max-width: 600px) {
+  .rk-pulse-tile { gap: 9px; padding: 10px; border-radius: 14px; }
+  .rk-pulse-ico { width: 40px; height: 40px; border-radius: 12px; }
+  .rk-ring { width: 44px; height: 44px; }
+  .rk-pulse-txt b { font-size: 16px; }
+  .rk-pulse-txt small { font-size: 10px; }
+  .rk-pulse-txt span { font-size: 11.5px; }
+}
+.rk-fill .rk-team2-title .rk-team2-ready b { font-size: inherit; letter-spacing: 0; line-height: 1; }
+.rk-pulse-txt span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (orientation: landscape) and (max-height: 820px) {
+  .rk-main.rk-fill { gap: 12px; padding-top: 10px; }
+  .rk-fill .rk-intro h1 { font-size: 30px; }
+  .rk-fill .rk-team2-head { padding-top: 12px; padding-bottom: 12px; }
+  .rk-fill .rk-team2-row { padding-top: 3px; padding-bottom: 3px; }
+  .rk-fill .rk-team2-ready { margin-top: 4px; }
+  .rk-fill .rk-team2-foot { padding-bottom: 12px; }
+  .rk-pulse-tile { padding-top: 10px; padding-bottom: 10px; }
+}
+.rk:has(> .rk-fill) { padding-bottom: 0; }
+@media (max-width: 600px) { .rk-fill .rk-teams { --s: 1 !important; } }

@@ -33,6 +33,67 @@ const rowText = (lift, h) => {
   return h.weight + " × " + (h.reps || 1) + (it === "kb2_yards" || it === "weight_yards" ? " yds" : "") + spd;
 };
 
+const BAND_TXT = { ready: "Ready to push", steady: "Steady", easy: "Take it easy" };
+function ReadyRing({ score, band }) {
+  const r = 22, c = 2 * Math.PI * r, p = score == null ? 0 : Math.max(0, Math.min(100, score)) / 100;
+  return (
+    <svg className={"rk-ring is-" + (band || "none")} viewBox="0 0 56 56" aria-hidden="true">
+      <circle cx="28" cy="28" r={r} fill="none" strokeWidth="6" className="rk-ring-track" />
+      <circle cx="28" cy="28" r={r} fill="none" strokeWidth="6" strokeLinecap="round" className="rk-ring-val" strokeDasharray={`${c * p} ${c}`} transform="rotate(-90 28 28)" />
+      <text x="28" y="33" textAnchor="middle" className="rk-ring-num">{score == null ? "--" : score}</text>
+    </svg>
+  );
+}
+
+// The strip above the groups: team readiness, weather, today's lifts, fastest bar.
+function PulseStrip({ pulse, lifts, todayAll, athletes, setsOf }) {
+  const team = pulse && pulse.team, wx = pulse && pulse.weather;
+  const active = athletes.filter((a) => a.status === "active" && a.group_idx != null);
+  const each = lifts.reduce((n, l) => n + setsOf(l).length, 0);
+  const total = each * active.length;
+  const done = active.reduce((n, a) => n + lifts.reduce((m, l) => m + Math.min(setsOf(l).length, todayAll.filter((x) => x.athlete_id === a.id && x.lift === l.name).length), 0), 0);
+  let fast = null;
+  todayAll.forEach((x) => { const v = normVel(x.mean_velocity); if (v > 0 && v < 3 && (!fast || v > fast.v)) fast = { v, x }; });
+  const fastName = fast ? ((athletes.find((a) => a.id === fast.x.athlete_id) || {}).name || "") : "";
+  const short = (n) => String(n || "").replace(/^Barbell /i, "");
+  return (
+    <div className="rk-pulse">
+      <div className="rk-pulse-tile">
+        <ReadyRing score={team ? team.score : null} band={team ? team.band : null} />
+        <div className="rk-pulse-txt">
+          <small>Team readiness</small>
+          <b>{team && team.score != null ? BAND_TXT[team.band] : "Waiting on scores"}</b>
+          <span className="tfx-num">{team ? `${team.scored} of ${team.total} scored today` : "Rings, watches and check-ins"}</span>
+        </div>
+      </div>
+      <div className="rk-pulse-tile">
+        <span className="rk-pulse-ico"><Icon name={wx ? wx.icon : "cloudSun"} size={30} color="currentColor" /></span>
+        <div className="rk-pulse-txt">
+          <small>Weather</small>
+          <b className="tfx-num">{wx && wx.temp != null ? `${wx.temp}°` : "--"}{wx && wx.text ? <em> {wx.text}</em> : null}</b>
+          <span className="tfx-num">{wx ? [wx.hi != null && wx.lo != null ? `H ${wx.hi}° · L ${wx.lo}°` : null, wx.rain ? `${wx.rain}% rain` : null].filter(Boolean).join(" · ") : "Knoxville"}</span>
+        </div>
+      </div>
+      <div className="rk-pulse-tile">
+        <span className="rk-pulse-ico"><Icon name="barbell" size={30} color="currentColor" /></span>
+        <div className="rk-pulse-txt">
+          <small>Today on the rack</small>
+          <b className="rk-pulse-clip">{lifts.length ? lifts.map((l) => short(l.name)).join(" · ") : "No barbell lifts today"}</b>
+          <span className="tfx-num">{total ? `${done} of ${total} sets done` : " "}</span>
+        </div>
+      </div>
+      <div className="rk-pulse-tile">
+        <span className="rk-pulse-ico is-fast"><Icon name="zap" size={30} color="currentColor" /></span>
+        <div className="rk-pulse-txt">
+          <small>Fastest bar today</small>
+          <b className="tfx-num">{fast ? `${fast.v.toFixed(2)} m/s` : "Nobody yet"}</b>
+          <span className="rk-pulse-clip">{fast ? `${fastName} · ${short(fast.x.lift)}${fast.x.weight ? " · " + fast.x.weight + " lb" : ""}` : "Enter Avg. vel to get on the board"}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Picks how many columns the pick screens use so the cards fill the iPad.
 // --cl is for landscape, --cp for portrait and split screen, --s scales the type.
 function gridFit(n, kind) {
@@ -40,7 +101,7 @@ function gridFit(n, kind) {
   if (kind === "team") {
     const cl = n <= 3 ? n : n === 4 ? 2 : 3;
     const cp = n <= 2 ? 1 : 2;
-    const s = n === 1 ? 1.55 : n === 2 ? 1.25 : n <= 4 ? 1.08 : 1;
+    const s = n === 1 ? 1.3 : n === 2 ? 1.15 : 1;
     return { "--cl": cl, "--cp": cp, "--s": s };
   }
   const cl = n <= 3 ? n : n === 4 ? 2 : n <= 6 ? 3 : n <= 8 ? 4 : Math.ceil(Math.sqrt(n * 1.5));
@@ -455,6 +516,7 @@ export default function Rack() {
   const [tick, setTick] = useState(0);
   const [liveVel, setLiveVel] = useState("");
   const [todayAll, setTodayAll] = useState([]);
+  const [pulse, setPulse] = useState(null); // team readiness + weather (group averages only)
   const [inBrowser, setInBrowser] = useState(false); // opened in Safari, not as the Home Screen app
   useEffect(() => {
     try {
@@ -548,10 +610,12 @@ export default function Rack() {
   const today = todayET();
   useEffect(() => {
     if (team) return;
-    const load = () => supabase.from("pr_log").select("athlete_id,lift").eq("date", today).then(({ data }) => setTodayAll(data || []), () => {});
-    load();
+    const load = () => supabase.from("pr_log").select("athlete_id,lift,weight,reps,mean_velocity").eq("date", today).then(({ data }) => setTodayAll(data || []), () => {});
+    const loadPulse = () => fetch("/api/rack-pulse").then((r) => (r.ok ? r.json() : null)).then((d) => { if (d) setPulse(d); }, () => {});
+    load(); loadPulse();
     const t = setInterval(load, POLL_MS);
-    return () => clearInterval(t);
+    const t2 = setInterval(loadPulse, 5 * 60 * 1000);
+    return () => { clearInterval(t); clearInterval(t2); };
   }, [teamKey]);
   // The rack only takes the compound barbell lifts; accessories are logged on
   // each athlete's own phone after the workout.
@@ -686,6 +750,7 @@ export default function Rack() {
             <h1>Who are you lifting with?</h1>
           </div>
           {loadErr && <div className="ir-err">{loadErr}</div>}
+          <PulseStrip pulse={pulse} lifts={lifts} todayAll={todayAll} athletes={athletes} setsOf={setsOf} />
           <div className="rk-teams" style={gridFit(teams.length, "team")}>
             {teams.map((t) => {
               const ink = inkOn(t.color);
@@ -695,7 +760,9 @@ export default function Rack() {
               return (
                 <button key={t.key} className="rk-team2 tfx-press" style={{ "--c": t.color, "--ink": ink }} onClick={() => { hTap(); setTeamKey(t.key); setWho(null); }}>
                   <span className="rk-team2-head">
-                    <span className="rk-team2-title"><b>{t.label}</b><small>{t.bracelet ? `${t.bracelet.color} bracelet · ${t.bracelet.ref}` : t.leader ? `Led by ${firstName(t.leader.name)}` : `${t.members.length} athletes`}</small></span>
+                    <span className="rk-team2-title"><b>{t.label}</b><small>{t.bracelet ? `${t.bracelet.color} bracelet · ${t.bracelet.ref}` : t.leader ? `Led by ${firstName(t.leader.name)}` : `${t.members.length} athletes`}</small>
+                      {(() => { const g = pulse && pulse.groups && pulse.groups[t.key.slice(1)]; return g && g.score != null ? <span className={"rk-team2-ready is-" + g.band}><Icon name="activity" size={13} color="currentColor" /> Readiness <b className="tfx-num">{g.score}</b></span> : null; })()}
+                    </span>
                     {t.bracelet && <svg className="rk-team2-band" viewBox="0 0 120 44" aria-hidden="true"><rect x="4" y="6" width="112" height="32" rx="16" fill="none" stroke={ink} strokeOpacity=".8" strokeWidth="7" /></svg>}
                   </span>
                   <span className="rk-team2-list">
