@@ -85,7 +85,7 @@ export default function App({ Component, pageProps }) {
         <meta name="twitter:image" content="https://tfcollegegroup.com/og-image.jpg" />
       </Head>
       <div style={{position:"fixed",top:0,left:0,right:0,height:"env(safe-area-inset-top)",background:"#080808",zIndex:9999,pointerEvents:"none"}}/>
-      <Ambient />
+      <Ambient />{/* hidden by html.tf-lite on the rack and older devices */}
       <div className="tf-app">
         <Component {...pageProps} />
       </div>

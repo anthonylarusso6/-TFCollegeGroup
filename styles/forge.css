@@ -1829,3 +1829,15 @@ html body .rk-wt-val input:not([type="range"]):not([type="file"]):not([type="col
 html body .rk-vel-val input:not([type="range"]):not([type="file"]):not([type="color"]):not([type="checkbox"]):not([type="radio"]) {
   background: transparent !important; border: 0 !important; box-shadow: none !important; padding: 0 !important; color: var(--tx) !important; border-radius: 0 !important; }
 .rk-fewer { justify-self: start; padding: 4px 2px; border: 0; background: none; font-family: var(--font-ui); font-size: 13.5px; font-weight: 650; color: var(--tx2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+
+/* Lite mode — the rack and older iPads/iPhones (iOS 15 and below). A still, plain
+   background and solid surfaces: no animated aurora, no full-screen grain blend,
+   no frosted-glass blur, which older GPUs redraw on every frame. */
+html.tf-lite .tf-amb { display: none !important; }
+html.tf-lite body { background: #0e1014; }
+html.tf-lite[data-theme="light"] body { background: #eef0f4; }
+html.tf-lite * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html.tf-lite { --glass: #17191d; }
+html.tf-lite[data-theme="light"] { --glass: #ffffff; }
+html.tf-lite .tfx-rise { animation: none !important; }
+html.tf-lite .tfx-card { box-shadow: 0 1px 2px rgba(0,0,0,.12) !important; }

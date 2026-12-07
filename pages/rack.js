@@ -447,6 +447,8 @@ export default function Rack() {
     setMood("iron");
     const html = document.documentElement, prevTheme = html.getAttribute("data-theme");
     html.setAttribute("data-theme", "light");
+    const hadLite = html.classList.contains("tf-lite");
+    html.classList.add("tf-lite"); // still background, no frosted glass: smooth on older iPads
     const wd = weekdayET();
     setDay(DAYS.includes(wd) ? wd : "Mon");
     (async () => {
@@ -466,7 +468,7 @@ export default function Rack() {
       setNow(Date.now());
       if (Date.now() - lastTouch.current > IDLE_MS) { setTeamKey(null); setWho(null); lastTouch.current = Date.now(); }
     }, 15000);
-    return () => { clearInterval(t); if (prevTheme) html.setAttribute("data-theme", prevTheme); else html.removeAttribute("data-theme"); };
+    return () => { clearInterval(t); if (prevTheme) html.setAttribute("data-theme", prevTheme); else html.removeAttribute("data-theme"); if (!hadLite) html.classList.remove("tf-lite"); };
   }, []);
 
   const teams = useMemo(() => {
@@ -493,6 +495,8 @@ export default function Rack() {
   const memberIds = team ? team.members.map((m) => m.id) : [];
 
   // Team's lift history (for "last time", PRs and today's progress); refresh while open
+  // Team's lift history (for "last time" and PRs) loads once per group; after that only
+  // today's sets are refreshed (sets logged on phones), which keeps older iPads quick.
   const loadRows = async (ids) => {
     if (!ids.length) { setRows([]); return; }
     try {
@@ -501,10 +505,19 @@ export default function Rack() {
       setRows(data || []);
     } catch (e) { setErr("Couldn't load sets. Check the Wi-Fi."); }
   };
+  const refreshToday = async (ids) => {
+    if (!ids.length) return;
+    try {
+      const day0 = todayET();
+      const { data, error } = await supabase.from("pr_log").select("*").in("athlete_id", ids).eq("date", day0);
+      if (error) throw error;
+      setRows((rs) => [...(data || []), ...rs.filter((r) => String(r.date).slice(0, 10) !== day0)]);
+    } catch (e) {}
+  };
   useEffect(() => {
     if (!team) return;
     loadRows(memberIds);
-    const t = setInterval(() => loadRows(memberIds), POLL_MS);
+    const t = setInterval(() => refreshToday(memberIds), POLL_MS);
     return () => clearInterval(t);
   }, [teamKey, athletes.length]);
 
@@ -591,7 +604,7 @@ export default function Rack() {
     const t = setInterval(() => {
       setTick((x) => x + 1);
       if (Date.now() >= autoNext.until) { setWho(autoNext.id); setAutoNext(null); setToast(null); setErr(""); hTap(); }
-    }, 250);
+    }, 500);
     return () => clearInterval(t);
   }, [autoNext]);
   const AUTO_MS = 10000;

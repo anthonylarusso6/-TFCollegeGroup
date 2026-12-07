@@ -22,7 +22,7 @@ export default function Ambient() {
     setPart();
     const t = setInterval(setPart, 5 * 60 * 1000);
 
-    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) || root.classList.contains("tf-lite");
     let raf = 0;
     const onScroll = () => {
       if (raf) return;
