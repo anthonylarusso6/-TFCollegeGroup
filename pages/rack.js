@@ -6,7 +6,7 @@ import { hSuccess, hTap, hError } from "../lib/haptics";
 import { GROUP_COLORS, BRACELETS } from "../lib/teams";
 import Icon from "../components/Icon";
 import SpeedMeter from "../components/SpeedMeter";
-import { DAYS, DAY_LABELS, TIERS, KB_COLORS, MB_WEIGHTS, epley, isVert, loadProgram, parseSets, todayET, weekdayET, setsFor, isTopSetLift, heaviest, weightPresets, centerPreset, velocityTarget } from "../lib/lifting";
+import { DAYS, DAY_LABELS, TIERS, KB_COLORS, MB_WEIGHTS, epley, isVert, loadProgram, parseSets, todayET, weekdayET, setsFor, isTopSetLift, heaviest, weightPresets, centerPreset, velocityTarget, normVel } from "../lib/lifting";
 
 // ─────────────────────────────────────────────────────────────────────
 // RACK STATION — a shared screen at the rack (built to sit in split view
@@ -247,7 +247,7 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy, onVel }) {
       onLog({ weight: Math.round((k1.weight + k2.weight) * 10) / 10, reps: parseInt(r || st.target, 10) || 1, setNum });
     } else if (it === "rsi" || isVert(lift.name)) onLog({ weight: parseFloat(w), reps: 1, setNum });
     else if (it === "vert_lr") onLog({ weight: parseFloat(w), reps: parseFloat(r), setNum });
-    else onLog({ weight: parseFloat(w || (vt ? startW : "")), reps: st.timed ? 1 : parseInt(r || st.target, 10) || 1, setNum, ...(vt && parseFloat(vel) > 0 ? { [vt.field]: parseFloat(vel) } : {}) });
+    else onLog({ weight: parseFloat(w || (vt ? startW : "")), reps: st.timed ? 1 : parseInt(r || st.target, 10) || 1, setNum, ...(vt && normVel(vel) ? { [vt.field]: normVel(vel) } : {}) });
   };
 
   return (

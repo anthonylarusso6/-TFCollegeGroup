@@ -10,7 +10,7 @@ import { Skeleton, SkeletonList } from "./Skeleton";
 import { hSuccess } from "../lib/haptics";
 import { pulseMood } from "../lib/ambient";
 import { smoothPath } from "../lib/chart";
-import { DAYS, DAY_LABELS, TIERS, pd, fmtD, BAND_COLORS, MB_WEIGHTS, KB_COLORS, epley, VERT_LIFTS, isVert, loadProgram, parseSets, todayET, setsFor, isTopSetLift, heaviest, weightPresets, centerPreset, velocityTarget } from "../lib/lifting";
+import { DAYS, DAY_LABELS, TIERS, pd, fmtD, BAND_COLORS, MB_WEIGHTS, KB_COLORS, epley, VERT_LIFTS, isVert, loadProgram, parseSets, todayET, setsFor, isTopSetLift, heaviest, weightPresets, centerPreset, velocityTarget, normVel } from "../lib/lifting";
 
 // Gender-specific T&F reference standards
 const CATS_M=[
@@ -224,7 +224,7 @@ export default function PRLog({athleteId,gender,onNavigate}){
       reps:parseInt(repsVal)||1,date:todayStr,day:activeDay,tier:tierNum,set_num:setNum,
     };
     // Vitruve bar speed on compound lifts (optional)
-    if(liftObj&&isTopSetLift(liftObj)&&parseFloat(inp.vel)>0)entry[velocityTarget(liftObj).field]=parseFloat(inp.vel);
+    if(liftObj&&isTopSetLift(liftObj)&&normVel(inp.vel))entry[velocityTarget(liftObj).field]=normVel(inp.vel);
     try{
       const{data,error}=await supabase.from("pr_log").insert(entry).select().single();
       if(error){setLoadError(error.message);setSaving(null);return;}
