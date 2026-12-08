@@ -1,18 +1,6 @@
 {
   "crons": [
     {
-      "path": "/api/cron/weight-reminder",
-      "schedule": "30 12 * * 1,5"
-    },
-    {
-      "path": "/api/cron/session-end-reminder",
-      "schedule": "30 16 * * 1,2,4,5"
-    },
-    {
-      "path": "/api/cron/habits-reminder",
-      "schedule": "0 0 * * *"
-    },
-    {
       "path": "/api/cron/wellness-sync",
       "schedule": "15 10 * * *"
     }

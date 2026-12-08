@@ -790,6 +790,17 @@ export default function Athlete(){
   useEffect(()=>{if(pin.length===4)submitPin();},[pin]);
   // Leaving to the roster or sign-up drops the active sign-in (it stays saved for Face ID).
   useEffect(()=>{if(screen==="roster"||screen==="signup")clearCurrent();},[screen]);
+  // The after-sign-in screen ("log weight / insights & habits") shows on the first
+  // sign-in of the day only. Later sign-ins that day go straight to the profile.
+  useIsoLayoutEffect(()=>{
+    if(screen!=="checkin"||!selectedAthlete?.id||milestone)return;
+    const day=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date());
+    const key="tf_after_signin_"+selectedAthlete.id;
+    try{
+      if(localStorage.getItem(key)===day){setPostCheckinStep(null);setScreen("profile");setTab("profile");slideDirRef.current=0;return;}
+      localStorage.setItem(key,day);
+    }catch(e){}
+  },[screen,selectedAthlete?.id,milestone]);
   // Remember who signed in on this phone so next time opens straight to their profile.
   useEffect(()=>{if(screen==="profile"||screen==="checkin")prefetchTabs();},[screen]);
   // Apple Watch: hand off to the athlete's shortcut as soon as they're in (any screen), and on coming back later.
