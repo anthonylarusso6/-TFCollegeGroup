@@ -101,6 +101,57 @@ function PulseStrip({ pulse, lifts, todayAll, athletes, setsOf }) {
   );
 }
 
+// "Who's here": check off who is on this rack today. The group starts checked;
+// anyone missing gets unchecked and athletes from other groups can be added.
+function WhoHere({ team, teams, onSave, onClose }) {
+  const [pick, setPick] = useState(() => new Set(team.members.map((a) => a.id)));
+  const [showAll, setShowAll] = useState(() => (team.guests || []).length > 0);
+  const flip = (id) => { hTap(); setPick((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; }); };
+  const home = team.base || team.members;
+  const others = teams.filter((t) => t.key !== team.key).map((t) => ({ t, list: (t.base || t.members).filter((a) => a.status !== "archived") })).filter((g) => g.list.length);
+  const Chip = ({ a }) => (
+    <button type="button" className={"rk-wh-chip tfx-press" + (pick.has(a.id) ? " is-on" : "")} onClick={() => flip(a.id)} aria-pressed={pick.has(a.id)}>
+      <Avatar a={a} />
+      <span>{a.name}</span>
+      <i aria-hidden="true">{pick.has(a.id) ? <Icon name="checkCircle" size={22} color="currentColor" /> : null}</i>
+    </button>
+  );
+  const ids = [...pick];
+  return (
+    <div className="rk-wh" role="dialog" aria-modal="true" aria-label="Who's on this rack today" onClick={onClose}>
+      <div className="rk-wh-card" style={{ "--c": team.color, "--ink": inkOn(team.color) }} onClick={(e) => e.stopPropagation()}>
+        <header className="rk-wh-head">
+          <div>
+            <div className="rk-hero-eyebrow">{team.label} · Today</div>
+            <h2>Who's on this rack?</h2>
+          </div>
+          <button className="rk-wh-x tfx-press" onClick={onClose} aria-label="Close"><Icon name="xCircle" size={26} color="currentColor" /></button>
+        </header>
+        <div className="rk-wh-body">
+          <div className="rk-wh-sec">
+            <div className="rk-wh-sec-head"><span className="tfx-eyebrow">{team.label}</span>
+              <button className="ir-mini tfx-press" onClick={() => { hTap(); setPick((p) => { const n = new Set(p); const all = home.every((a) => n.has(a.id)); home.forEach((a) => (all ? n.delete(a.id) : n.add(a.id))); return n; }); }}>{home.every((a) => pick.has(a.id)) ? "Clear group" : "Whole group"}</button>
+            </div>
+            <div className="rk-wh-grid">{home.map((a) => <Chip key={a.id} a={a} />)}</div>
+          </div>
+          {others.length > 0 && (!showAll ? (
+            <button className="rk-wh-more tfx-press" onClick={() => { hTap(); setShowAll(true); }}><Icon name="users" size={18} color="currentColor" /> Add someone from another group</button>
+          ) : others.map(({ t, list }) => (
+            <div key={t.key} className="rk-wh-sec">
+              <div className="rk-wh-sec-head"><span className="tfx-eyebrow"><i className="rk-wh-dot" style={{ background: t.color }} />{t.label}</span></div>
+              <div className="rk-wh-grid">{list.map((a) => <Chip key={a.id} a={a} />)}</div>
+            </div>
+          )))}
+        </div>
+        <footer className="rk-wh-foot">
+          <button className="ir-mini tfx-press" onClick={() => onSave(null)}>Reset to {team.label}</button>
+          <button className="tfx-btn tfx-press rk-wh-save" disabled={!ids.length} onClick={() => onSave(ids)}>{ids.length ? `Save · ${ids.length} here` : "Pick at least one"}</button>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
 // Picks how many columns the pick screens use so the cards fill the iPad.
 // --cl is for landscape, --cp for portrait and split screen, --s scales the type.
 function gridFit(n, kind) {
@@ -478,11 +529,11 @@ function SpeedGauge({ lift, value, prev, label }) {
 
 // Whose turn: the group in rack order, sets done as dots, and a countdown ring
 // around the next lifter while the 10-second handoff runs.
-function Rotation({ team, who, progress, autoNext, autoMs, onPick }) {
+function Rotation({ team, who, progress, autoNext, autoMs, onPick, onEdit }) {
   const C = 2 * Math.PI * 21;
   return (
     <section className="tfx-card rk-rot" aria-label="Rotation">
-      <div className="tfx-eyebrow">Rotation</div>
+      <div className="rk-rot-head"><span className="tfx-eyebrow">Rotation</span>{onEdit && <button className="ir-mini tfx-press" onClick={onEdit}>Who's here</button>}</div>
       {team.members.map((a) => {
         const pg = progress(a.id), next = autoNext && autoNext.id === a.id;
         const left = next ? Math.max(0, (autoNext.until - Date.now()) / autoMs) : 0;
@@ -523,7 +574,11 @@ export default function Rack() {
   const [tick, setTick] = useState(0);
   const [liveVel, setLiveVel] = useState("");
   const [todayAll, setTodayAll] = useState([]);
-  const [pulse, setPulse] = useState(null); // team readiness + weather (group averages only)
+  const [pulse, setPulse] = useState(null);
+  // Who's on this rack today, per group, kept on this iPad and cleared each new day:
+  // { day: "YYYY-MM-DD", teams: { g0: [athleteId, ...] } }
+  const [lineup, setLineup] = useState({ day: "", teams: {} });
+  const [editWho, setEditWho] = useState(false); // team readiness + weather (group averages only)
   const [inBrowser, setInBrowser] = useState(false); // opened in Safari, not as the Home Screen app
   useEffect(() => {
     try {
@@ -542,6 +597,10 @@ export default function Rack() {
     html.setAttribute("data-theme", "light");
     const hadLite = html.classList.contains("tf-lite");
     html.classList.add("tf-lite"); // still background, no frosted glass: smooth on older iPads
+    try {
+      const saved = JSON.parse(localStorage.getItem("tf_rack_lineup") || "null");
+      if (saved && saved.day === todayET() && saved.teams) setLineup(saved);
+    } catch (e) {}
     const wd = weekdayET();
     setDay(DAYS.includes(wd) ? wd : "Mon");
     (async () => {
@@ -580,8 +639,25 @@ export default function Rack() {
     });
     const loose = athletes.filter((a) => a.group_idx == null && a.status === "active").sort(byName);
     if (loose.length) list.push({ key: "none", label: list.length ? "Not on a team yet" : "Everyone", color: "#708090", members: loose, leader: null });
-    return list;
-  }, [athletes, draftBracelets]);
+    const today0 = todayET();
+    return list.map((t) => {
+      const ids = lineup.day === today0 && lineup.teams[t.key];
+      if (!ids) return { ...t, base: t.members, out: [], guests: [] };
+      const pick = new Set(ids);
+      const stay = t.members.filter((a) => pick.has(a.id));
+      const home = new Set(t.members.map((a) => a.id));
+      const guests = athletes.filter((a) => pick.has(a.id) && !home.has(a.id)).sort(byName);
+      return { ...t, base: t.members, members: [...stay, ...guests], out: t.members.filter((a) => !pick.has(a.id)), guests, custom: true };
+    });
+  }, [athletes, draftBracelets, lineup]);
+  const saveLineup = (key, ids) => {
+    const day0 = todayET();
+    const next = { day: day0, teams: { ...(lineup.day === day0 ? lineup.teams : {}) } };
+    if (ids) next.teams[key] = ids; else delete next.teams[key];
+    setLineup(next);
+    try { localStorage.setItem("tf_rack_lineup", JSON.stringify(next)); } catch (e) {}
+    if (who && ids && !ids.includes(who)) setWho(null);
+  };
   const team = teams.find((t) => t.key === teamKey) || null;
   const dayVerse = BRACELETS[Math.floor(Date.now() / 86400000) % BRACELETS.length];
   const verse = (team && team.bracelet) || dayVerse;
@@ -612,7 +688,7 @@ export default function Rack() {
     loadRows(memberIds);
     const t = setInterval(() => refreshToday(memberIds), POLL_MS);
     return () => clearInterval(t);
-  }, [teamKey, athletes.length]);
+  }, [teamKey, athletes.length, memberIds.join(",")]);
 
   const today = todayET();
   useEffect(() => {
@@ -721,6 +797,11 @@ export default function Rack() {
         <meta name="theme-color" content="#eef0f4" key="themecolor" />
       </Head>
 
+      {editWho && team && (
+        <WhoHere team={team} teams={teams} onClose={() => setEditWho(false)}
+          onSave={(ids) => { saveLineup(team.key, ids); setEditWho(false); hSuccess(); }} />
+      )}
+
       {celebrate && (
         <div className="ir-pr" onClick={() => setCelebrate(null)} role="dialog" aria-label="New personal record">
           <div className="ir-pr-card">
@@ -767,7 +848,7 @@ export default function Rack() {
                 <button key={t.key} className="rk-team2 tfx-press" style={{ "--c": t.color, "--ink": ink }} onClick={() => { hTap(); setTeamKey(t.key); setWho(null); }}>
                   <span className="rk-team2-head">
                     <span className="rk-team2-title">
-                      <span className="rk-hero-eyebrow">{t.bracelet ? `${t.bracelet.color} bracelet` : `${t.members.length} athletes`}{t.leader ? ` · Led by ${firstName(t.leader.name)}` : ""}</span>
+                      <span className="rk-hero-eyebrow">{t.bracelet ? `${t.bracelet.color} bracelet` : `${t.members.length} athletes`}{t.leader ? ` · Led by ${firstName(t.leader.name)}` : ""}{t.custom ? ` · ${t.members.length} here${t.out.length ? ", " + t.out.length + " out" : ""}` : ""}</span>
                       <b>{t.label}</b>
                       {t.bracelet && t.bracelet.text && <span className="rk-team2-verse">“{t.bracelet.text}” <cite>{t.bracelet.ref}</cite></span>}
                     </span>
@@ -805,6 +886,12 @@ export default function Rack() {
               <div className="rk-hero-eyebrow">{team.label}{team.bracelet ? " · " + team.bracelet.color + " bracelet" : ""} · {DAY_LABELS[day]}</div>
               <h1>Tap your name</h1>
               {verse && <blockquote>“{verse.text}” <cite>{verse.ref}</cite></blockquote>}
+            </div>
+            <div className="rk-hero-side">
+              <button className="rk-who-btn tfx-press" onClick={() => { hTap(); setEditWho(true); }}>
+                <Icon name="users" size={18} color="currentColor" />
+                <span>Who's here<small className="tfx-num">{team.members.length} on this rack{team.out && team.out.length ? ` · ${team.out.length} out` : ""}</small></span>
+              </button>
             </div>
           </header>
           <div className="rk-names" style={gridFit(team.members.length, "name")}>
@@ -888,7 +975,7 @@ export default function Rack() {
                 </section>
 
                 <div className="rk-side">
-                  <Rotation team={team} who={who} progress={progress} autoNext={autoNext} autoMs={AUTO_MS} onPick={(id) => { hTap(); setAutoNext(null); setWho(id); setErr(""); }} />
+                  <Rotation team={team} who={who} progress={progress} autoNext={autoNext} autoMs={AUTO_MS} onPick={(id) => { hTap(); setAutoNext(null); setWho(id); setErr(""); }} onEdit={() => { hTap(); setAutoNext(null); setEditWho(true); }} />
                   {(() => {
                     const lastLogged = tdy[tdy.length - 1];
                     const typing = parseFloat(liveVel) > 0;
