@@ -172,3 +172,18 @@ html[data-theme="light"] .ag-ms { background: rgba(244, 245, 248, 0.82); }
 .ag-nav .cs-nav-in { padding: 5px; }
 .ag-nav .cs-tab { padding-left: 0; padding-right: 0; }
 .ag-nav .cs-lbl { font-size: 10px; letter-spacing: -0.01em; text-overflow: clip; }
+
+/* Class week at the top of the athlete home */
+.ag-week { display: grid; gap: 12px; padding: 14px; }
+.ag-week-top { display: flex; align-items: center; gap: 12px; }
+.ag-week-next { display: grid; gap: 1px; min-width: 0; }
+.ag-week-next b { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; color: var(--tx); }
+.ag-week-next small { font-family: var(--font-ui); font-size: 12.5px; color: var(--tx3); }
+.ag-week-days { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.ag-week-days li { display: grid; justify-items: center; gap: 1px; padding: 8px 2px; border-radius: 12px; background: var(--field); border: 1px solid transparent; text-align: center; }
+.ag-week-d { font-family: var(--font-ui); font-size: 10.5px; font-weight: 750; letter-spacing: 0.1em; text-transform: uppercase; color: var(--tx3); }
+.ag-week-days b { font-size: 16px; font-weight: 800; color: var(--tx); }
+.ag-week-days small { font-family: var(--font-ui); font-size: 10.5px; color: var(--tx3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ag-week-days li.is-off b { color: var(--tx3); font-weight: 650; }
+.ag-week-days li.is-today { border-color: var(--ember); background: var(--field); background: color-mix(in srgb, var(--ember) 14%, var(--field)); }
+.ag-week-days li.is-today .ag-week-d { color: var(--ember); }

@@ -68,7 +68,8 @@ import { supabase } from "../lib/supabase";
 import { ensurePushSync } from "../lib/push";
 import { authApi, setSession, loadSavedSession, clearCurrent, currentToken, authErrorText, linkedSignIn } from "../lib/session";
 import { LINKED } from "../lib/linkedAccounts";
-import { loadSeason, isBeforeSeason, fmtFirstClass } from "../lib/season";
+import { loadSeason, isBeforeSeason, fmtFirstClass, firstClassAt } from "../lib/season";
+import WeekSchedule from "../components/WeekSchedule";
 import { setMood } from "../lib/ambient";
 
 // What this device calls its biometric sign-in.
@@ -1293,12 +1294,7 @@ export default function Athlete(){
             {tab==="profile"&&(
               <div className="tfx ag-stack">
                 <WellnessHomeCard onOpen={()=>{slideDirRef.current=0;setTab("wellness");}}/>
-                {(()=>{const _est=nowEST();const _d=_est.getDay();const isClassDay=[1,2,4,5].includes(_d);if(!isClassDay||isBeforeSeason(seasonInfo))return null;const isMonFri=_d===1||_d===5;return(
-                  <div className="tfx-card ag-row" style={{"--c":"var(--ember)"}}>
-                    <span className="ag-tile"><Icon name="zap" size={18}/></span>
-                    <span className="ag-row-txt"><b>Class day — be early!</b><small>Doors open at {isMonFri?"8:30am":"9:00am"} · On time is late</small></span>
-                  </div>
-                );})()}
+                <WeekSchedule now={nowEST()} season={seasonInfo} before={isBeforeSeason(seasonInfo)} firstClass={isBeforeSeason(seasonInfo)?firstClassAt(seasonInfo):null}/>
                 {weightLoggedToday===false&&(
                   <button className="tfx-card ag-row is-tap tfx-press" style={{"--c":"var(--green)"}} onClick={()=>{slideDirRef.current=0;setTab("weight");}}>
                     <span className="ag-tile"><Icon name="scale" size={18}/></span>
@@ -1437,7 +1433,7 @@ export default function Athlete(){
                     </div>
                   );
                   const _items=[
-                    {time:"9:00am",label:_day==="Mon"?"Mindset Monday":_day==="Fri"?"Fellowship Friday":"Pre-class",detail:_day==="Mon"?"Pre-class · mindset session with Coach Ant & Kevin":_day==="Fri"?"Pre-class · devotional & discussion with Coach Ant":"30 min · sign-in · stretch prep",color:_day==="Mon"?GOLD:_day==="Fri"?PUR:"#708090",dur:"30 min"},
+                    {time:"9:00am",label:_day==="Mon"?"Mindset Monday":_day==="Fri"?"Fellowship Friday":"Pre-class",detail:_day==="Mon"?"Pre-class · mindset session led by Kevin":_day==="Fri"?"Pre-class · devotional & discussion with Coach Ant":"30 min · sign-in · stretch prep",color:_day==="Mon"?GOLD:_day==="Fri"?PUR:"#708090",dur:"30 min"},
                     {time:"9:30am",label:"Stretch & mobility",detail:"10 min · dynamic stretching · all athletes together",color:GREEN,dur:"10 min"},
                     {time:"9:40am",label:"Run",detail:"40–50 min · all 4 groups · hand positions enforced · leaders set pace",color:"#854F0B",dur:"40–50 min"},
                     {time:"10:30am",label:"Weight room",detail:"30–50 min · 2 groups Tier 1 · 1 group Tier 2 · 1 group Tier 3",color:PUR,dur:"30–50 min"},
