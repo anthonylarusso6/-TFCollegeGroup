@@ -22,14 +22,22 @@ function relTime(dateStr, createdAt) {
 
 export default function TeamPRFeed({ athletes = [], currentAthleteId = null, compact = false, onSeeAll = null }) {
   const [events, setEvents] = useState(null);
+  // Only your own group's PRs. No group yet (or no athlete signed in): the whole team.
+  const me = athletes.find((a) => a.id === currentAthleteId);
+  const myGroup = me && me.group_idx != null ? me.group_idx : null;
+  const teamIds = myGroup == null ? null : athletes.filter((a) => a.group_idx === myGroup).map((a) => a.id);
+  const teamKey = teamIds ? teamIds.slice().sort().join(",") : "all";
 
   useEffect(() => {
+    if (myGroup != null && !teamIds.length) return;
+    setEvents(null);
     let alive = true;
     (async () => {
       try {
         const data = await fetchAll(() => supabase
           .from("pr_log")
           .select("id,athlete_id,lift,weight,reps,date,created_at")
+          .in("athlete_id", teamIds || athletes.map((a) => a.id))
           .order("date", { ascending: true })
           .order("created_at", { ascending: true })
           .order("id", { ascending: true }));
@@ -41,7 +49,7 @@ export default function TeamPRFeed({ athletes = [], currentAthleteId = null, com
       } catch (e) { if (alive) setEvents([]); }
     })();
     return () => { alive = false; };
-  }, []);
+  }, [teamKey, athletes.length]);
 
   const aMap = {};
   athletes.forEach(a => { aMap[a.id] = a; });
@@ -51,8 +59,8 @@ export default function TeamPRFeed({ athletes = [], currentAthleteId = null, com
   const Header = () => compact ? (
     <div className="af-pr-mini">
       <div>
-        <div className="tfx-eyebrow">Team</div>
-        <b>Recent team PRs</b>
+        <div className="tfx-eyebrow">{myGroup != null ? "Group " + (myGroup + 1) : "Team"}</div>
+        <b>{myGroup != null ? "Recent group PRs" : "Recent team PRs"}</b>
       </div>
       {onSeeAll && all.length > 0 && (
         <button className="tfx-btn-ghost tfx-press af-pr-all" onClick={onSeeAll}>See all →</button>
@@ -61,8 +69,8 @@ export default function TeamPRFeed({ athletes = [], currentAthleteId = null, com
   ) : (
     <header className="tfx-hb-head">
       <div>
-        <div className="tfx-eyebrow">Team</div>
-        <h2>Team PR feed</h2>
+        <div className="tfx-eyebrow">{myGroup != null ? "Group " + (myGroup + 1) : "Team"}</div>
+        <h2>{myGroup != null ? "Group PR feed" : "Team PR feed"}</h2>
         <p className="af-sub">Every new record, as it happens.</p>
       </div>
     </header>
