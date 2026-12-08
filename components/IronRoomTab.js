@@ -1,3 +1,4 @@
+import { fetchAll } from "../lib/fetchAll";
 import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
 import Icon from "./Icon";
@@ -47,7 +48,8 @@ export default function IronRoomTab({ athletes = [] }) {
   const load = async () => {
     setLoading(true); setLoadErr("");
     try {
-      const { data, error } = await supabase.from("pr_log").select("id,athlete_id,lift,weight,reps,date,created_at,set_num");
+      let data = null, error = null;
+      try { data = await fetchAll(() => supabase.from("pr_log").select("id,athlete_id,lift,weight,reps,date,created_at,set_num").order("id")); } catch (e) { error = e; }
       if (error) throw error;
       setRows(data || []);
     } catch (e) { setRows([]); setLoadErr("Couldn't load lifts. Check your connection and refresh."); }

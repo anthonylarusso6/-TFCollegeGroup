@@ -1,4 +1,5 @@
 // v1776642403
+import { fetchAll } from "../lib/fetchAll";
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import { passkeyAvailable, passkeySignIn, passkeyRegister, rememberPasskey, isCancel, passkeyErrorText, passkeyServerLogin, passkeyLoginText, passkeyCount, keepPasskeyReady } from "../lib/passkey";
 // useLayoutEffect warns during SSR; fall back to useEffect on the server.
@@ -239,7 +240,7 @@ export default function Coach(){
     // Secondary data loads at the same time, without blocking the first screen.
     await Promise.all([
       (async()=>{try{const{data}=await supabase.from("weight_log").select("*").order("date",{ascending:false});if(data)setWeightLogs(data);}catch(e){}})(),
-      (async()=>{try{const{data}=await supabase.from("pr_log").select("*").order("date",{ascending:false});if(data)setPrLogs(data);}catch(e){}})(),
+      (async()=>{try{const{data}=await {data:await fetchAll(()=>supabase.from("pr_log").select("*").order("date",{ascending:false}).order("id",{ascending:false}))};if(data)setPrLogs(data);}catch(e){}})(),
       (async()=>{try{const{data}=await supabase.from("announcements").select("day,message").eq("type","anvil_prize").eq("active",true);if(data){const m={};data.forEach(r=>{try{m[r.day]=JSON.parse(r.message);}catch(e){}});setAnvilPrizes(m);}}catch(e){}})(),
       loadMusicVotes(),
     ]);

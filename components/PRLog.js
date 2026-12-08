@@ -10,7 +10,8 @@ import { Skeleton, SkeletonList } from "./Skeleton";
 import { hSuccess } from "../lib/haptics";
 import { pulseMood } from "../lib/ambient";
 import { smoothPath } from "../lib/chart";
-import { DAYS, DAY_LABELS, TIERS, pd, fmtD, BAND_COLORS, MB_WEIGHTS, KB_COLORS, epley, VERT_LIFTS, isVert, loadProgram, parseSets, todayET, setsFor, isTopSetLift, heaviest, weightPresets, centerPreset, velocityTarget, normVel } from "../lib/lifting";
+import { fetchAll } from "../lib/fetchAll";
+import { isNewPR, prMetric, DAYS, DAY_LABELS, TIERS, pd, fmtD, BAND_COLORS, MB_WEIGHTS, KB_COLORS, epley, VERT_LIFTS, isVert, loadProgram, parseSets, todayET, setsFor, isTopSetLift, heaviest, weightPresets, centerPreset, velocityTarget, normVel } from "../lib/lifting";
 
 // Gender-specific T&F reference standards
 const CATS_M=[
@@ -106,9 +107,9 @@ export default function PRLog({athleteId,gender,onNavigate}){
   const loadLogs=async(quiet)=>{
     if(!athleteId)return;
     try{
-      const{data,error}=await supabase.from("pr_log").select("*").eq("athlete_id",athleteId)
-        .order("date",{ascending:false});
-      if(error){if(!quiet)setLoadError(error.message);return;}
+      let data;
+      try{data=await fetchAll(()=>supabase.from("pr_log").select("*").eq("athlete_id",athleteId).order("date",{ascending:false}).order("id",{ascending:false}));}
+      catch(error){if(!quiet)setLoadError(error.message||String(error));return;}
       const grouped={};
       (data||[]).forEach(r=>{
         if(!grouped[r.lift])grouped[r.lift]=[];
@@ -131,7 +132,7 @@ export default function PRLog({athleteId,gender,onNavigate}){
     if(view!=="dashboard"||teamLoaded||!athleteId)return;
     (async()=>{
       try{
-        const{data}=await supabase.from("pr_log").select("athlete_id,lift,weight,reps");
+        const data=await fetchAll(()=>supabase.from("pr_log").select("athlete_id,lift,weight,reps").order("id"));
         setTeamPrLogs(data||[]);
       }catch(e){}
       try{
@@ -205,8 +206,7 @@ export default function PRLog({athleteId,gender,onNavigate}){
     if(!inp.weight)return;
     const repsVal=inp.reps||(targetReps!=null?String(targetReps):"");
     // Snapshot the current best BEFORE inserting, so we can tell if this set is a PR.
-    const prevOrmPR=getOrmPR(liftName);
-    const prevWeightPR=getPR(liftName);
+    const priorRows=(logs[liftName]||[]).slice();
     const liftObj=todayLifts.find(l=>l.name===liftName);
     const it=liftObj?.inputType||"weight";
     const vertLift=isVert(liftName);
@@ -234,9 +234,11 @@ export default function PRLog({athleteId,gender,onNavigate}){
       if(liftObj&&setNum>=setsOf(liftObj).length)setReopened(s=>{const n=new Set(s);n.delete(keyOf(liftName));return n;});
       setSaving(null);setSaved(liftName);setTimeout(()=>setSaved(null),2000);hSuccess();
       // New PR? Only celebrate when beating an existing best (avoids confetti on every first-ever log).
-      let prHit=null;
-      if(higherIsBetter){ if(prevWeightPR!=null&&newWeight>prevWeightPR)prHit={value:newWeight,unit:metricUnit}; }
-      else if(prevOrmPR!=null&&newOrm>prevOrmPR)prHit={value:newOrm,unit:"lbs"};
+      // Compared with the best from before today, once per lift per day (sets that
+      // build up during a session don't each pop a new PR).
+      const hb=(l,w)=>{const v=parseFloat(w)||0;return v>0?v:null;};
+      const hit=isNewPR(priorRows,liftName,higherIsBetter?newWeight:inp.weight,higherIsBetter?1:repsVal,todayStr,higherIsBetter?((l,w)=>hb(l,w)):prMetric);
+      const prHit=hit?{value:hit.value,unit:higherIsBetter?metricUnit:"lbs"}:null;
       if(prHit){
         try{if(navigator.vibrate)navigator.vibrate([0,45,55,45,55,90]);}catch(e){}
         setCelebrate({lift:liftName,value:prHit.value,unit:prHit.unit,detail:higherIsBetter?null:("Est. 1RM from "+newWeight+" × "+newReps)});
@@ -274,7 +276,7 @@ export default function PRLog({athleteId,gender,onNavigate}){
   // Best estimated 1RM to date — used for the "NEW PR!" badge so it matches the
   // dashboard's e1RM-based PR definition (not the max raw weight).
   const getOrmPR=(liftName)=>{
-    const ll=logs[liftName]||[];
+    const ll=(logs[liftName]||[]).filter(l=>String(l.date||"").slice(0,10)<todayStr&&(parseInt(l.reps)||1)<=10);
     if(!ll.length)return null;
     return Math.max(...ll.map(l=>epley(parseFloat(l.weight)||0,parseInt(l.reps)||1)));
   };

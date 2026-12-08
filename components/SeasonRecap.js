@@ -1,3 +1,4 @@
+import { fetchAll } from "../lib/fetchAll";
 import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
 import { prEvents } from "../lib/lifting";
@@ -66,7 +67,7 @@ export default function SeasonRecap({ athleteId, athleteName, photoUrl }) {
       try {
         // PRs = real records (a lift's best beating everything before it, once per day) —
         // all of this athlete's history is needed so the first season log isn't a "PR".
-        const { data } = await supabase.from("pr_log").select("id,athlete_id,lift,weight,reps,date,created_at").eq("athlete_id", athleteId);
+        const data = await fetchAll(() => supabase.from("pr_log").select("id,athlete_id,lift,weight,reps,date,created_at").eq("athlete_id", athleteId).order("id"));
         if (data) {
           const season = data.filter(r => String(r.date || "") >= SEASON_START);
           out.prs = prEvents(data).filter(e => String(e.date || "") >= SEASON_START).length;

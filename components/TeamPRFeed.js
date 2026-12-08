@@ -3,6 +3,7 @@ import { supabase } from "../lib/supabase";
 import Icon from "./Icon";
 import { SkeletonList } from "./Skeleton";
 import { prEvents } from "../lib/lifting";
+import { fetchAll } from "../lib/fetchAll";
 
 // PR math lives in lib/lifting (prEvents) so the feed, My Season and the Iron Room agree.
 
@@ -26,13 +27,13 @@ export default function TeamPRFeed({ athletes = [], currentAthleteId = null, com
     let alive = true;
     (async () => {
       try {
-        const { data, error } = await supabase
+        const data = await fetchAll(() => supabase
           .from("pr_log")
           .select("id,athlete_id,lift,weight,reps,date,created_at")
           .order("date", { ascending: true })
-          .order("created_at", { ascending: true });
+          .order("created_at", { ascending: true })
+          .order("id", { ascending: true }));
         if (!alive) return;
-        if (error) { setEvents([]); return; }
         // One PR per athlete + lift + day (every set is logged now), shared with My Season.
         const ev = prEvents(data || []);
         ev.reverse(); // most recent first

@@ -6,7 +6,8 @@ import { hSuccess, hTap, hError } from "../lib/haptics";
 import { GROUP_COLORS, BRACELETS } from "../lib/teams";
 import Icon from "../components/Icon";
 import SpeedMeter from "../components/SpeedMeter";
-import { DAYS, DAY_LABELS, TIERS, KB_COLORS, MB_WEIGHTS, epley, isVert, loadProgram, parseSets, todayET, weekdayET, setsFor, isTopSetLift, heaviest, weightPresets, centerPreset, velocityTarget, normVel } from "../lib/lifting";
+import { fetchAll } from "../lib/fetchAll";
+import { isNewPR, DAYS, DAY_LABELS, TIERS, KB_COLORS, MB_WEIGHTS, epley, isVert, loadProgram, parseSets, todayET, weekdayET, setsFor, isTopSetLift, heaviest, weightPresets, centerPreset, velocityTarget, normVel } from "../lib/lifting";
 
 // ─────────────────────────────────────────────────────────────────────
 // RACK STATION — a shared screen at the rack (built to sit in split view
@@ -669,8 +670,7 @@ export default function Rack() {
   const loadRows = async (ids) => {
     if (!ids.length) { setRows([]); return; }
     try {
-      const { data, error } = await supabase.from("pr_log").select("*").in("athlete_id", ids).order("date", { ascending: false });
-      if (error) throw error;
+      const data = await fetchAll(() => supabase.from("pr_log").select("*").in("athlete_id", ids).order("date", { ascending: false }).order("id", { ascending: false }));
       setRows(data || []);
     } catch (e) { setErr("Couldn't load sets. Check the Wi-Fi."); }
   };
@@ -741,7 +741,7 @@ export default function Rack() {
   const logSet = async (athlete, lift, { weight, reps, setNum, mean_velocity, peak_velocity }) => {
     setBusy(true); setErr("");
     const prior = rowsFor(athlete.id, lift.name);
-    const prevBest = prior.length ? Math.max(...prior.map((r) => metricOf(lift, parseFloat(r.weight) || 0, parseFloat(r.reps) || 1))) : null;
+    const prMet = (l, w, r) => { const rr = parseFloat(r) || 1; if (!higherIsBetter(lift) && lift.inputType !== "rsi" && rr > 10) return null; const v = metricOf(lift, parseFloat(w) || 0, rr); return v > 0 ? v : null; };
     const entry = { athlete_id: athlete.id, lift: lift.name, weight, reps, date: today, day, tier: typeof lift.tier === "number" ? lift.tier : 3, set_num: setNum };
     if (mean_velocity) entry.mean_velocity = mean_velocity;
     if (peak_velocity) entry.peak_velocity = peak_velocity;
@@ -751,8 +751,9 @@ export default function Rack() {
       setRows((rs) => [data, ...rs]);
       hSuccess();
       try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
-      const m = metricOf(lift, weight, reps);
-      if (prevBest != null && m > prevBest) {
+      const hit = isNewPR(prior, lift.name, weight, reps, today, prMet);
+      const m = hit ? hit.value : 0;
+      if (hit) {
         setCelebrate({ name: firstName(athlete.name), lift: lift.name, value: m, unit: lift.inputType === "rsi" ? "RSI" : higherIsBetter(lift) ? "in" : "lbs", detail: higherIsBetter(lift) ? null : `Est. 1RM from ${weight} × ${reps}` });
         pulseMood("celebrate", 3000);
         setTimeout(() => setCelebrate(null), 3000);
