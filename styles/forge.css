@@ -2136,3 +2136,19 @@ html body .rk-main.rk-station { --acc: var(--c, #5b6cff); --acc-soft: rgba(20,24
 .tfx-hb-done .tfx-hb-req, .is-done .tfx-hb-req { display: none; }
 .tfx-hb-edit { justify-self: start; margin-top: 2px; padding: 4px 0; border: 0; background: none; font-family: var(--font-ui); font-size: 12.5px; font-weight: 650; color: var(--tx3); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .tfx-hb-days.is-class { grid-template-columns: repeat(4, 1fr); }
+
+/* Rack: fix a logged set + "you're up" confirmation */
+.rk-tile.is-tap { cursor: pointer; }
+.rk-tile-fix { font-family: var(--font-ui); font-size: 11px; font-weight: 650; color: var(--tx3); text-decoration: underline; text-underline-offset: 2px; }
+.rk-fix .rk-wh-head h2 { font-size: 26px; }
+.rk-up { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: rgba(15,18,28,.55); }
+.rk-up-card { display: grid; justify-items: center; gap: 10px; width: min(520px, 100%); padding: 28px 24px 22px; border-radius: 28px; text-align: center; color: var(--ink);
+  background: var(--c); background: linear-gradient(155deg, color-mix(in srgb, var(--c) 88%, #fff), var(--c) 45%, color-mix(in srgb, var(--c) 62%, #000)); box-shadow: 0 30px 80px -30px rgba(0,0,0,.6); }
+.rk-up-card h2 { margin: 4px 0 0; font-size: clamp(30px, 5vw, 42px); font-weight: 900; letter-spacing: -0.03em; line-height: 1.05; color: var(--ink); }
+.rk-up-card p { margin: 0; font-family: var(--font-ui); font-size: 15px; opacity: .85; }
+.rk-up-av .rk-av.is-big { width: 96px; height: 96px; font-size: 38px; box-shadow: 0 0 0 5px rgba(255,255,255,.85); }
+.rk-up-go { width: 100%; min-height: 64px; margin-top: 8px; border-radius: 20px; font-size: 19px; font-weight: 800; color: #111; background: #fff; border: 0; }
+.rk-up-others { display: grid; gap: 8px; width: 100%; margin-top: 6px; }
+.rk-up-others small { font-family: var(--font-ui); font-size: 13px; opacity: .85; }
+.rk-up-others > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.rk-up-others .rk-mate { background: rgba(255,255,255,.9); color: #111; }

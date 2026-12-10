@@ -404,7 +404,7 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy, onVel }) {
 
 // The working sets as big tiles: what was lifted, how fast, and the change
 // from the same set last session (the progress athletes and coaches look for).
-function SetTiles({ lift, sets, today, last }) {
+function SetTiles({ lift, sets, today, last, onPick }) {
   const num = (x) => parseFloat(x) || 0;
   return (
     <div className="rk-tiles">
@@ -414,7 +414,8 @@ function SetTiles({ lift, sets, today, last }) {
         const v = r ? num(r.mean_velocity || r.peak_velocity) : 0, pv = prev ? num(prev.mean_velocity || prev.peak_velocity) : 0;
         const dV = v && pv ? Math.round((v - pv) * 100) / 100 : null;
         return (
-          <div key={si} className={"rk-tile" + (r ? " is-done" : si === today.length ? " is-next" : "")}>
+          <div key={si} className={"rk-tile" + (r ? " is-done is-tap" : si === today.length ? " is-next" : "")}
+            {...(r && onPick ? { role: "button", tabIndex: 0, "aria-label": "Fix this set", onClick: () => { hTap(); onPick(r, si); } } : {})}>
             <div className="rk-tile-top"><span>{st.work ? "Working set " + (si + 1) : "Set " + (si + 1)}</span><em>{st.label} reps</em></div>
             {r ? (<>
               <b className="tfx-num">{r.weight}<small> × {r.reps}</small></b>
@@ -423,6 +424,7 @@ function SetTiles({ lift, sets, today, last }) {
                 {dW != null && dW !== 0 && <span className={dW > 0 ? "is-up" : "is-down"}>{dW > 0 ? "+" : ""}{dW} lb</span>}
                 {dV != null && dV !== 0 && <span className={dV > 0 ? "is-up" : "is-down"}>{dV > 0 ? "+" : ""}{dV.toFixed(2)} m/s</span>}
               </div>
+              {onPick && <small className="rk-tile-fix">Tap to fix</small>}
             </>) : (<>
               <b className={"tfx-num" + (prev ? " is-empty" : " is-target")}>{prev ? prev.weight : st.label}<small>{prev ? " × " + prev.reps : " reps"}</small></b>
               <div className="rk-tile-sub">{prev ? "last time" + (num(prev.mean_velocity) ? " · " + num(prev.mean_velocity).toFixed(2) + " m/s" : "") : si === today.length ? "Up next · target" : "Target"}</div>
@@ -576,7 +578,10 @@ export default function Rack() {
   // Who's on this rack today, per group, kept on this iPad and cleared each new day:
   // { day: "YYYY-MM-DD", teams: { g0: [athleteId, ...] } }
   const [lineup, setLineup] = useState({ day: "", teams: {} });
-  const [editWho, setEditWho] = useState(false); // team readiness + weather (group averages only)
+  const [editWho, setEditWho] = useState(false);
+  const [fixSet, setFixSet] = useState(null); // { row, si, lift, from } — delete or move a logged set
+  const [fixBusy, setFixBusy] = useState(false);
+  const [confirmUp, setConfirmUp] = useState(null); // athlete id the rack just handed off to // team readiness + weather (group averages only)
   const [inBrowser, setInBrowser] = useState(false); // opened in Safari, not as the Home Screen app
   useEffect(() => {
     try {
@@ -772,11 +777,29 @@ export default function Rack() {
     if (!autoNext) return;
     const t = setInterval(() => {
       setTick((x) => x + 1);
-      if (Date.now() >= autoNext.until) { setWho(autoNext.id); setAutoNext(null); setToast(null); setErr(""); hTap(); }
+      if (Date.now() >= autoNext.until) { setWho(autoNext.id); setConfirmUp(autoNext.id); setAutoNext(null); setToast(null); setErr(""); hTap(); }
     }, 500);
     return () => clearInterval(t);
   }, [autoNext]);
   const AUTO_MS = 10000;
+  const deleteSet = async (row) => {
+    setFixBusy(true);
+    try { const { error } = await supabase.from("pr_log").delete().eq("id", row.id); if (error) throw error; setRows((rs) => rs.filter((r) => r.id !== row.id)); setFixSet(null); hSuccess(); }
+    catch (e) { setErr("Couldn't delete that set. Check the Wi-Fi and try again."); }
+    setFixBusy(false);
+  };
+  const moveSet = async (row, to) => {
+    setFixBusy(true);
+    try {
+      const setNum = rowsFor(to.id, row.lift).filter((r) => String(r.date).slice(0, 10) === today).length + 1;
+      const { data, error } = await supabase.from("pr_log").update({ athlete_id: to.id, set_num: setNum }).eq("id", row.id).select().single();
+      if (error) throw error;
+      setRows((rs) => rs.map((r) => (r.id === row.id ? (data || { ...r, athlete_id: to.id, set_num: setNum }) : r)));
+      setFixSet(null); hSuccess();
+      showToast({ text: `Moved to ${firstName(to.name)}`, sub: `${row.lift} · ${row.weight} × ${row.reps}`, undoId: null, from: null });
+    } catch (e) { setErr("Couldn't move that set. Check the Wi-Fi and try again."); }
+    setFixBusy(false);
+  };
   const undo = async (id) => {
     setAutoNext(null);
     try { await supabase.from("pr_log").delete().eq("id", id); setRows((rs) => rs.filter((r) => r.id !== id)); setToast(null); } catch (e) { setErr("Couldn't undo. Try again."); }
@@ -794,6 +817,56 @@ export default function Rack() {
         <meta name="apple-mobile-web-app-title" content="TF Rack" key="apptitle" />
         <meta name="theme-color" content="#eef0f4" key="themecolor" />
       </Head>
+
+      {fixSet && team && (
+        <div className="rk-wh" role="dialog" aria-modal="true" aria-label="Fix this set" onClick={() => !fixBusy && setFixSet(null)}>
+          <div className="rk-wh-card rk-fix" style={{ "--c": team.color, "--ink": inkOn(team.color) }} onClick={(e) => e.stopPropagation()}>
+            <header className="rk-wh-head">
+              <div>
+                <div className="rk-hero-eyebrow">{firstName(fixSet.from.name)} · {fixSet.lift.name} · set {fixSet.si + 1}</div>
+                <h2 className="tfx-num">{fixSet.row.weight} × {fixSet.row.reps}{fixSet.row.mean_velocity ? ` · ${Number(fixSet.row.mean_velocity).toFixed(2)} m/s` : ""}</h2>
+              </div>
+              <button className="rk-wh-x tfx-press" onClick={() => setFixSet(null)} aria-label="Close"><Icon name="xCircle" size={26} color="currentColor" /></button>
+            </header>
+            <div className="rk-wh-body">
+              <div className="rk-wh-sec">
+                <div className="rk-wh-sec-head"><span className="tfx-eyebrow">Wrong person? Move it to</span></div>
+                <div className="rk-wh-grid">
+                  {team.members.filter((a) => a.id !== fixSet.from.id).map((a) => (
+                    <button key={a.id} type="button" className="rk-wh-chip tfx-press" disabled={fixBusy} onClick={() => moveSet(fixSet.row, a)}><Avatar a={a} /><span>{a.name}</span><i aria-hidden="true"><Icon name="chevronRight" size={18} color="currentColor" /></i></button>
+                  ))}
+                </div>
+              </div>
+            </div>
+            <footer className="rk-wh-foot">
+              <button className="ir-mini is-danger tfx-press" disabled={fixBusy} onClick={() => deleteSet(fixSet.row)}>Delete this set</button>
+              <button className="tfx-btn tfx-press rk-wh-save" onClick={() => setFixSet(null)}>Keep it</button>
+            </footer>
+          </div>
+        </div>
+      )}
+
+      {confirmUp && team && (() => {
+        const a = team.members.find((m) => m.id === confirmUp);
+        if (!a) return null;
+        return (
+          <div className="rk-up" role="dialog" aria-modal="true" aria-label="Who is up next" style={{ "--c": team.color, "--ink": inkOn(team.color) }}>
+            <div className="rk-up-card">
+              <div className="rk-hero-eyebrow">Next on the rack</div>
+              <span className="rk-up-av"><Avatar a={a} big /></span>
+              <h2>{firstName(a.name)}, you're up</h2>
+              <p>Confirm it's you before you log.</p>
+              <button className="tfx-btn tfx-press rk-up-go" onClick={() => { hSuccess(); setConfirmUp(null); }}>I'm {firstName(a.name)}, let's go</button>
+              <div className="rk-up-others">
+                <small>Someone else is at the rack?</small>
+                <div>{team.members.filter((m) => m.id !== a.id).map((m) => (
+                  <button key={m.id} className="rk-mate tfx-press" onClick={() => { hTap(); setWho(m.id); setConfirmUp(null); }}><Avatar a={m} /><span>{firstName(m.name)}</span></button>
+                ))}</div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {editWho && team && (
         <WhoHere team={team} teams={teams} onClose={() => setEditWho(false)}
@@ -980,7 +1053,7 @@ export default function Rack() {
                     </div>
                     {done && <span className="rk-donebadge">✓ Done</span>}
                   </header>
-                  <SetTiles lift={lift} sets={sets} today={tdy} last={lastFor(athlete.id, lift.name)} />
+                  <SetTiles lift={lift} sets={sets} today={tdy} last={lastFor(athlete.id, lift.name)} onPick={(r, si) => setFixSet({ row: r, si, lift, from: athlete })} />
                   {done && <p className="rk-after"><Icon name="smartphone" size={16} color="currentColor" /> Rack work done. Log your accessories in the Iron Room on your phone.</p>}
                   <Entry key={athlete.id + "|" + lift.name + "|" + tdy.length} lift={lift} sets={sets} today={tdy} last={lastFor(athlete.id, lift.name)} busy={busy} onVel={setLiveVel}
                     onLog={(p) => logSet(athlete, lift, p)}

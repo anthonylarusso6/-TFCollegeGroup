@@ -1295,6 +1295,38 @@ export default function Athlete(){
               <div className="tfx ag-stack">
                 <WellnessHomeCard onOpen={()=>{slideDirRef.current=0;setTab("wellness");}}/>
                 <WeekSchedule now={nowEST()} season={seasonInfo} before={isBeforeSeason(seasonInfo)} firstClass={isBeforeSeason(seasonInfo)?firstClassAt(seasonInfo):null}/>
+                {/* Notifications: big and near the top until they're on */}
+                {(notifCard==="idle"||notifCard==="ios-browser"||notifCard==="denied")&&(
+                  <section className="tfx-card ag-notif" aria-label="Turn on notifications">
+                    <div className="ag-notif-top">
+                      <span className="ag-notif-ic"><Icon name={notifCard==="denied"?"bellOff":"bell"} size={24}/></span>
+                      <div>
+                        <b>{notifCard==="denied"?"Notifications are blocked":"Turn on notifications"}</b>
+                        <small>Class reminders on your lock screen</small>
+                      </div>
+                    </div>
+                    <ul className="ag-notif-times">
+                      <li><b>Mon &amp; Fri 8:50</b><span>Weigh in before lifting</span></li>
+                      <li><b>Tue &amp; Thu 9:20</b><span>Session starts soon</span></li>
+                      <li><b>11:15</b><span>Log weight, accessories, habits</span></li>
+                    </ul>
+                    {notifCard==="idle"&&<button className="tfx-btn tfx-press ag-notif-go" onClick={enableProfileNotif} disabled={notifLoading}>{notifLoading?"Turning on…":"Turn on notifications"}</button>}
+                    {notifCard==="ios-browser"&&(
+                      <ol className="ag-notif-steps">
+                        <li>Tap <strong>Share</strong> (the square with the arrow) at the bottom of Safari</li>
+                        <li>Tap <strong>Add to Home Screen</strong>, then <strong>Add</strong></li>
+                        <li>Open <strong>TF College</strong> from your Home Screen and tap <strong>Turn on notifications</strong> here</li>
+                      </ol>
+                    )}
+                    {notifCard==="denied"&&(
+                      <ol className="ag-notif-steps">
+                        <li>Open your iPhone <strong>Settings</strong> → <strong>Notifications</strong></li>
+                        <li>Tap <strong>TF College</strong> and turn on <strong>Allow Notifications</strong></li>
+                        <li>Come back here and pull down to refresh</li>
+                      </ol>
+                    )}
+                  </section>
+                )}
                 {weightLoggedToday===false&&(
                   <button className="tfx-card ag-row is-tap tfx-press" style={{"--c":"var(--green)"}} onClick={()=>{slideDirRef.current=0;setTab("weight");}}>
                     <span className="ag-tile"><Icon name="scale" size={18}/></span>
@@ -1313,29 +1345,6 @@ export default function Athlete(){
                 <div className="ag-slot">
                   <TeamPRFeed athletes={athletes} currentAthleteId={selectedAthlete.id} compact onSeeAll={()=>{slideDirRef.current=0;setTab("prfeed");}}/>
                 </div>
-                {/* Push notification setup card — shown until enabled */}
-                {notifCard==="idle"&&(
-                  <div className="tfx-card ag-row">
-                    <span className="ag-tile"><Icon name="bell" size={18}/></span>
-                    <span className="ag-row-txt"><b>Lock screen reminders</b><small>Get notified to log weight on class days</small></span>
-                    <button className="tfx-btn-ghost tfx-press ag-mini" onClick={enableProfileNotif} disabled={notifLoading}>{notifLoading?"…":"Enable"}</button>
-                  </div>
-                )}
-                {notifCard==="ios-browser"&&(
-                  <div className="tfx-card ag-card">
-                    <div className="ag-row is-flat">
-                      <span className="ag-tile"><Icon name="bell" size={18}/></span>
-                      <span className="ag-row-txt"><b>Get lock screen reminders</b><small>Then tap Enable inside the app to get notifications</small></span>
-                    </div>
-                    <p className="ag-p">On iPhone, add this app to your Home Screen first: tap <strong>Share</strong> → <strong>Add to Home Screen</strong> → open from there.</p>
-                  </div>
-                )}
-                {notifCard==="denied"&&(
-                  <div className="tfx-card ag-row">
-                    <span className="ag-tile"><Icon name="bellOff" size={18}/></span>
-                    <span className="ag-row-txt"><b>Notifications blocked</b><small>Enable in your browser or phone settings · Settings → Safari/Chrome</small></span>
-                  </div>
-                )}
                 {bioAvail&&!bioCredId&&(
                   <div className="tfx-card ag-card">
                     <div className="ag-row is-flat">
