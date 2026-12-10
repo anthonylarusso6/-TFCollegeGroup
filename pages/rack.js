@@ -473,7 +473,7 @@ function BraceletHero({ team, athlete, verse, day, setDay }) {
   return (
     <header className="rk-hero" style={{ "--ink": ink }}>
       <div className="rk-hero-main">
-        <div className="rk-hero-eyebrow">{team.label}{team.bracelet ? " · " + team.bracelet.color + " bracelet" : ""} · now lifting</div>
+        <div className="rk-hero-eyebrow">{DAY_LABELS[day] || day} · {team.label}{team.bracelet ? " · " + team.bracelet.color + " bracelet" : ""}</div>
         <h1>{athlete.name}</h1>
         {verse && <blockquote>“{verse.text}” <cite>{verse.ref}</cite></blockquote>}
       </div>
@@ -483,7 +483,6 @@ function BraceletHero({ team, athlete, verse, day, setDay }) {
           <rect x="4" y="6" width="112" height="32" rx="16" fill="none" stroke="#000" strokeOpacity=".18" strokeWidth="2" />
           {team.bracelet && <text x="60" y="26.5" textAnchor="middle" fill={ink} fillOpacity=".85" fontSize="9" fontWeight="700" fontFamily="system-ui">{team.bracelet.ref}</text>}
         </svg>
-        <div className="rk-days rk-dayonly">{DAY_LABELS[day] || day}</div>
       </div>
     </header>
   );
@@ -958,6 +957,20 @@ export default function Rack() {
             return (
               <div className="rk-work">
                 <section className={"tfx-card rk-lift" + (done ? " is-done" : "")} style={{ "--t": tier.c }}>
+                  {lifts.length > 1 && (
+                    <nav className="rk-ltabs" aria-label="Barbell lifts today">
+                      {lifts.map((l) => {
+                        const n = setsOf(l).length, d = Math.min(n, todayFor(athlete.id, l.name).length), fin = liftDone(athlete.id, l);
+                        return (
+                          <button key={l.name} className={"rk-ltab tfx-press" + (l.name === lift.name ? " is-on" : "") + (fin ? " is-fin" : "")} aria-pressed={l.name === lift.name}
+                            onClick={() => { hTap(); setLiftSel((s) => ({ ...s, [athlete.id]: l.name })); }}>
+                            <span>{l.name.replace(/^Barbell /i, "")}</span>
+                            <small className="tfx-num">{fin ? "Done" : `${d}/${n}`}</small>
+                          </button>
+                        );
+                      })}
+                    </nav>
+                  )}
                   <header className="rk-lift-head">
                     <div>
                       <span className="ir-tier"><i />{tier.chip}</span>
@@ -984,21 +997,6 @@ export default function Rack() {
                     const prevV = prevRow ? parseFloat(prevRow.mean_velocity || prevRow.peak_velocity) || 0 : 0;
                     return <SpeedGauge lift={lift} value={shown} prev={prevV} label={typing ? "Set " + (tdy.length + 1) + " · typing" : lastLogged ? "Set " + tdy.length + " logged" : "Waiting for set 1"} />;
                   })()}
-                  {lifts.length > 1 && (
-                    <section className="tfx-card rk-list" aria-label="Barbell lifts today">
-                      <div className="tfx-eyebrow rk-list-head">Barbell lifts</div>
-                      {lifts.map((l) => {
-                        const t = TIERS[l.tier] || TIERS[1];
-                        const n = setsOf(l).length, d = Math.min(n, todayFor(athlete.id, l.name).length), fin = liftDone(athlete.id, l);
-                        return (
-                          <button key={l.name} className={"rk-row tfx-press" + (l.name === lift.name ? " is-on" : "") + (fin ? " is-fin" : "")} style={{ "--t": t.c }} onClick={() => { hTap(); setLiftSel((s) => ({ ...s, [athlete.id]: l.name })); }}>
-                            <span className="rk-row-name">{l.name}<small>{l.sets}</small></span>
-                            <span className="rk-dots" aria-label={`${fin ? n : d} of ${n} sets`}>{Array.from({ length: n }).map((_, k) => <i key={k} className={fin || k < d ? "is-on" : ""} />)}</span>
-                          </button>
-                        );
-                      })}
-                    </section>
-                  )}
                   {accessories.length > 0 && <PhoneCard accessories={accessories} day={day} />}
                 </div>
               </div>

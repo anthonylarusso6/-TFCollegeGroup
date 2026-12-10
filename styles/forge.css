@@ -2010,3 +2010,33 @@ html.tf-lite[data-theme="light"], html.tf-lite[data-theme="light"] body { backgr
 .ir-dayonly b { font-size: 17px; font-weight: 800; color: var(--tx); }
 .ir-dayonly small { flex-basis: 100%; font-family: var(--font-ui); font-size: 12.5px; color: var(--tx3); }
 .rk-dayonly { padding: 8px 16px; border-radius: 12px; font-family: var(--font-ui); font-size: 14px; font-weight: 750; color: var(--ink); background: rgba(0,0,0,.2); background: color-mix(in srgb, #000 22%, transparent); }
+
+/* ---- Rack lifting screen: tighter, one screen on a landscape iPad ---- */
+.rk-ltabs { display: flex; gap: 6px; margin: -4px 0 12px; padding: 4px; border-radius: 14px; background: var(--field, #f2f3f6); overflow-x: auto; scrollbar-width: none; }
+.rk-ltabs::-webkit-scrollbar { display: none; }
+.rk-ltab { flex: 1 1 0; min-width: 110px; display: grid; gap: 1px; justify-items: center; padding: 8px 10px; border: 0; border-radius: 11px; cursor: pointer; background: transparent; color: var(--tx2); font-family: var(--font-brand); font-size: 15px; font-weight: 750; }
+.rk-ltab span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.rk-ltab small { font-family: var(--font-ui); font-size: 11.5px; font-weight: 700; color: var(--tx3); }
+.rk-ltab.is-on { background: #fff; color: var(--tx); box-shadow: 0 1px 2px rgba(20,24,40,.08), 0 4px 12px rgba(20,24,40,.06); }
+.rk-ltab.is-fin small { color: var(--green); }
+.rk-station .rk-hero { padding: 16px 22px; align-items: center; }
+.rk-station .rk-hero h1 { font-size: clamp(28px, 3.6vw, 40px); }
+.rk-station .rk-hero blockquote { font-size: 15px; }
+.rk-station .rk-band { width: 120px; }
+.rk-station .rk-gauge { gap: 2px; padding: 12px 14px; }
+.rk-station .rk-gauge svg { max-width: 230px; }
+.rk-station .rk-gauge-read b { font-size: 28px; }
+.rk-station .rk-rot-row { padding: 5px 8px; }
+.rk-station .rk-phone { gap: 8px; padding: 12px 14px; }
+.rk-station .rk-phone-foot img { width: 64px; height: 64px; }
+@media (min-width: 880px) {
+  .rk-station .rk-lift .rk-meter { display: none; } /* the big gauge on the right shows the speed */
+  .rk-station .rk-vel { grid-template-columns: minmax(0, 220px); }
+  .rk-main.rk-station { gap: 12px; padding-top: 12px; }
+}
+@media (max-width: 879px) {
+  .rk-station .rk-hero blockquote, .rk-station .rk-lift .ir-tier, .rk-station .rk-lift .ir-rx { display: none; }
+  .rk-station .rk-hero { padding: 12px 16px; }
+  .rk-station .rk-lift { padding-top: 12px; }
+  .rk-station .rk-lift-head h2 { margin-top: 0; }
+}
