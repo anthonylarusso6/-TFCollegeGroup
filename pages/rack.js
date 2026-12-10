@@ -581,7 +581,9 @@ export default function Rack() {
   const [editWho, setEditWho] = useState(false);
   const [fixSet, setFixSet] = useState(null); // { row, si, lift, from } — delete or move a logged set
   const [fixBusy, setFixBusy] = useState(false);
-  const [confirmUp, setConfirmUp] = useState(null); // athlete id the rack just handed off to // team readiness + weather (group averages only)
+  const [confirmUp, setConfirmUp] = useState(null); // athlete id the rack just handed off to
+  const [upLeaving, setUpLeaving] = useState(false);
+  const closeUp = () => { setUpLeaving(true); setTimeout(() => { setConfirmUp(null); setUpLeaving(false); }, 420); }; // team readiness + weather (group averages only)
   const [inBrowser, setInBrowser] = useState(false); // opened in Safari, not as the Home Screen app
   useEffect(() => {
     try {
@@ -850,17 +852,17 @@ export default function Rack() {
         const a = team.members.find((m) => m.id === confirmUp);
         if (!a) return null;
         return (
-          <div className="rk-up" role="dialog" aria-modal="true" aria-label="Who is up next" style={{ "--c": team.color, "--ink": inkOn(team.color) }}>
+          <div className={"rk-up" + (upLeaving ? " is-leaving" : "")} role="dialog" aria-modal="true" aria-label="Who is up next" style={{ "--c": team.color, "--ink": inkOn(team.color) }}>
             <div className="rk-up-card">
               <div className="rk-hero-eyebrow">Next on the rack</div>
               <span className="rk-up-av"><Avatar a={a} big /></span>
               <h2>{firstName(a.name)}, you're up</h2>
               <p>Confirm it's you before you log.</p>
-              <button className="tfx-btn tfx-press rk-up-go" onClick={() => { hSuccess(); setConfirmUp(null); }}>I'm {firstName(a.name)}, let's go</button>
+              <button className="tfx-btn tfx-press rk-up-go" disabled={upLeaving} onClick={() => { hSuccess(); closeUp(); }}>I'm {firstName(a.name)}, let's go</button>
               <div className="rk-up-others">
                 <small>Someone else is at the rack?</small>
                 <div>{team.members.filter((m) => m.id !== a.id).map((m) => (
-                  <button key={m.id} className="rk-mate tfx-press" onClick={() => { hTap(); setWho(m.id); setConfirmUp(null); }}><Avatar a={m} /><span>{firstName(m.name)}</span></button>
+                  <button key={m.id} className="rk-mate tfx-press" onClick={() => { hTap(); setWho(m.id); closeUp(); }}><Avatar a={m} /><span>{firstName(m.name)}</span></button>
                 ))}</div>
               </div>
             </div>
@@ -994,7 +996,7 @@ export default function Rack() {
             })}
           </nav>
 
-          <BraceletHero team={team} athlete={athlete} verse={verse} day={day} setDay={setDay} />
+          <BraceletHero key={athlete.id} team={team} athlete={athlete} verse={verse} day={day} setDay={setDay} />
 
           {toast && (
             <div className="tfx-card rk-toast" role="status">

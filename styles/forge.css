@@ -2152,3 +2152,16 @@ html body .rk-main.rk-station { --acc: var(--c, #5b6cff); --acc-soft: rgba(20,24
 .rk-up-others small { font-family: var(--font-ui); font-size: 13px; opacity: .85; }
 .rk-up-others > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .rk-up-others .rk-mate { background: rgba(255,255,255,.9); color: #111; }
+/* "You're up": slides in, and zooms away into the lifting screen on confirm */
+.rk-up { animation: rkUpFade .25s ease both; }
+.rk-up .rk-up-card { animation: rkUpIn .38s cubic-bezier(.2,.9,.3,1.2) both; }
+.rk-up.is-leaving { animation: rkUpFadeOut .42s ease both; }
+.rk-up.is-leaving .rk-up-card { animation: rkUpOut .42s cubic-bezier(.5,0,.75,0) both; }
+.rk-up.is-leaving .rk-up-go { background: #1f9d55; color: #fff; }
+.rk-main.rk-station .rk-hero { animation: rkHeroIn .45s ease both; }
+@keyframes rkUpFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes rkUpFadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes rkUpIn { from { opacity: 0; transform: translateY(24px) scale(.94); } to { opacity: 1; transform: none; } }
+@keyframes rkUpOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-30px) scale(1.06); } }
+@keyframes rkHeroIn { from { opacity: .4; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rk-up, .rk-up .rk-up-card, .rk-up.is-leaving, .rk-up.is-leaving .rk-up-card, .rk-main.rk-station .rk-hero { animation: none; } }
