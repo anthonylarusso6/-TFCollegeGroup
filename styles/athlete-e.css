@@ -286,3 +286,9 @@ html[data-theme="light"] .ae-skel { background-image: linear-gradient(90deg, var
 .ir-compound .rk-vel { grid-template-columns: 128px minmax(0, 1fr); gap: 10px; }
 .ir-compound .rk-vel .rk-meter { display: grid; }
 .ir-compound .rk-wt { height: 62px; grid-template-columns: 56px minmax(0, 1fr) 56px; border-radius: 16px; }
+/* Photos: plain grid (iOS drops taps inside CSS columns) */
+.ae-masonry { columns: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; align-items: start; }
+.ae-masonry .ae-ph { margin: 0; -webkit-tap-highlight-color: rgba(0,0,0,.1); touch-action: manipulation; }
+.ae-masonry .ae-ph img { pointer-events: none; aspect-ratio: 1 / 1; object-fit: cover; }
+.ae-lb-x { color: #fff; background: none; border: 0; }
+a.ae-doc { text-decoration: none; color: inherit; }

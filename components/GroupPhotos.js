@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { supabase } from "../lib/supabase";
 import Icon from "./Icon";
 
@@ -54,14 +55,14 @@ export default function GroupPhotos(){
             {driveLinks.map((link,i)=>{
               const d=JSON.parse(link.message||"{}");
               return(
-                <button key={i} type="button" className="ae-doc tfx-press" onClick={()=>window.open(d.url,"_blank")}>
+                <a key={i} className="ae-doc tfx-press" href={d.url} target="_blank" rel="noopener noreferrer">
                   <span className="ae-doc-ico"><Icon name="fileText" size={18}/></span>
                   <span className="ae-doc-txt">
                     <b>{d.title||"Program Document"}</b>
                     <small>{d.description||"Tap to view in Google Drive"}</small>
                   </span>
                   <span className="ae-chev"><Icon name="chevronRight" size={16}/></span>
-                </button>
+                </a>
               );
             })}
           </div>
@@ -95,9 +96,9 @@ export default function GroupPhotos(){
       )}
 
       {/* Fullscreen lightbox */}
-      {selected&&(
+      {selected&&typeof document!=="undefined"&&createPortal(
         <div className="ae-lb" onClick={()=>setSelected(null)} role="dialog" aria-modal="true" aria-label="Photo">
-          <button type="button" className="ae-lb-x" onClick={()=>setSelected(null)} aria-label="Close photo">✕</button>
+          <button type="button" className="ae-lb-x" onClick={()=>setSelected(null)} aria-label="Close photo"><Icon name="xCircle" size={26}/></button>
           <img src={selected.url} alt=""/>
           {selected.caption&&(
             <div className="ae-lb-cap">{selected.caption}</div>
@@ -108,7 +109,7 @@ export default function GroupPhotos(){
             <Icon name="camera" size={15}/> Save photo
           </a>
           <div className="ae-lb-hint">Tap anywhere to close</div>
-        </div>
+        </div>,document.body
       )}
     </div>
   );
