@@ -97,7 +97,7 @@ function PulseStrip({ pulse, lifts, todayAll, athletes, setsOf }) {
       <PulseTile label="Fastest bar today" tone={fast ? "good" : null}
         visual={<MiniGauge value={fast ? fast.v : 0} max={1.2} />}
         big={fast ? fast.v.toFixed(2) : "–"} unit=" m/s" status={fast ? fastName : "Nobody yet"}
-        sub={fast ? `${short(fast.x.lift)}${fast.x.weight ? " · " + fast.x.weight + " lb" : ""}` : "Enter Avg. vel to get on the board"} />
+        sub={fast ? `${short(fast.x.lift)}${fast.x.weight ? " · " + fast.x.weight + " lb" : ""}` : "Enter your best rep speed to get on the board"} />
     </div>
   );
 }
@@ -360,9 +360,9 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy, onVel }) {
           <button type="button" className="rk-fewer" onClick={() => { hTap(); setFewer(true); setR(String(st.target)); }}>Got fewer than {st.target}?</button>
         )}
         <div className="rk-c-block">
-          <div className="rk-c-label"><span>Avg. vel (MPV)</span><em>{vt.target ? "target " + vt.target : "from Vitruve"}</em></div>
+          <div className="rk-c-label"><span>Best rep · Avg. vel (MPV)</span><em>{vt.target ? (/^above /.test(vt.target) ? "stop the set under " + vt.target.slice(6) : "target " + vt.target) : "fastest rep on Vitruve"}</em></div>
           <div className="rk-vel">
-            <label className="rk-vel-val"><input type="number" inputMode="decimal" step="0.01" value={vel} placeholder="0.00" onChange={(e) => setVel(e.target.value)} aria-label="Average velocity in meters per second" /><small>m/s</small></label>
+            <label className="rk-vel-val"><input type="number" inputMode="decimal" step="0.01" value={vel} placeholder="0.00" onChange={(e) => setVel(e.target.value)} aria-label="Average velocity of the fastest rep, meters per second" /><small>m/s</small></label>
             <SpeedMeter lift={lift} value={vel} prev={prevSame ? parseFloat(prevSame.mean_velocity || prevSame.peak_velocity) || 0 : 0} />
           </div>
         </div>

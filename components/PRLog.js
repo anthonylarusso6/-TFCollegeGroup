@@ -786,9 +786,9 @@ export default function PRLog({athleteId,gender,onNavigate}){
                 </div>
                 {repsChips()}
                 <div className="rk-c-block">
-                  <div className="rk-c-label"><span>Avg. vel (MPV)</span><em>{vt.target?"target "+vt.target:"from Vitruve"}</em></div>
+                  <div className="rk-c-label"><span>Best rep · Avg. vel (MPV)</span><em>{vt.target?(/^above /.test(vt.target)?"stop the set under "+vt.target.slice(6):"target "+vt.target):"fastest rep on Vitruve"}</em></div>
                   <div className="rk-vel">
-                    <label className="rk-vel-val"><input type="number" inputMode="decimal" step="0.01" value={inp.vel||""} placeholder="0.00" onChange={e=>setInput(lift.name,"vel",e.target.value)} aria-label="Average velocity in meters per second"/><small>m/s</small></label>
+                    <label className="rk-vel-val"><input type="number" inputMode="decimal" step="0.01" value={inp.vel||""} placeholder="0.00" onChange={e=>setInput(lift.name,"vel",e.target.value)} aria-label="Average velocity of the fastest rep, meters per second"/><small>m/s</small></label>
                     <SpeedMeter lift={lift} value={inp.vel} prev={prevSame?parseFloat(prevSame.mean_velocity||prevSame.peak_velocity)||0:0}/>
                   </div>
                 </div>
