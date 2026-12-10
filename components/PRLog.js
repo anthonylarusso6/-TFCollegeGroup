@@ -59,7 +59,9 @@ const piColor=(score)=>{
 export default function PRLog({athleteId,gender,onNavigate}){
   const _estNow=nowEST();
   const today=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][_estNow.getDay()];
-  const defaultDay=DAYS.includes(today)?today:"Mon";
+  // Only today's session can be logged. On a day off, the next session shows as a preview.
+  const NEXT={Sun:"Mon",Mon:"Mon",Tue:"Tue",Wed:"Thu",Thu:"Thu",Fri:"Fri",Sat:"Mon"};
+  const defaultDay=DAYS.includes(today)?today:(NEXT[today]||"Mon");
   const isClassDay=DAYS.includes(today);
   const[view,setView]=useState("log");
   const[activeDay,setActiveDay]=useState(defaultDay);
@@ -562,12 +564,10 @@ export default function PRLog({athleteId,gender,onNavigate}){
                     <div className="ir-ring-num"><b className="tfx-num">{setsDone}<i>/{totalSets}</i></b><small>sets</small></div>
                   </div>
                 </div>
-                <div className="ir-seg ir-days" role="tablist" aria-label="Training day">
-                  {DAYS.map(d=>(
-                    <button key={d} role="tab" aria-selected={activeDay===d} className={"ir-day tfx-press"+(activeDay===d?" is-on":"")} onClick={()=>setActiveDay(d)}>
-                      {d}{isClassDay&&d===today&&<i className="ir-todaydot" aria-label="today"/>}
-                    </button>
-                  ))}
+                <div className="ir-dayonly">
+                  <span className="ir-pill">{isClassDay?"Today":"Next session"}</span>
+                  <b>{DAY_LABELS[activeDay]||activeDay}</b>
+                  {!isClassDay&&<small>Preview. Logging opens on {DAY_LABELS[activeDay]||activeDay}.</small>}
                 </div>
               </section>
             );
@@ -656,7 +656,7 @@ export default function PRLog({athleteId,gender,onNavigate}){
               );
             };
             const logBtn=(disabled,label=setLabel)=>(<>
-              <button className={"tfx-btn tfx-press ir-log"+(isSaved?" is-saved":"")} disabled={disabled||needReps||isSaving} onClick={()=>saveLog(lift.name,lift.tier,usesTarget?target:null)}>
+              <button className={"tfx-btn tfx-press ir-log"+(isSaved?" is-saved":"")} disabled={!isClassDay||disabled||needReps||isSaving} onClick={()=>saveLog(lift.name,lift.tier,usesTarget?target:null)}>
                 {isSaved?"✓ Logged":isSaving?"Saving…":needReps&&!disabled?"Pick the reps":label+(!disabled&&fixedReps!=null&&usesTarget&&!yardsType?` · ${fixedReps} reps`:"")}
               </button>
               {rowsToday.length>0&&nextIdx<sets.length&&(
@@ -913,7 +913,7 @@ export default function PRLog({athleteId,gender,onNavigate}){
                   <h3>{DAY_LABELS[day]}</h3>
                   {isToday&&<span className="ir-pill">Today</span>}
                   <span className="ir-count">{dayLifts.length} lifts</span>
-                  <button className={(isToday?"tfx-btn":"tfx-btn-ghost")+" tfx-press ir-wgo"} onClick={()=>{setActiveDay(day);setView("log");}}>Log →</button>
+                  {isToday&&<button className="tfx-btn tfx-press ir-wgo" onClick={()=>{setActiveDay(day);setView("log");}}>Log →</button>}
                 </header>
                 {dayLifts.length===0?<p className="ir-hint">No lifts programmed yet.</p>:(
                   <ul className="ir-wlist">

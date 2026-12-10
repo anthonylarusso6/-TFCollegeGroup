@@ -483,9 +483,7 @@ function BraceletHero({ team, athlete, verse, day, setDay }) {
           <rect x="4" y="6" width="112" height="32" rx="16" fill="none" stroke="#000" strokeOpacity=".18" strokeWidth="2" />
           {team.bracelet && <text x="60" y="26.5" textAnchor="middle" fill={ink} fillOpacity=".85" fontSize="9" fontWeight="700" fontFamily="system-ui">{team.bracelet.ref}</text>}
         </svg>
-        <div className="ir-seg rk-days" role="tablist" aria-label="Training day">
-          {DAYS.map((d) => <button key={d} role="tab" aria-selected={day === d} className={"tfx-press" + (day === d ? " is-on" : "")} onClick={() => setDay(d)}>{d}</button>)}
-        </div>
+        <div className="rk-days rk-dayonly">{DAY_LABELS[day] || day}</div>
       </div>
     </header>
   );
@@ -603,7 +601,7 @@ export default function Rack() {
       if (saved && saved.day === todayET() && saved.teams) setLineup(saved);
     } catch (e) {}
     const wd = weekdayET();
-    setDay(DAYS.includes(wd) ? wd : "Mon");
+    setDay(DAYS.includes(wd) ? wd : ({ Sun: "Mon", Wed: "Thu", Sat: "Mon" }[wd] || "Mon"));
     (async () => {
       const p = await loadProgram();
       setProgram(p.program); setPhase(p.phase);

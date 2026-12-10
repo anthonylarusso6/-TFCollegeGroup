@@ -2005,3 +2005,8 @@ html.tf-lite[data-theme="light"], html.tf-lite[data-theme="light"] body { backgr
   .rk-wh-save { min-width: 0; flex: 1; }
   .rk-who-btn { padding: 8px 12px; font-size: 14px; }
 }
+/* Iron Room: only today's session (no day switching) */
+.ir-dayonly { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 10px; }
+.ir-dayonly b { font-size: 17px; font-weight: 800; color: var(--tx); }
+.ir-dayonly small { flex-basis: 100%; font-family: var(--font-ui); font-size: 12.5px; color: var(--tx3); }
+.rk-dayonly { padding: 8px 16px; border-radius: 12px; font-family: var(--font-ui); font-size: 14px; font-weight: 750; color: var(--ink); background: rgba(0,0,0,.2); background: color-mix(in srgb, #000 22%, transparent); }
