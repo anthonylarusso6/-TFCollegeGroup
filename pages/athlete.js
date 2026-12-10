@@ -148,7 +148,7 @@ export default function Athlete(){
   useEffect(()=>{try{setThemeMode(localStorage.getItem("tf_theme")==="light"?"light":"dark");}catch(e){}},[]);
   const toggleTheme=()=>setThemeMode(prev=>{const next=prev==="dark"?"light":"dark";try{localStorage.setItem("tf_theme",next);}catch(e){}if(typeof document!=="undefined")document.documentElement.setAttribute("data-theme",next==="light"?"light":"");return next;});
   const isLight=themeMode==="light";
-  const[pinnedTabs,setPinnedTabs]=useState(["prs","attendance","weight","callouts"]);
+  const[pinnedTabs,setPinnedTabs]=useState(["prs","habits","weight","stretching"]);
   const[editingPins,setEditingPins]=useState(false);
   const[navDragId,setNavDragId]=useState(null);
   const navDragOrderRef=useRef(null);
@@ -725,16 +725,16 @@ export default function Athlete(){
     setTab("profile");setEditingPins(false);slideDirRef.current=0;
     try{
       const s=localStorage.getItem("tf_pinned_"+a.id);
-      let pins=s?JSON.parse(s):["prs","attendance","weight","callouts"];
-      // One-time migration: make sure the new Callouts tab lands on the bottom nav for existing athletes
-      const migKey="tf_pinmig_callouts_"+a.id;
+      let pins=s?JSON.parse(s):["prs","habits","weight","stretching"];
+      // One-time reset: the main bar is Profile, Iron Room, Habits, Weight, Stretch.
+      const migKey="tf_pinmig_main5_"+a.id;
       if(!localStorage.getItem(migKey)){
-        if(!pins.includes("callouts"))pins=[...pins,"callouts"].slice(0,4);
+        pins=["prs","habits","weight","stretching"];
         try{localStorage.setItem(migKey,"1");localStorage.setItem("tf_pinned_"+a.id,JSON.stringify(pins));}catch(e2){}
       }
       pins=pins.filter(id=>id!=="surprise"); // tab removed
       setPinnedTabs(pins);
-    }catch(e){setPinnedTabs(["prs","attendance","weight","callouts"]);}
+    }catch(e){setPinnedTabs(["prs","habits","weight","stretching"]);}
     const defaultOrder=["profile","wellness","mcastles","events","verse","notes","attendance","mygroup","anvil","weight","body","prs","prfeed","callouts","stretching","leaderboard","prayer","bracelets","photos","habits","private"];
     try{const storedOrder=localStorage.getItem("tf_more_order_"+a.id);const raw=storedOrder?JSON.parse(storedOrder):defaultOrder;const seen=new Set();const initOrder=raw.filter(id=>{if(seen.has(id))return false;seen.add(id);return true;});const newTabs=defaultOrder.filter(id=>!seen.has(id));const fullOrder=[...initOrder,...newTabs];setMoreOrder(fullOrder);moreOrderRef.current=fullOrder;}catch(e){setMoreOrder(defaultOrder);moreOrderRef.current=defaultOrder;}
     // Load supporting data in the background
@@ -1828,6 +1828,7 @@ export default function Athlete(){
                           onTouchStart={(e)=>{
                             if(id==="profile")return;
                             const startX=e.touches[0].clientX;
+                            if(jiggleMode){jiggleDragOrderRef.current=[...validPinned];jiggleDragStartX.current=startX;jiggleLastSwapX.current=startX;setJiggleDragId(id);return;}
                             longPressNavRef.current=setTimeout(()=>{
                               if(navigator.vibrate)navigator.vibrate(20);
                               jiggleDragOrderRef.current=[...validPinned];
@@ -1844,12 +1845,20 @@ export default function Athlete(){
                             const cx=e.touches[0].clientX;
                             if(jiggleDragElemRef.current){jiggleDragElemRef.current.style.transform=`translateX(${cx-jiggleDragStartX.current}px) scale(1.14)`;}
                             const dx=cx-jiggleLastSwapX.current;
-                            if(Math.abs(dx)<50)return;
+                            const step=Math.max(44,(e.currentTarget.getBoundingClientRect().width||50));
+                            if(Math.abs(dx)<step*0.6)return;
                             const dir=dx>0?1:-1;
                             const arr=jiggleDragOrderRef.current;
                             const from=arr.indexOf(id);
                             const to=from+dir;
-                            if(to>=0&&to<arr.length){[arr[from],arr[to]]=[arr[to],arr[from]];jiggleLastSwapX.current+=dir*50;jiggleDragStartX.current+=dir*50;setPinnedTabs([...arr]);}
+                            if(to>=0&&to<arr.length){[arr[from],arr[to]]=[arr[to],arr[from]];jiggleLastSwapX.current+=dir*step;jiggleDragStartX.current+=dir*step;setPinnedTabs([...arr]);if(navigator.vibrate)navigator.vibrate(8);}
+                          }}
+                          style={jiggleMode?{touchAction:"none"}:undefined}
+                          onTouchCancel={()=>{
+                            clearTimeout(longPressNavRef.current);
+                            if(jiggleDragElemRef.current)jiggleDragElemRef.current.style.transform="";
+                            setJiggleDragId(null);
+                            if(jiggleDragOrderRef.current){try{localStorage.setItem("tf_pinned_"+selectedAthlete.id,JSON.stringify(jiggleDragOrderRef.current));}catch(err){}jiggleDragOrderRef.current=null;}
                           }}
                           onTouchEnd={()=>{
                             clearTimeout(longPressNavRef.current);
