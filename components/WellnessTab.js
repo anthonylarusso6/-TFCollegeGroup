@@ -749,7 +749,7 @@ export function WellnessHomeCard({ onOpen }) {
       <span className="wl-home-txt">
         <span>{learning ? "Learning your normal" : "Ready for the day"}</span>
         <b>{sc ? sc.title + (cal?.early ? " · early read" : "") : learning ? `Day ${cal.days} of ${cal.min}` : "How are you today?"}</b>
-        <small>{sc ? sc.tip : learning ? "Your first readiness score comes after 7 days of data." : s?.devices ? "Waiting on your device to sync." : "20-second check-in or connect your watch or ring."}</small>
+        <small>{sc ? sc.tip : learning ? "Your first readiness score comes after 7 days of data." : s?.devices ? "Needs sleep data: wear your watch to bed, or do the 20-second check-in." : "20-second check-in or connect your watch or ring."}</small>
       </span>
       <Icon name="chevronRight" size={18} color="currentColor" />
     </button>
