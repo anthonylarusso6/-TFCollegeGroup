@@ -1161,6 +1161,7 @@ export default function Athlete(){
       {id:"prfeed",label:"PR Feed"},
       {id:"callouts",label:"Callouts"},
       {id:"guide",label:"How it works"},
+      {id:"settings",label:"Settings"},
       {id:"badges",label:"Badges"},
       {id:"recap",label:"My Season"},
       {id:"weight",label:"Weight"},
@@ -1631,7 +1632,34 @@ export default function Athlete(){
               <div className="tfx" style={{display:"grid",gap:14,marginTop:14}}><BodyCompTips/><BodyCompCalc female={/^f/i.test(selectedAthlete.gender||"")}/></div>
             </>)}
 
-            {tab==="guide"&&<GuideTab/>}
+            {tab==="guide"&&<GuideTab onGo={(t)=>{slideDirRef.current=0;setTab(t);}}/>}
+            {tab==="settings"&&(
+              <div className="tfx af st">
+                <header className="tfx-hb-head"><div><div className="tfx-eyebrow">Your app</div><h2>Settings</h2></div></header>
+                <section className="tfx-card st-group">
+                  <button className="st-row tfx-press" onClick={()=>{try{localStorage.setItem("tf_guide_seen","1");}catch(e){}slideDirRef.current=0;setTab("guide");}}><span className="ag-tile"><Icon name="book" size={18}/></span><span className="st-txt"><b>How everything works</b><small>Step-by-step tour of the app</small></span><span className="ag-chev">›</span></button>
+                </section>
+                <section className="tfx-card st-group">
+                  <div className="st-row is-static"><span className="ag-tile"><Icon name={notifCard==="enabled"?"bell":"bellOff"} size={18}/></span><span className="st-txt"><b>Notifications</b><small>{notifCard==="enabled"?"On · Mon/Fri 8:50, Tue/Thu 9:20, 11:15":notifCard==="denied"?"Blocked · iPhone Settings → Notifications → TF College":notifCard==="ios-browser"?"Add the app to your Home Screen first (Share → Add to Home Screen)":notifCard==="unsupported"?"Not supported on this browser":"Off"}</small></span>
+                    {notifCard==="idle"&&<button className="tfx-btn tfx-press st-btn" onClick={enableProfileNotif} disabled={notifLoading}>{notifLoading?"…":"Turn on"}</button>}
+                    {notifCard==="enabled"&&<span className="st-on">On</span>}
+                  </div>
+                  {bioAvail&&<div className="st-row is-static"><span className="ag-tile"><Icon name="faceId" size={18}/></span><span className="st-txt"><b>Face ID / Touch ID</b><small>{bioCredId?"On · sign in without your PIN":"Sign in instantly, skip the PIN"}</small></span>
+                    {bioCredId?<span className="st-on">On</span>:<button className="tfx-btn tfx-press st-btn" disabled={bioRegistering} onClick={async()=>{setBioRegistering(true);try{localStorage.removeItem("tf_bio_declined_"+selectedAthlete.id);}catch(e){}setBioDeclined(false);await registerBiometric(true);setBioRegistering(false);}}>{bioRegistering?"…":"Turn on"}</button>}
+                  </div>}
+                  <div className="st-row is-static"><span className="ag-tile"><Icon name={themeMode==="dark"?"moon":"sun"} size={18}/></span><span className="st-txt"><b>Appearance</b><small>{themeMode==="dark"?"Dark":"Light"} mode</small></span>
+                    <div className="wb-seg">{[["dark","Dark"],["light","Light"]].map(([m,l])=><button key={m} className={themeMode===m?"is-on":""} onClick={()=>{if(themeMode!==m)toggleTheme();}}>{l}</button>)}</div>
+                  </div>
+                </section>
+                <section className="tfx-card st-group">
+                  <button className="st-row tfx-press" onClick={()=>{slideDirRef.current=0;setTab("wellness");}}><span className="ag-tile"><Icon name="activity" size={18}/></span><span className="st-txt"><b>Watch and ring</b><small>Apple Watch, Ultrahuman, Oura, WHOOP</small></span><span className="ag-chev">›</span></button>
+                  <button className="st-row tfx-press" onClick={()=>{slideDirRef.current=0;setTab("weight");}}><span className="ag-tile"><Icon name="scale" size={18}/></span><span className="st-txt"><b>Calorie calculator</b><small>Gain muscle or lose fat</small></span><span className="ag-chev">›</span></button>
+                </section>
+                <section className="tfx-card st-group">
+                  <button className="st-row tfx-press" onClick={()=>{try{localStorage.removeItem("tf_last_athlete");}catch(e){}setScreen("roster");}}><span className="ag-tile"><Icon name="profile" size={18}/></span><span className="st-txt"><b>Switch athlete</b><small>Signed in as {selectedAthlete.name}</small></span><span className="ag-chev">›</span></button>
+                </section>
+              </div>
+            )}
             {tab==="body"&&<InjuryBodyMap athleteId={selectedAthlete.id}/>}
 
             {tab==="goals"&&<Goals athlete={selectedAthlete} season={seasonInfo} onUpdate={patch=>setSelectedAthlete(x=>({...x,...patch}))}/>}
@@ -1737,7 +1765,7 @@ export default function Athlete(){
         </div>
         {/* ── BOTTOM BAR (pinned tabs) + ALL TABS DRAWER ── */}
         {(()=>{
-            const ICON_MAP={"guide":"book","profile":"profile","wellness":"activity","verse":"book","attendance":"calendar","draft":"target","mygroup":"users","weight":"scale","body":"heart","prs":"barbell","leaderboard":"trophy","prayer":"pray","bracelets":"link","photos":"camera","notes":"fileText","habits":"droplet","private":"lock","stretching":"activity","journey":"compass","anvil":"anvil","mcastles":"crown","events":"star","badges":"medal","recap":"award","prfeed":"flame","callouts":"megaphone"};
+            const ICON_MAP={"settings":"tool","guide":"book","profile":"profile","wellness":"activity","verse":"book","attendance":"calendar","draft":"target","mygroup":"users","weight":"scale","body":"heart","prs":"barbell","leaderboard":"trophy","prayer":"pray","bracelets":"link","photos":"camera","notes":"fileText","habits":"droplet","private":"lock","stretching":"activity","journey":"compass","anvil":"anvil","mcastles":"crown","events":"star","badges":"medal","recap":"award","prfeed":"flame","callouts":"megaphone"};
             const validPinned=pinnedTabs.filter(id=>TABS.find(t=>t.id===id));
             const PRIMARY=["profile",...validPinned];
             const togglePin=(id)=>{
@@ -1830,7 +1858,7 @@ export default function Athlete(){
                         </div>
                       </div>
                       {[
-                        {label:"Home",ids:["profile","wellness","guide"]},
+                        {label:"Home",ids:["profile","wellness","settings","guide"]},
                         {label:"Training",ids:["prs","weight","stretching","body"]},
                         {label:"Progress",ids:["attendance","leaderboard","prfeed","callouts","anvil","badges","recap"]},
                         {label:"Team & faith",ids:["mygroup","verse","prayer","bracelets"]},
