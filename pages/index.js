@@ -136,7 +136,12 @@ export default function Landing(){
 
     // Load data
     const loadData=async()=>{
+      // All of these load at the same time instead of one after another.
+      await Promise.all([
+      (async()=>{
       try{const{count}=await supabase.from("athletes").select("id",{count:"exact",head:true}).eq("status","active");if(count!=null)setAthleteCount(count);}catch(e){}
+      })(),
+      (async()=>{
       try{
         const{data:anvData}=await supabase.from("anvil").select("*").order("created_at",{ascending:false}).limit(1);
         if(anvData&&anvData[0]){
@@ -148,12 +153,16 @@ export default function Landing(){
           setAnvilWinner(winner);
         }
       }catch(e){}
+      })(),
+      (async()=>{
       try{
         const estNow=nowEST();
         const today=estNow.getFullYear()+"-"+String(estNow.getMonth()+1).padStart(2,"0")+"-"+String(estNow.getDate()).padStart(2,"0");
         const{count}=await supabase.from("attendance").select("id",{count:"exact",head:true}).eq("date",today).eq("status","early");
         if(count!=null)setTodayAttendance(count);
       }catch(e){}
+      })(),
+      (async()=>{
       // Classes held this season (not all-time)
       try{
         const ssn=await loadSeason();
@@ -162,6 +171,8 @@ export default function Landing(){
           if(data)setClassCount(new Set(data.map(r=>r.date)).size);
         }
       }catch(e){}
+      })(),
+      (async()=>{
       try{
         const{data}=await supabase.from("draft").select("*").order("created_at",{ascending:false}).limit(1);
         let names=[];
@@ -180,6 +191,8 @@ export default function Landing(){
           }catch(e){setForgeLeaders(names.map(n=>({name:n,photo_url:null})));}
         }
       }catch(e){}
+      })(),
+      (async()=>{
       // Season progress — only while a coach-set season is actually running
       try{
         const season=await loadSeason();
@@ -193,8 +206,14 @@ export default function Landing(){
           setWeekProgress({current,total:totalWeeks,pct:Math.round((current/totalWeeks)*100),label:season.label});
         }else setWeekProgress(null);
       }catch(e){setWeekProgress(null);}
+      })(),
+      (async()=>{
       try{const{data}=await supabase.from("culture_photos").select("*").order("created_at",{ascending:false}).limit(1);if(data&&data[0])setPhoto(data[0]);}catch(e){}
+      })(),
+      (async()=>{
       try{const{data}=await supabase.from("announcements").select("day").eq("type","groupme_link").order("created_at",{ascending:false}).limit(1).maybeSingle();if(data?.day)setGroupmeLink(data.day);}catch(e){}
+      })(),
+      (async()=>{
       try{
         const r=await fetch("https://api.open-meteo.com/v1/forecast?latitude=35.9606&longitude=-83.9207&current_weather=true&temperature_unit=fahrenheit");
         const d=await r.json();
@@ -206,6 +225,8 @@ export default function Landing(){
           setWeather({temp,icon,wind:Math.round(d.current_weather.windspeed)});
         }
       }catch(e){}
+      })()
+      ]);
     };
     loadData();
     return()=>clearInterval(t);
