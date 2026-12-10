@@ -584,6 +584,7 @@ export default function Rack() {
   const [fixBusy, setFixBusy] = useState(false);
   const [fixVals, setFixVals] = useState({ weight: "", reps: "", vel: "" });
   useEffect(() => { if (fixSet) setFixVals({ weight: String(fixSet.row.weight ?? ""), reps: String(fixSet.row.reps ?? ""), vel: fixSet.row.mean_velocity != null ? String(fixSet.row.mean_velocity) : "" }); }, [fixSet && fixSet.row.id]);
+  const [helpStep, setHelpStep] = useState(null); // rack walkthrough
   const [confirmUp, setConfirmUp] = useState(null); // athlete id the rack just handed off to
   const [upLeaving, setUpLeaving] = useState(false);
   const closeUp = () => { setUpLeaving(true); setTimeout(() => { setConfirmUp(null); setUpLeaving(false); }, 420); }; // team readiness + weather (group averages only)
@@ -838,6 +839,34 @@ export default function Rack() {
         <meta name="theme-color" content="#eef0f4" key="themecolor" />
       </Head>
 
+      {helpStep != null && (() => {
+        const H = [
+          { t: "Find your rack", d: "Tap your group's card (your bracelet color). Then tap your name. Someone out, or joining from another group? Tap Who's here and check off who is on this rack today." },
+          { t: "Pick the lift", d: "The tabs at the top switch between today's barbell lifts. The set tiles show your working sets: the glowing one is next, green ones are done." },
+          { t: "Set the weight and reps", d: "Tap a quick-pick weight or use -5 / +5. Reps come from the program. You only pick reps when the program gives a range. Got fewer reps? Tap Got fewer." },
+          { t: "Bar speed (separate step)", d: "In the green Bar speed box, type your fastest rep's Avg. vel (MPV) from Vitruve, usually rep 1 or 2. Every rep at full speed. If the set says >.30, stop when a rep drops under .30." },
+          { t: "Log it", d: "Tap Log. Then the rack counts down 10 seconds and switches to the next lifter, who taps I'm ___, let's go. Wrong person at the rack? Tap the right name." },
+          { t: "Fix a mistake", d: "Tap Edit, move or delete on any logged set: change the weight, reps or speed, move it to the right person, or delete it. Right after logging you can also tap Undo." },
+          { t: "After the rack", d: "The rack only takes barbell lifts. Log your accessories in the Iron Room on your phone. Your coach sees who finished." },
+        ];
+        const h = H[helpStep];
+        return (
+          <div className="rk-up" role="dialog" aria-modal="true" aria-label="How the rack works" onClick={() => setHelpStep(null)}>
+            <div className="rk-help-card" onClick={(e) => e.stopPropagation()}>
+              <div className="tour-dots">{H.map((_, k) => <i key={k} className={k === helpStep ? "is-on" : k < helpStep ? "is-done" : ""} />)}</div>
+              <small>Step {helpStep + 1} of {H.length}</small>
+              <h2>{h.t}</h2>
+              <p>{h.d}</p>
+              <div className="rk-help-nav">
+                <button className="ir-mini tfx-press" onClick={() => setHelpStep(null)}>Close</button>
+                <button className="ir-mini tfx-press" disabled={helpStep === 0} onClick={() => setHelpStep(helpStep - 1)}>Back</button>
+                <button className="tfx-btn tfx-press" onClick={() => setHelpStep(helpStep >= H.length - 1 ? null : helpStep + 1)}>{helpStep >= H.length - 1 ? "Got it" : "Next"}</button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {fixSet && team && (
         <div className="rk-wh" role="dialog" aria-modal="true" aria-label="Fix this set" onClick={() => !fixBusy && setFixSet(null)}>
           <div className="rk-wh-card rk-fix" style={{ "--c": team.color, "--ink": inkOn(team.color) }} onClick={(e) => e.stopPropagation()}>
@@ -921,6 +950,7 @@ export default function Rack() {
             <i />{team.label}{team.bracelet ? " · " + team.bracelet.color : ""}<span>Change</span>
           </button>
         )}
+        <button className="rk-helpbtn tfx-press" onClick={() => { hTap(); setHelpStep(0); }}><Icon name="book" size={16} color="currentColor" /> How it works</button>
         <div className="rk-clock tfx-num" suppressHydrationWarning>{clock}</div>
       </header>
 

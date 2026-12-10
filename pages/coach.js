@@ -20,6 +20,7 @@ import dynamic from "next/dynamic";
 // Tabs load when first opened (and quietly in the background after sign-in).
 const TAB_LOADERS = {
   ProgramUpload: () => import("../components/ProgramUpload"),
+  StretchVideosAdmin: () => import("../components/StretchVideosAdmin"),
   IronRoomTab: () => import("../components/IronRoomTab"),
   CoachHabitsTab: () => import("../components/CoachHabitsTab"),
   CoachWellnessTab: () => import("../components/CoachWellnessTab"),
@@ -44,6 +45,7 @@ const TAB_LOADERS = {
 };
 const lazyTab = (load) => dynamic(load, { loading: () => <div className="tfx-tab-loading" aria-busy="true" /> });
 const ProgramUpload = lazyTab(TAB_LOADERS.ProgramUpload);
+const StretchVideosAdmin = lazyTab(TAB_LOADERS.StretchVideosAdmin);
 const IronRoomTab = lazyTab(TAB_LOADERS.IronRoomTab);
 const CoachHabitsTab = lazyTab(TAB_LOADERS.CoachHabitsTab);
 const CoachWellnessTab = lazyTab(TAB_LOADERS.CoachWellnessTab);
@@ -445,6 +447,7 @@ export default function Coach(){
     {id:"ironroom",label:"Iron Room",icon:"barbell"},
     {id:"program",label:"Program",icon:"fileText"},
     {id:"habits",label:"Habits",icon:"droplet"},
+    {id:"stretchvideos",label:"Stretch videos",icon:"activity"},
     {id:"wellness",label:"Readiness",icon:"activity"},
     {id:"callouts",label:"Callouts",icon:"zap"},
   ];
@@ -751,6 +754,7 @@ export default function Coach(){
 
             {tab==="ironroom"&&<><IronRoomTab athletes={athletes}/><WeightsTab athletes={athletes} prLogs={prLogs} part="strength"/></>}
             {tab==="program"&&<ProgramUpload/>}
+            {tab==="stretchvideos"&&<StretchVideosAdmin/>}
 
             {tab==="habits"&&<CoachHabitsTab athletes={athletes}/>}
             {tab==="wellness"&&<CoachWellnessTab/>}
@@ -767,7 +771,7 @@ export default function Coach(){
             const ic=(id,size)=><Icon name={ICON_MAP[id]||"grid"} size={size} color="currentColor"/>;
             const SECTIONS=[
               {label:"Today",ids:["overview","attendance","wellness","injuries","inbox"]},
-              {label:"Training",ids:["ironroom","program","weights","habits","goals"]},
+              {label:"Training",ids:["ironroom","program","weights","habits","stretchvideos","goals"]},
               {label:"Team",ids:["roster","teams","accountability","leaderboard","anvil","callouts"]},
               {label:"Faith & culture",ids:["fellowship","mindset","prayers","culture","photos","mcastles-post"]},
               {label:"Tools",ids:["engagement","qr"]},

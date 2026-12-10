@@ -349,3 +349,14 @@ html[data-theme="light"] .ag-ms { background: rgba(244, 245, 248, 0.82); }
 .cs-pinbtn { width: 100%; min-height: 46px; margin-top: 6px; }
 .cs-item.is-pinned { outline: 2px solid var(--ember); outline-offset: -2px; }
 .cs-item small.is-pin { color: var(--ember); font-weight: 800; }
+
+/* Stretch videos (in-app) */
+.st-video { position: relative; width: 100%; aspect-ratio: 16 / 9; margin: 0 0 10px; border-radius: 14px; overflow: hidden; background: #000; }
+.st-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.sv-list { display: grid; padding: 4px 0; }
+.sv-row { display: grid; gap: 6px; padding: 10px 14px; }
+.sv-row + .sv-row { border-top: 1px solid var(--glass-line); }
+.sv-row b { font-size: 14.5px; color: var(--tx); }
+.sv-row.is-set b::after { content: " · video set"; font-family: var(--font-ui); font-size: 11.5px; font-weight: 700; color: var(--green); }
+.sv-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.sv-in input { min-width: 0; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--field-line); background: var(--field); color: var(--tx); font-family: var(--font-ui); font-size: 14px; }

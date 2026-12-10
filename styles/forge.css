@@ -2236,3 +2236,17 @@ html body .rk-main.rk-station { --acc: var(--c, #5b6cff); --acc-soft: rgba(20,24
 .tfx .ir-lift h3, .tfx .ir-lift-name { font-weight: 850; }
 .tfx .tfx-card.ir-hero, .tfx .tfx-card.ir-wday, .tfx .tfx-card.ir-prcard { --ln: rgba(127,127,127,.42); border: 1.5px solid var(--ln) !important; }
 @supports (color: color-mix(in srgb, red, blue)) { .tfx .tfx-card.ir-hero, .tfx .tfx-card.ir-wday, .tfx .tfx-card.ir-prcard { --ln: color-mix(in srgb, var(--tx) 26%, transparent); } }
+/* Rack walkthrough */
+.rk-helpbtn { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: 8px 14px; border-radius: 999px; border: 1.5px solid #d5d9e2; background: #fff; font-family: var(--font-ui); font-size: 14px; font-weight: 800; color: #111827; cursor: pointer; }
+.rk-helpbtn + .rk-clock { margin-left: 12px; }
+.rk-help-card { display: grid; gap: 10px; width: min(560px, 100%); padding: 22px; border-radius: 26px; background: #fff; border: 1.5px solid #d5d9e2; box-shadow: 0 30px 80px -30px rgba(0,0,0,.6); animation: rkUpIn .35s cubic-bezier(.2,.9,.3,1.2) both; }
+.rk-help-card small { font-family: var(--font-ui); font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #E8720C; }
+.rk-help-card h2 { margin: 0; font-size: 30px; font-weight: 900; letter-spacing: -0.03em; color: #111827; }
+.rk-help-card p { margin: 0; font-family: var(--font-ui); font-size: 17px; line-height: 1.55; color: #374151; }
+.rk-help-card .tour-dots { display: flex; gap: 4px; }
+.rk-help-card .tour-dots i { flex: 1; height: 5px; border-radius: 5px; background: #e6e8ee; }
+.rk-help-card .tour-dots i.is-done { background: #f3b984; }
+.rk-help-card .tour-dots i.is-on { background: #E8720C; }
+.rk-help-nav { display: grid; grid-template-columns: auto auto 1fr; gap: 8px; margin-top: 6px; }
+.rk-help-nav .tfx-btn { min-height: 52px; font-size: 17px; }
+@media (max-width: 600px) { .rk-helpbtn { padding: 7px 10px; font-size: 13px; } }

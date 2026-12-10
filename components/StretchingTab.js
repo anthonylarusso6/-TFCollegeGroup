@@ -2,6 +2,21 @@ import { useState, useEffect, useRef } from "react";
 import { pulseMood } from "../lib/ambient";
 import { hSuccess, hTap } from "../lib/haptics";
 import { todayET } from "../lib/lifting";
+import { supabase } from "../lib/supabase";
+
+// YouTube link -> video id (watch, youtu.be, shorts, embed links all work).
+export function ytId(url) {
+  const m = String(url || "").match(/(?:youtu\.be\/|v=|\/shorts\/|\/embed\/)([A-Za-z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
+// Plays inside the app (no leaving to YouTube).
+function StretchVideo({ id, title }) {
+  return (
+    <div className="st-video">
+      <iframe src={`https://www.youtube-nocookie.com/embed/${id}?playsinline=1&rel=0&modestbranding=1`} title={title} allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowFullScreen loading="lazy" />
+    </div>
+  );
+}
 
 const CATS={
   neck:{l:"Neck",i:"person",c:"#534AB7",s:[
@@ -127,12 +142,16 @@ const FLOW=[
   {n:"Standing Hamstring",area:"Hamstrings",side:"Right",d:35,c:"Other leg. Finish strong — long exhales."},
 ];
 const FLOW_TOTAL=FLOW.reduce((s,x)=>s+x.d,0);
+// Every stretch name, for the coach's video list.
+export const STRETCH_NAMES=[...new Set([...Object.values(CATS).flatMap(c=>c.s.map(x=>x.n)),...FLOW.map(x=>x.n)])].sort();
 
 export default function StretchingTab(){
   const[cat,setCat]=useState("hamstrings");
   const[open,setOpen]=useState(null);
   const[done,setDone]=useState(()=>new Set());
   const[timer,setTimer]=useState(null); // {key,name,total,secs,color}
+  const[videos,setVideos]=useState({}); // stretch name -> YouTube id (set by coaches)
+  useEffect(()=>{supabase.from("announcements").select("day,message").eq("type","stretch_video").then(({data})=>{const m={};(data||[]).forEach(r=>{const id=ytId(r.message);if(id)m[r.day]=id;});setVideos(m);},()=>{});},[]);
   const[toast,setToast]=useState("");
   const[flowIdx,setFlowIdx]=useState(null); // null = not running, 0..N-1 = step, N = complete
   const[flowSecs,setFlowSecs]=useState(0);
@@ -234,6 +253,7 @@ export default function StretchingTab(){
             <button className="att-nav tfx-press" onClick={exit} aria-label="End cool-down">✕</button>
           </header>
           <div className="st-overall" aria-hidden="true"><i style={{"--p":overall}}/></div>
+          {videos[step.n]&&<StretchVideo key={step.n} id={videos[step.n]} title={step.n}/>}
           <div className={"st-dial"+(flowSecs<=3?" is-ending":"")}>
             <svg viewBox="0 0 180 180" aria-hidden="true">
               <circle cx="90" cy="90" r={R} className="track"/>
@@ -327,9 +347,10 @@ export default function StretchingTab(){
                 {running&&<div className="st-run" aria-hidden="true"><i style={{"--p":timer.secs/timer.total}}/></div>}
                 {isOpen&&(
                   <div className="st-more">
+                    {videos[st.n]&&<StretchVideo id={videos[st.n]} title={st.n}/>}
                     <p>{st.t}</p>
                     <div className="st-acts">
-                      <a className="st-watch tfx-press" href={"https://www.youtube.com/results?search_query="+encodeURIComponent(st.n+" stretch tutorial")} target="_blank" rel="noreferrer">▶ Watch how</a>
+                      {!videos[st.n]&&<a className="st-watch tfx-press" href={"https://www.youtube.com/results?search_query="+encodeURIComponent(st.n+" stretch tutorial")} target="_blank" rel="noreferrer">Find a video</a>}
                       <button className="tfx-btn-ghost tfx-press" onClick={()=>{toggleDone(key);setOpen(null);}}>{isDone?"Undo":"Mark done"}</button>
                     </div>
                   </div>
