@@ -1334,9 +1334,9 @@ export default function Athlete(){
                       </div>
                     </div>
                     <ul className="ag-notif-times">
-                      <li><b>Mon &amp; Fri 8:50</b><span>Weigh in before lifting</span></li>
-                      <li><b>Tue &amp; Thu 9:20</b><span>Session starts soon</span></li>
-                      <li><b>11:15</b><span>Log weight, accessories, habits</span></li>
+                      <li><b>8:00</b><span>Get ready for the workout</span></li>
+                      <li><b>8:45</b><span>Log weight, habits, stretch</span></li>
+                      <li><b>11:20</b><span>Weight room</span></li>
                     </ul>
                     {notifCard==="idle"&&<button className="tfx-btn tfx-press ag-notif-go" onClick={enableProfileNotif} disabled={notifLoading}>{notifLoading?"Turning on…":"Turn on notifications"}</button>}
                     {notifCard==="ios-browser"&&(
@@ -1671,7 +1671,7 @@ export default function Athlete(){
                   <button className="st-row tfx-press" onClick={()=>{setTourStep(0);slideDirRef.current=0;setTab(TOUR[0].tab);}}><span className="ag-tile"><Icon name="compass" size={18}/></span><span className="st-txt"><b>Walk me through the app</b><small>Opens each tab with a quick explanation</small></span><span className="ag-chev">›</span></button>
                 </section>
                 <section className="tfx-card st-group">
-                  <div className="st-row is-static"><span className="ag-tile"><Icon name={notifCard==="enabled"?"bell":"bellOff"} size={18}/></span><span className="st-txt"><b>Notifications</b><small>{notifCard==="enabled"?"On · Mon/Fri 8:50, Tue/Thu 9:20, 11:15":notifCard==="denied"?"Blocked · iPhone Settings → Notifications → TF College":notifCard==="ios-browser"?"Add the app to your Home Screen first (Share → Add to Home Screen)":notifCard==="unsupported"?"Not supported on this browser":"Off"}</small></span>
+                  <div className="st-row is-static"><span className="ag-tile"><Icon name={notifCard==="enabled"?"bell":"bellOff"} size={18}/></span><span className="st-txt"><b>Notifications</b><small>{notifCard==="enabled"?"On · class days at 8:00, 8:45 and 11:20":notifCard==="denied"?"Blocked · iPhone Settings → Notifications → TF College":notifCard==="ios-browser"?"Add the app to your Home Screen first (Share → Add to Home Screen)":notifCard==="unsupported"?"Not supported on this browser":"Off"}</small></span>
                     {notifCard==="idle"&&<button className="tfx-btn tfx-press st-btn" onClick={enableProfileNotif} disabled={notifLoading}>{notifLoading?"…":"Turn on"}</button>}
                     {notifCard==="enabled"&&<button className="tfx-btn-ghost tfx-press st-btn" onClick={async()=>{try{const r=await fetch("/api/send-notification",{method:"POST",headers:{"Content-Type":"application/json","x-app-secret":process.env.NEXT_PUBLIC_APP_ACTION_SECRET||""},body:JSON.stringify({athleteId:selectedAthlete.id,title:"Notifications are on",body:"You'll get class reminders here.",url:"/athlete"})});alert(r.ok?"Test sent. Check your lock screen.":"Couldn't send a test right now.");}catch(e){alert("Couldn't send a test right now.");}}}>Send me a test</button>}
                     {(notifCard==="ios-browser"||notifCard==="denied"||notifCard==="unsupported")&&<button className="tfx-btn tfx-press st-btn" onClick={()=>{slideDirRef.current=0;setTab("profile");}}>Show me how</button>}

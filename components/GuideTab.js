@@ -7,7 +7,7 @@ const SECTIONS = [
   { id: "start", icon: "home", go: "settings", goLabel: "Open Settings", title: "Getting started", items: [
     ["Sign in", "Pick your name, then use Face ID or your 4-digit PIN. Turn on Face ID once and you won't need the PIN again."],
     ["Add it to your Home Screen", "In Safari tap Share (square with the arrow), then Add to Home Screen. Open TF College from there. It runs full screen and notifications only work this way on iPhone."],
-    ["Turn on notifications", "Turn them on in Settings (or the card on your home screen). You get reminders Mon/Fri 8:50 (weigh in), Tue/Thu 9:20 (session soon) and 11:15 after class."],
+    ["Turn on notifications", "Turn them on in Settings (or the card on your home screen). On class days you get reminders at 8:00 (get ready), 8:45 (weight, habits, stretch) and 11:20 (weight room)."],
     ["Your home screen", "Top card shows your next class and the week. Below that: your readiness, habits, group PRs and anything your coach posted."],
   ]},
   { id: "class", icon: "calendar", go: "profile", goLabel: "See my schedule", title: "Class days and check-in", items: [
