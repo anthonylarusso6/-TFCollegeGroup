@@ -424,7 +424,7 @@ function SetTiles({ lift, sets, today, last, onPick }) {
                 {dW != null && dW !== 0 && <span className={dW > 0 ? "is-up" : "is-down"}>{dW > 0 ? "+" : ""}{dW} lb</span>}
                 {dV != null && dV !== 0 && <span className={dV > 0 ? "is-up" : "is-down"}>{dV > 0 ? "+" : ""}{dV.toFixed(2)} m/s</span>}
               </div>
-              {onPick && <span className="rk-tile-fix"><Icon name="tool" size={13} color="currentColor" /> Delete or move</span>}
+              {onPick && <span className="rk-tile-fix"><Icon name="tool" size={13} color="currentColor" /> Edit, move or delete</span>}
             </>) : (<>
               <b className={"tfx-num" + (prev ? " is-empty" : " is-target")}>{prev ? prev.weight : st.label}<small>{prev ? " × " + prev.reps : " reps"}</small></b>
               <div className="rk-tile-sub">{prev ? "last time" + (num(prev.mean_velocity) ? " · " + num(prev.mean_velocity).toFixed(2) + " m/s" : "") : si === today.length ? "Up next · target" : "Target"}</div>
@@ -581,6 +581,8 @@ export default function Rack() {
   const [editWho, setEditWho] = useState(false);
   const [fixSet, setFixSet] = useState(null); // { row, si, lift, from } — delete or move a logged set
   const [fixBusy, setFixBusy] = useState(false);
+  const [fixVals, setFixVals] = useState({ weight: "", reps: "", vel: "" });
+  useEffect(() => { if (fixSet) setFixVals({ weight: String(fixSet.row.weight ?? ""), reps: String(fixSet.row.reps ?? ""), vel: fixSet.row.mean_velocity != null ? String(fixSet.row.mean_velocity) : "" }); }, [fixSet && fixSet.row.id]);
   const [confirmUp, setConfirmUp] = useState(null); // athlete id the rack just handed off to
   const [upLeaving, setUpLeaving] = useState(false);
   const closeUp = () => { setUpLeaving(true); setTimeout(() => { setConfirmUp(null); setUpLeaving(false); }, 420); }; // team readiness + weather (group averages only)
@@ -790,6 +792,21 @@ export default function Rack() {
     catch (e) { setErr("Couldn't delete that set. Check the Wi-Fi and try again."); }
     setFixBusy(false);
   };
+  const editSet = async (row) => {
+    const weight = parseFloat(fixVals.weight), reps = parseInt(fixVals.reps, 10);
+    if (!(weight >= 0) || !(reps > 0)) { setErr("Enter a weight and reps."); return; }
+    const v = fixVals.vel === "" ? null : normVel(fixVals.vel);
+    setFixBusy(true);
+    try {
+      const patch = { weight, reps, mean_velocity: v || null };
+      const { data, error } = await supabase.from("pr_log").update(patch).eq("id", row.id).select().single();
+      if (error) throw error;
+      setRows((rs) => rs.map((r) => (r.id === row.id ? (data || { ...r, ...patch }) : r)));
+      setFixSet(null); hSuccess();
+      showToast({ text: "Set updated", sub: `${row.lift} · ${weight} × ${reps}${v ? " · " + Number(v).toFixed(2) + " m/s" : ""}`, undoId: null, from: null });
+    } catch (e) { setErr("Couldn't save that change. Check the Wi-Fi and try again."); }
+    setFixBusy(false);
+  };
   const moveSet = async (row, to) => {
     setFixBusy(true);
     try {
@@ -831,6 +848,15 @@ export default function Rack() {
               <button className="rk-wh-x tfx-press" onClick={() => setFixSet(null)} aria-label="Close"><Icon name="xCircle" size={26} color="currentColor" /></button>
             </header>
             <div className="rk-wh-body">
+              <div className="rk-wh-sec">
+                <div className="rk-wh-sec-head"><span className="tfx-eyebrow">Fix the numbers</span></div>
+                <div className="rk-fix-edit">
+                  <label>Weight<span><input type="number" inputMode="decimal" value={fixVals.weight} onChange={(e) => setFixVals((f) => ({ ...f, weight: e.target.value }))} /><small>lb</small></span></label>
+                  <label>Reps<span><input type="number" inputMode="numeric" value={fixVals.reps} onChange={(e) => setFixVals((f) => ({ ...f, reps: e.target.value }))} /></span></label>
+                  <label>Avg. vel (MPV)<span><input type="number" inputMode="decimal" step="0.01" placeholder="0.00" value={fixVals.vel} onChange={(e) => setFixVals((f) => ({ ...f, vel: e.target.value }))} /><small>m/s</small></span></label>
+                  <button className="tfx-btn tfx-press rk-fix-save" disabled={fixBusy} onClick={() => editSet(fixSet.row)}>Save changes</button>
+                </div>
+              </div>
               <div className="rk-wh-sec">
                 <div className="rk-wh-sec-head"><span className="tfx-eyebrow">Wrong person? Move it to</span></div>
                 <div className="rk-wh-grid">
