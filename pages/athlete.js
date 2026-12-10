@@ -70,6 +70,8 @@ import { authApi, setSession, loadSavedSession, clearCurrent, currentToken, auth
 import { LINKED } from "../lib/linkedAccounts";
 import { loadSeason, isBeforeSeason, fmtFirstClass, firstClassAt } from "../lib/season";
 import WeekSchedule from "../components/WeekSchedule";
+import GuideTab from "../components/GuideTab";
+import BodyCompCalc, { BodyCompTips } from "../components/BodyCompCalc";
 import { setMood } from "../lib/ambient";
 
 // What this device calls its biometric sign-in.
@@ -1157,6 +1159,7 @@ export default function Athlete(){
       {id:"anvil",label:"Anvil"},
       {id:"prfeed",label:"PR Feed"},
       {id:"callouts",label:"Callouts"},
+      {id:"guide",label:"How it works"},
       {id:"badges",label:"Badges"},
       {id:"recap",label:"My Season"},
       {id:"weight",label:"Weight"},
@@ -1295,6 +1298,13 @@ export default function Athlete(){
               <div className="tfx ag-stack">
                 <WellnessHomeCard onOpen={()=>{slideDirRef.current=0;setTab("wellness");}}/>
                 <WeekSchedule now={nowEST()} season={seasonInfo} before={isBeforeSeason(seasonInfo)} firstClass={isBeforeSeason(seasonInfo)?firstClassAt(seasonInfo):null}/>
+                {(()=>{let seen=false;try{seen=localStorage.getItem("tf_guide_seen")==="1";}catch(e){}if(seen)return null;return(
+                  <button className="tfx-card ag-row is-tap tfx-press" style={{"--c":"var(--violet)"}} onClick={()=>{try{localStorage.setItem("tf_guide_seen","1");}catch(e){}slideDirRef.current=0;setTab("guide");}}>
+                    <span className="ag-tile"><Icon name="book" size={18}/></span>
+                    <span className="ag-row-txt"><b>New or coming back? How everything works</b><small>Class, the rack, Iron Room, habits, weight and callouts</small></span>
+                    <span className="ag-chev" aria-hidden="true">›</span>
+                  </button>
+                );})()}
                 {/* Notifications: big and near the top until they're on */}
                 {(notifCard==="idle"||notifCard==="ios-browser"||notifCard==="denied")&&(
                   <section className="tfx-card ag-notif" aria-label="Turn on notifications">
@@ -1617,8 +1627,10 @@ export default function Athlete(){
                 </div>
               )}
               <WeightTracker athleteId={selectedAthlete.id} onWeighed={()=>{setWeightLoggedToday(true);if(postCheckinStep==="weight"){setPostCheckinStep("habits");slideDirRef.current=0;setTimeout(()=>setTab("habits"),650);}}}/>
+              <div className="tfx" style={{display:"grid",gap:14,marginTop:14}}><BodyCompTips/><BodyCompCalc female={/^f/i.test(selectedAthlete.gender||"")}/></div>
             </>)}
 
+            {tab==="guide"&&<GuideTab/>}
             {tab==="body"&&<InjuryBodyMap athleteId={selectedAthlete.id}/>}
 
             {tab==="goals"&&<Goals athlete={selectedAthlete} season={seasonInfo} onUpdate={patch=>setSelectedAthlete(x=>({...x,...patch}))}/>}
@@ -1724,7 +1736,7 @@ export default function Athlete(){
         </div>
         {/* ── BOTTOM BAR (pinned tabs) + ALL TABS DRAWER ── */}
         {(()=>{
-            const ICON_MAP={"profile":"profile","wellness":"activity","verse":"book","attendance":"calendar","draft":"target","mygroup":"users","weight":"scale","body":"heart","prs":"barbell","leaderboard":"trophy","prayer":"pray","bracelets":"link","photos":"camera","notes":"fileText","habits":"droplet","private":"lock","stretching":"activity","journey":"compass","anvil":"anvil","mcastles":"crown","events":"star","badges":"medal","recap":"award","prfeed":"flame","callouts":"megaphone"};
+            const ICON_MAP={"guide":"book","profile":"profile","wellness":"activity","verse":"book","attendance":"calendar","draft":"target","mygroup":"users","weight":"scale","body":"heart","prs":"barbell","leaderboard":"trophy","prayer":"pray","bracelets":"link","photos":"camera","notes":"fileText","habits":"droplet","private":"lock","stretching":"activity","journey":"compass","anvil":"anvil","mcastles":"crown","events":"star","badges":"medal","recap":"award","prfeed":"flame","callouts":"megaphone"};
             const validPinned=pinnedTabs.filter(id=>TABS.find(t=>t.id===id));
             const PRIMARY=["profile",...validPinned];
             const togglePin=(id)=>{
@@ -1817,7 +1829,7 @@ export default function Athlete(){
                         </div>
                       </div>
                       {[
-                        {label:"Home",ids:["profile","wellness"]},
+                        {label:"Home",ids:["profile","wellness","guide"]},
                         {label:"Training",ids:["prs","weight","stretching","body"]},
                         {label:"Progress",ids:["attendance","leaderboard","prfeed","callouts","anvil","badges","recap"]},
                         {label:"Team & faith",ids:["mygroup","verse","prayer","bracelets"]},
