@@ -1,21 +1,20 @@
 import { STEEL, RED } from "../lib/constants";
 import { isFemale } from "../lib/teams";
 import Icon from "./Icon";
-import ProgramUpload from "./ProgramUpload";
 
-export default function WeightsTab({ athletes, weightLogs, prLogs }){
+// part="body": body weight (coach Weights tab). part="strength": lift leaderboard (coach Iron Room).
+export default function WeightsTab({ athletes, weightLogs = [], prLogs = [], part = "body" }){
   const loggedIds=[...new Set(weightLogs.map(l=>l.athlete_id))];
   return(
     <div className="tfx cd cd-wt">
+      {part==="body"&&<>
       <section className="tfx-card cd-head">
         <div className="cd-head-txt">
-          <div className="tfx-eyebrow">Weight room</div>
-          <h2>Weight log</h2>
+          <div className="tfx-eyebrow">Athletes</div>
+          <h2>Body weight</h2>
           <p>{loggedIds.length} athletes · {weightLogs.length} entries</p>
         </div>
       </section>
-
-      <ProgramUpload/>
 
       {weightLogs.length===0&&(
         <section className="tfx-card cd-wt-empty">
@@ -109,7 +108,8 @@ export default function WeightsTab({ athletes, weightLogs, prLogs }){
         );
       })}
 
-      {prLogs.length>0&&(()=>{
+      </>}
+      {part==="strength"&&prLogs.length>0&&(()=>{
         const epley=(w,r)=>r===1?w:Math.round(w*(1+r/30));
         const CATS_M=[
           {id:"lower",label:"Lower Body",icon:"lower",keywords:["squat","lunge","step up"],ref:225},

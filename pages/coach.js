@@ -436,7 +436,7 @@ export default function Coach(){
     {id:"mindset",label:"Mindset",icon:"compass"},
     {id:"culture",label:"Culture",icon:"flame"},
     {id:"prayers",label:"Prayers",icon:"heart"},
-    {id:"weights",label:"Weights",icon:"scale"},
+    {id:"weights",label:"Body weight",icon:"scale"},
     {id:"photos",label:"Photos",icon:"camera"},
     {id:"engagement",label:"Engagement",icon:"megaphone"},
     {id:"qr",label:"QR Code",icon:"smartphone"},
@@ -749,7 +749,7 @@ export default function Coach(){
             {tab==="mcastles-post"&&<MCastlesPostTab/>}
             {tab==="injuries"&&<InjuriesTab athletes={athletes}/>}
 
-            {tab==="ironroom"&&<IronRoomTab athletes={athletes}/>}
+            {tab==="ironroom"&&<><IronRoomTab athletes={athletes}/><WeightsTab athletes={athletes} prLogs={prLogs} part="strength"/></>}
             {tab==="program"&&<ProgramUpload/>}
 
             {tab==="habits"&&<CoachHabitsTab athletes={athletes}/>}
