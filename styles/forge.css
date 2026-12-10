@@ -2175,3 +2175,38 @@ html body .rk-main.rk-station { --acc: var(--c, #5b6cff); --acc-soft: rgba(20,24
 .rk-fix-edit small { font-size: 12px; font-weight: 650; text-transform: none; letter-spacing: 0; color: var(--tx3); }
 .rk-fix-save { min-height: 56px; padding: 0 18px; }
 @media (max-width: 600px) { .rk-fix-edit { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rk-fix-save { grid-column: 1 / -1; } }
+
+/* ===== Rack: higher contrast (bolder text, real borders) ===== */
+.rk-main .tfx-card { border: 1.5px solid #d5d9e2 !important; }
+.rk-main .tfx-eyebrow, .rk-station .rk-c-label span, .rk-station .rk-tile-top { color: #4b5262; font-weight: 800; }
+.rk-station .rk-c-label em { color: #4b5262; font-weight: 700; }
+.rk-station .rk-tile { border: 1.5px solid #d5d9e2; background: #f7f8fb; }
+.rk-station .rk-tile b { font-weight: 850; }
+.rk-station .rk-tile:not(.is-done):not(.is-next) b { color: #6b7280; }
+.rk-station .rk-tile-sub { color: #374151; font-weight: 700; }
+.rk-station .rk-tile.is-next { border-width: 2.5px; }
+.rk-station .rk-tile.is-done { border: 2px solid #1f9d55; }
+.rk-station .rk-wt { border: 2px solid #c9ced9; }
+.rk-station .rk-wt-btn { border: 1.5px solid #d5d9e2; font-weight: 850; }
+.rk-station .ir-preset { border: 2px solid #d5d9e2; color: #111827; font-weight: 850; }
+.rk-station .rk-rep { border: 2px solid #d5d9e2; font-weight: 850; }
+.rk-station .rk-vel-val { border: 2px solid #c9ced9; }
+.rk-station .rk-log:disabled { border: 2px dashed #c9ced9; color: #6b7280; font-weight: 800; }
+.rk-station .rk-ltabs { border: 1.5px solid #d5d9e2; }
+.rk-station .rk-ltab { color: #374151; font-weight: 850; }
+.rk-station .rk-ltab.is-on { border: 2px solid var(--acc); }
+.rk-main .rk-rot-row { border: 1.5px solid #e3e6ed; margin-bottom: 4px; }
+.rk-main .rk-rot-name b { font-weight: 850; color: #111827; }
+.rk-main .rk-rot-name small { color: #4b5262; font-weight: 650; }
+.rk-main .rk-rot-dots i { border: 1px solid #c9ced9; }
+.rk-main .rk-rot-dots i.is-on { border-color: #1f9d55; }
+.rk-fill .rk-name { border: 2px solid #d5d9e2 !important; }
+.rk-fill .rk-name b { font-weight: 850; color: #111827; }
+.rk-fill .rk-name small { color: #4b5262; font-weight: 700; }
+.rk-fill .rk-team2-row { border: 1.5px solid #e3e6ed; }
+.rk-fill .rk-pt-sub, .rk-fill .rk-pt-status { font-weight: 750; }
+.rk-main .rk-mate { border: 1.5px solid #d5d9e2; font-weight: 800; }
+.rk-fix .rk-wh-chip { color: #111827; background: #fff; border: 1.5px solid #d5d9e2; }
+.rk-fix .rk-wh-chip .rk-av { opacity: 1; }
+.rk-fix .rk-wh-chip i { border: 0; color: var(--c); }
+.rk-fix .tfx-eyebrow { color: #4b5262; font-weight: 800; }
