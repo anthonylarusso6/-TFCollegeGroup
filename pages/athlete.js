@@ -1918,17 +1918,18 @@ export default function Athlete(){
                               const active=tab===id;
                               const pinned=id==="profile"||validPinned.includes(id);
                               return(
-                                <button key={id} data-active={active?"1":"0"} className={"cs-item tfx-press"+(active?" is-on":"")} aria-current={active?"page":undefined} onClick={()=>{slideDirRef.current=0;setTab(id);setShowTabPicker(false);}}>
+                                <button key={id} data-active={active?"1":"0"} className={"cs-item tfx-press"+(active&&!editingPins?" is-on":"")+(editingPins&&pinned?" is-pinned":"")} aria-current={active?"page":undefined} onClick={()=>{if(editingPins){if(id!=="profile"){hTap();togglePin(id);}return;}slideDirRef.current=0;setTab(id);setShowTabPicker(false);}}>
                                   <span className="cs-item-ic">{ic(id,17)}</span>
                                   <span className="cs-item-lbl">{t.label}</span>
-                                  {pinned&&<small title="On the bottom bar">On bar</small>}
+                                  {editingPins?(id==="profile"?<small>Always</small>:<small className={pinned?"is-pin":""}>{pinned?"On bar":validPinned.length>=4?"Bar full":"Add"}</small>):pinned&&<small title="On the bottom bar">On bar</small>}
                                 </button>
                               );
                             })}
                           </div>
                         </div>
                       ))}
-                      <p className="cs-hint">Hold a tab on the bottom bar to reorder it.</p>
+                      <button className={(editingPins?"tfx-btn":"tfx-btn-ghost")+" tfx-press cs-pinbtn"} onClick={()=>{hTap();setEditingPins(!editingPins);}}>{editingPins?"Done choosing":"Choose bottom bar tabs"}</button>
+                      <p className="cs-hint">{editingPins?"Tap a tab to add it to the bottom bar or take it off (4 plus Profile).":"Hold a tab on the bottom bar to reorder it."}</p>
                     </aside>
                   </div>
                 )}

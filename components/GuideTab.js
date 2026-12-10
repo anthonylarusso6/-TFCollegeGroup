@@ -14,7 +14,7 @@ const SECTIONS = [
   { id: "nav", icon: "grid", title: "Getting around", items: [
     ["Bottom bar", "Profile, Iron Room, Habits, Weight and Stretch are always one tap away."],
     ["More", "The More button opens every tab, grouped: Today, Training, Compete, Team & faith, You."],
-    ["Rearrange the bar", "Press and hold a tab on the bottom bar until the tabs wiggle, drag it left or right, then tap Done. In More you can choose which tabs are pinned."],
+    ["Rearrange the bar", "Press and hold a tab on the bottom bar until the tabs wiggle, drag it left or right, then tap Done. To change which tabs are on the bar: More, Choose bottom bar tabs, tap tabs to add or remove (4 plus Profile)."],
     ["Dark or light", "Settings, Appearance."],
     ["Not seeing a new feature", "Close the app fully (swipe it away) and open it again. It updates itself."],
   ]},
