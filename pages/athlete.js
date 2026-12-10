@@ -71,6 +71,7 @@ import { LINKED } from "../lib/linkedAccounts";
 import { loadSeason, isBeforeSeason, fmtFirstClass, firstClassAt } from "../lib/season";
 import WeekSchedule from "../components/WeekSchedule";
 import GuideTab from "../components/GuideTab";
+import WeeklyBoard from "../components/WeeklyBoard";
 import BodyCompCalc, { BodyCompTips } from "../components/BodyCompCalc";
 import { setMood } from "../lib/ambient";
 
@@ -1609,7 +1610,7 @@ export default function Athlete(){
 
             {tab==="prayer"&&<PrayerWall athleteId={selectedAthlete.id} athleteName={selectedAthlete.name}/>}
 
-            {tab==="leaderboard"&&<AthleteLeaderboard athleteId={selectedAthlete.id}/>}
+            {tab==="leaderboard"&&<><WeeklyBoard athleteId={selectedAthlete.id} female={/^f/i.test(selectedAthlete.gender||"")}/><AthleteLeaderboard athleteId={selectedAthlete.id}/></>}
 
             {tab==="bracelets"&&<BraceletWall athleteBracelet={selectedAthlete.bracelet}/>}
 
