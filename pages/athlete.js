@@ -76,15 +76,19 @@ import WeeklyBoard from "../components/WeeklyBoard";
 
 // The live walkthrough: opens each real tab with a step card on top.
 const TOUR=[
-  {tab:"profile",title:"Your home screen",text:"Your next class and the week are at the top. Below: readiness, habits, your group's PRs and anything your coach posts."},
-  {tab:"settings",title:"Settings",text:"Turn on notifications and Face ID here, switch dark or light mode, and connect your watch or ring."},
-  {tab:"prs",title:"Iron Room",text:"Barbell lifts get logged on the rack iPad. Log your accessories here on your phone after the workout. Every set is saved and tracked."},
-  {tab:"habits",title:"Insights and habits",text:"Last night's sleep and your readiness. Water and nutrition are required on class days; sleep fills in from your watch or ring."},
-  {tab:"weight",title:"Weight",text:"Weigh in Monday and Friday mornings. Scroll down for tips and a calculator for gaining muscle or losing fat."},
-  {tab:"leaderboard",title:"Leaderboard",text:"Weekly competition, men and women: most calories burned, most weight moved and fastest bar speed."},
-  {tab:"callouts",title:"Callouts",text:"Hold the standard. Call out yourself (25 crunches each) or a teammate (30 each)."},
-  {tab:"attendance",title:"Attendance",text:"Your check-ins and early streak. Mon and Fri start 9:00, Tue and Thu 9:30. On time is late."},
-  {tab:"guide",title:"You're set",text:"The full guide lives here, including how the rack works. Open it anytime from Settings."},
+  {tab:"profile",title:"Your home screen",text:"Your next class and the week are at the top. Below: readiness, habits, your group's PRs and anything your coach posts. The bottom bar has your main tabs; More has everything else."},
+  {tab:"settings",title:"Settings",text:"Turn on notifications and Face ID, pick dark or light, connect your watch or ring, open the calorie calculator, and restart this walkthrough anytime."},
+  {tab:"prs",title:"Iron Room",text:"Pick the day at the top. Log your accessories here after every workout: weight, reps, Log. Barbell lifts go on the rack iPad; your PRs and progress live here too."},
+  {tab:"habits",title:"Habits",text:"Every class day: tap Water and Nutrition when done (both required). Sleep fills in from your watch, ring or check-in; if not, slide to your hours."},
+  {tab:"weight",title:"Weight",text:"Weigh in Monday and Friday mornings. Scroll down for muscle and fat-loss tips and the calorie calculator."},
+  {tab:"stretching",title:"Stretch",text:"Guided stretches with a timer. Follow along after training."},
+  {tab:"wellness",title:"Readiness",text:"Your 0-100 readiness from sleep, HRV and resting heart rate. Connect your Apple Watch here, or do the 20-second morning check-in."},
+  {tab:"attendance",title:"Attendance",text:"Your check-ins and early streak. Mon and Fri 9:00, Tue and Thu 9:30. On time is late."},
+  {tab:"leaderboard",title:"Leaderboard",text:"Weekly competition, men and women: most calories burned, most weight moved, fastest bar speed."},
+  {tab:"callouts",title:"Callouts",text:"Tap Call out to report yourself (25 crunches each) or a teammate (30 each)."},
+  {tab:"body",title:"Injury",text:"Tap where it hurts and describe it so your coaches can adjust your training."},
+  {tab:"notes",title:"Study Notes",text:"Notes for Mindset Monday and Fellowship Friday. Private to you and saved as you type."},
+  {tab:"guide",title:"You're set",text:"Everything else (the rack, PRs, faith, troubleshooting) is in this guide. Open it from Settings anytime."},
 ];
 import BodyCompCalc, { BodyCompTips } from "../components/BodyCompCalc";
 import { setMood } from "../lib/ambient";

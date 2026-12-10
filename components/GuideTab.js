@@ -5,49 +5,81 @@ import { hTap } from "../lib/haptics";
 // The full "how everything works" guide for new and returning athletes.
 const SECTIONS = [
   { id: "start", icon: "home", go: "settings", goLabel: "Open Settings", title: "Getting started", items: [
-    ["Sign in", "Pick your name, then use Face ID or your 4-digit PIN. Turn on Face ID once and you won't need the PIN again."],
-    ["Add it to your Home Screen", "In Safari tap Share (square with the arrow), then Add to Home Screen. Open TF College from there. It runs full screen and notifications only work this way on iPhone."],
-    ["Turn on notifications", "Turn them on in Settings (or the card on your home screen). On class days you get reminders at 8:00 (get ready), 8:45 (weight, habits, stretch) and 11:20 (weight room)."],
-    ["Your home screen", "Top card shows your next class and the week. Below that: your readiness, habits, group PRs and anything your coach posted."],
+    ["1. Put the app on your Home Screen", "iPhone: open www.tfcollegegroup.com in Safari, tap Share (square with the arrow), then Add to Home Screen, then Add. Always open TF College from that icon. Notifications only work this way."],
+    ["2. Sign in", "Tap your name, then enter your 4-digit PIN. Forgot it? Ask Coach Ant."],
+    ["3. Turn on Face ID", "Settings, Face ID, Turn on. Next time you sign in with your face, no PIN."],
+    ["4. Turn on notifications", "Settings, Notifications, Turn on, then tap Allow. Use Send me a test to check your lock screen."],
+    ["5. Take the walkthrough", "Settings, Walk me through the app. It opens every main tab and explains it."],
   ]},
-  { id: "class", icon: "calendar", go: "profile", goLabel: "See my schedule", title: "Class days and check-in", items: [
+  { id: "nav", icon: "grid", title: "Getting around", items: [
+    ["Bottom bar", "Profile, Iron Room, Habits, Weight and Stretch are always one tap away."],
+    ["More", "The More button opens every tab, grouped: Today, Training, Compete, Team & faith, You."],
+    ["Rearrange the bar", "Press and hold a tab on the bottom bar until the tabs wiggle, drag it left or right, then tap Done. In More you can choose which tabs are pinned."],
+    ["Dark or light", "Settings, Appearance."],
+    ["Not seeing a new feature", "Close the app fully (swipe it away) and open it again. It updates itself."],
+  ]},
+  { id: "class", icon: "calendar", go: "attendance", goLabel: "Open Attendance", title: "Class days and check-in", items: [
     ["Schedule", "Monday and Friday start at 9:00 (doors 8:30). Tuesday and Thursday start at 9:30 (doors 9:00). Wednesday is off. On time is late."],
-    ["Check in", "Sign in when you arrive. Early builds your streak. Late adds a consequence."],
-    ["After check-in", "On Monday and Friday log your weight first, then your habits. On Tuesday and Thursday it's just habits. You only see this once a day."],
+    ["Notifications", "Class days: 8:00 get ready for the workout, 8:45 log your weight, habits and stretch out, 11:20 weight room."],
+    ["Check in", "Sign in when you get there. Early keeps your streak going; late adds a consequence."],
+    ["After you check in", "The app takes you to log your weight, then your habits. That screen only shows on your first sign-in of the day."],
+    ["Attendance tab", "Your check-ins, early streak and history for the season."],
   ]},
   { id: "rack", icon: "barbell", title: "The rack (iPad)", items: [
-    ["Find your group", "Tap your group's card (your bracelet color), then tap your name."],
-    ["Log a set", "Pick the weight (tap a quick pick or use -5 / +5). Reps are filled from the program; only pick reps when the program gives a range. Tap Log."],
-    ["Bar speed", "Type your fastest rep's Avg. vel (MPV) from Vitruve, usually rep 1 or 2. Move every rep with full intent. If a set says >.30, stop the set when a rep drops under .30."],
-    ["Next lifter", "After you log, the rack counts 10 seconds and hands off. The next lifter taps I'm ___, let's go."],
-    ["Fix a mistake", "Tap any logged set (it says Tap to fix) to delete it or move it to the right person."],
-    ["Who's here", "If someone is out or joins from another group, tap Who's here and check off who is on the rack today."],
+    ["Pick your rack", "Tap your group's card (your bracelet color), then tap your name. Done sets turn green."],
+    ["Who's here", "Someone out, or joining from another group? Tap Who's here, check off who is on this rack today, Save. It resets every morning."],
+    ["Log a set", "Tabs at the top switch between today's barbell lifts. Pick the weight (tap a quick pick or use -5 / +5). Reps fill in from the program; you only pick reps when the program gives a range. Got fewer than the program? Tap Got fewer. Then tap Log."],
+    ["Bar speed (separate step)", "In the green Bar speed box, type your fastest rep's Avg. vel (MPV) from Vitruve, usually rep 1 or 2. Every rep at full speed. If a set says >.30, stop the set when a rep drops under .30."],
+    ["Next lifter", "After you log, the rack counts down 10 seconds and switches to the next person. They tap I'm ___, let's go. Wrong person at the rack? Tap the right name."],
+    ["Fix a mistake", "Every logged set has Edit, move or delete: fix the weight, reps or speed, move it to the right person, or delete it. Right after logging you can also tap Undo."],
+    ["Accessories", "The rack only takes barbell lifts. Accessories get logged on your phone."],
   ]},
   { id: "iron", icon: "barbell", go: "prs", goLabel: "Open Iron Room", title: "Iron Room (your phone)", items: [
-    ["Accessories", "The rack only takes the barbell lifts. Log your accessories in the Iron Room on your phone after the workout. Your coach sees who finished."],
-    ["Your progress", "Every set is saved. The dashboard shows your best estimated max per lift, your speed chart and how you've grown over time."],
-    ["PRs", "A PR is when you beat your best from before today (estimated max from sets of 10 reps or fewer). You get one PR per lift per day. Your group sees it in the PR feed."],
+    ["Pick the day", "Use Mon, Tue, Thu, Fri at the top to see that day's program."],
+    ["Log accessories", "Open a lift, pick the weight (or band, kettlebell, med ball), confirm the reps, tap Log. Do this after every workout; your coach sees who finished."],
+    ["Barbell lifts on your phone", "Same as the rack: weight, reps, then bar speed in its own green box."],
+    ["Done with a bodyweight lift", "Tap Mark done."],
+    ["Dashboard", "Your best estimated max per lift, your speed chart and your progress over time."],
+    ["PRs", "A PR means you beat your best from before today (estimated max from sets of 10 reps or fewer). One PR per lift per day, and your group sees it in PR Feed."],
   ]},
-  { id: "insights", icon: "activity", go: "habits", goLabel: "Open Insights & habits", title: "Insights, readiness and habits", items: [
-    ["Readiness (0-100)", "Built from last night's sleep, HRV and resting heart rate compared with your own normal, plus how you feel and your recent training. It starts after 7 days of data."],
-    ["Connect a device", "Apple Watch works through the TF shortcut. Ultrahuman, Oura or WHOOP rings can share into Apple Health. No device? Do the 20-second morning check-in."],
-    ["Habits", "Water and nutrition are required every class day. Sleep fills in from your watch or ring automatically; if it doesn't, enter your hours."],
+  { id: "insights", icon: "activity", go: "habits", goLabel: "Open Habits", title: "Habits and readiness", items: [
+    ["Habits (every class day)", "Water and Nutrition are required: tap each when done. Sleep fills in from your watch, ring or morning check-in; if it doesn't, slide to your hours."],
+    ["Readiness (0-100)", "Last night's sleep, HRV and resting heart rate compared with your own normal, plus how you feel and your recent training. It needs at least one sleep or recovery number and starts after 7 days of data."],
+    ["Apple Watch", "Wellness, Devices, Apple Watch: add the TF shortcut and run it. Wear your watch to bed with Sleep turned on in the Health app."],
+    ["Ultrahuman, Oura or WHOOP", "In that ring's app, turn on sharing to Apple Health. The TF shortcut brings it in."],
+    ["No device", "Do the 20-second morning check-in in Wellness."],
   ]},
-  { id: "weight", icon: "scale", go: "weight", goLabel: "Open Weight & calculator", title: "Weight", items: [
-    ["Weigh in", "Monday and Friday, morning, before you eat, same scale. That's the number that tracks real change."],
-    ["Calculator", "Weight and Settings have a calculator for how many calories and how much protein you need to gain muscle or lose fat."],
+  { id: "weight", icon: "scale", go: "weight", goLabel: "Open Weight", title: "Weight and nutrition", items: [
+    ["Weigh in", "Monday and Friday mornings, before you eat, same scale. Type it and save. Your trend shows every weigh-in across seasons."],
+    ["Gain muscle or lose fat", "Scroll down on Weight for the tips."],
+    ["Calorie calculator", "Pick your goal, enter weight, height, age, sex and how active you are. It shows your daily calories, protein, carbs, fat and water. Adjust by 200 calories if the scale doesn't move after 2 weeks."],
   ]},
-  { id: "culture", icon: "pray", go: "callouts", goLabel: "Open Callouts", title: "Faith, culture and accountability", items: [
-    ["Mindset Monday", "Led by Kevin before Monday's class."],
-    ["Fellowship Friday", "Devotional and discussion before Friday's class."],
-    ["Your bracelet", "Your group's bracelet color and verse. Wear it."],
-    ["Callouts", "Hold the standard. In Callouts you can call out yourself (25 crunches each) or a teammate (30 each). Owning it yourself costs less."],
-    ["Notes and prayer", "Take notes during studies in Notes (private to you). Share requests on the Prayer wall."],
+  { id: "recover", icon: "heart", go: "stretching", goLabel: "Open Stretch", title: "Stretch and injuries", items: [
+    ["Stretch", "Guided stretches with a timer. Follow along after training to bank recovery."],
+    ["Injury", "Tap where it hurts on the body map and describe it. Your coaches see it so they can adjust your training."],
+  ]},
+  { id: "compete", icon: "trophy", go: "leaderboard", goLabel: "Open Leaderboard", title: "Compete", items: [
+    ["Leaderboard", "Weekly competition (Mon-Sun), men and women: most calories burned, most weight moved and fastest bar speed. Switch to Last week to see who won. Early arrivals are below."],
+    ["PR Feed", "Every new PR from your group."],
+    ["The Anvil", "Awarded every two weeks to the athlete who did what nobody else did."],
+    ["Badges and My Season", "Badges you've earned, and your season recap."],
+    ["Callouts", "Hold the standard. Tap Call out: pick yourself (self report, 25 crunches each) or a teammate (30 each), what for and how many times. Owning it yourself costs less."],
+  ]},
+  { id: "culture", icon: "pray", go: "notes", goLabel: "Open Study Notes", title: "Team and faith", items: [
+    ["Mindset Monday and Fellowship Friday", "Mindset Monday is led by Kevin before Monday's class. Fellowship Friday is a devotional and discussion before Friday's class."],
+    ["Study Notes", "Take notes during the studies. Private to you and saved as you type."],
+    ["My Group", "Your group, your leader and your bracelet."],
+    ["Verse and Bracelets", "Verse of the day, and every group's bracelet and verse."],
+    ["Prayer", "Share requests and pray for teammates on the Prayer wall."],
+    ["Events, Photos, MCastles", "Team events, team photos and MCastles photo of the week."],
+    ["Private", "Message Coach Ant. Nobody else sees it."],
   ]},
   { id: "help", icon: "chat", go: "settings", goLabel: "Open Settings", title: "Something not working?", items: [
-    ["Not seeing an update", "Close the app fully (swipe it away) and open it again."],
-    ["No notifications", "iPhone Settings, Notifications, TF College, Allow Notifications. Then turn them on in the app."],
-    ["Still stuck", "Tell Coach Ant. Screenshots help."],
+    ["App looks old or a button is missing", "Close the app fully (swipe it away) and reopen it from the Home Screen icon."],
+    ["No notifications", "Open the app from the Home Screen icon, then Settings, Notifications. If it says blocked: iPhone Settings, Notifications, TF College, Allow Notifications."],
+    ["Face ID stopped working", "Sign in with your PIN, then Settings, Face ID, Turn on again."],
+    ["A set is wrong on the rack", "Tap Edit, move or delete on that set."],
+    ["Still stuck", "Use Private to message Coach Ant. Screenshots help."],
   ]},
 ];
 
@@ -69,7 +101,7 @@ function Preview({ id }) {
   if (id === "weight") return (
     <div className="gd-pv gd-pv-cal"><b>3,390</b><small>calories a day to gain muscle</small><div><span>185g protein</span><span>430g carbs</span><span>100g fat</span></div></div>
   );
-  if (id === "culture") return (
+  if (id === "compete") return (
     <div className="gd-pv gd-pv-co"><span>Myself · 25 crunches</span><span>Teammate · 30 crunches</span></div>
   );
   return null;
