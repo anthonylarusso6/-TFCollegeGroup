@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
+import { createPortal } from "react-dom";
 import { passkeyAvailable, passkeySignIn, passkeyRegister, rememberPasskey, isCancel, passkeyErrorText, passkeyServerLogin, passkeyLoginText, passkeyCount, primePasskey, keepPasskeyReady } from "../lib/passkey";
 // useLayoutEffect warns during SSR; fall back to useEffect on the server.
 const useIsoLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
@@ -72,6 +73,19 @@ import { loadSeason, isBeforeSeason, fmtFirstClass, firstClassAt } from "../lib/
 import WeekSchedule from "../components/WeekSchedule";
 import GuideTab from "../components/GuideTab";
 import WeeklyBoard from "../components/WeeklyBoard";
+
+// The live walkthrough: opens each real tab with a step card on top.
+const TOUR=[
+  {tab:"profile",title:"Your home screen",text:"Your next class and the week are at the top. Below: readiness, habits, your group's PRs and anything your coach posts."},
+  {tab:"settings",title:"Settings",text:"Turn on notifications and Face ID here, switch dark or light mode, and connect your watch or ring."},
+  {tab:"prs",title:"Iron Room",text:"Barbell lifts get logged on the rack iPad. Log your accessories here on your phone after the workout. Every set is saved and tracked."},
+  {tab:"habits",title:"Insights and habits",text:"Last night's sleep and your readiness. Water and nutrition are required on class days; sleep fills in from your watch or ring."},
+  {tab:"weight",title:"Weight",text:"Weigh in Monday and Friday mornings. Scroll down for tips and a calculator for gaining muscle or losing fat."},
+  {tab:"leaderboard",title:"Leaderboard",text:"Weekly competition, men and women: most calories burned, most weight moved and fastest bar speed."},
+  {tab:"callouts",title:"Callouts",text:"Hold the standard. Call out yourself (25 crunches each) or a teammate (30 each)."},
+  {tab:"attendance",title:"Attendance",text:"Your check-ins and early streak. Mon and Fri start 9:00, Tue and Thu 9:30. On time is late."},
+  {tab:"guide",title:"You're set",text:"The full guide lives here, including how the rack works. Open it anytime from Settings."},
+];
 import BodyCompCalc, { BodyCompTips } from "../components/BodyCompCalc";
 import { setMood } from "../lib/ambient";
 
@@ -130,6 +144,7 @@ export default function Athlete(){
   const[bioRegResult,setBioRegResult]=useState(null);
   const[showTabPicker,setShowTabPicker]=useState(false);
   const[themeMode,setThemeMode]=useState("dark");
+  const[tourStep,setTourStep]=useState(null); // index into TOUR while the walkthrough runs
   useEffect(()=>{try{setThemeMode(localStorage.getItem("tf_theme")==="light"?"light":"dark");}catch(e){}},[]);
   const toggleTheme=()=>setThemeMode(prev=>{const next=prev==="dark"?"light":"dark";try{localStorage.setItem("tf_theme",next);}catch(e){}if(typeof document!=="undefined")document.documentElement.setAttribute("data-theme",next==="light"?"light":"");return next;});
   const isLight=themeMode==="light";
@@ -1302,9 +1317,9 @@ export default function Athlete(){
                 <WellnessHomeCard onOpen={()=>{slideDirRef.current=0;setTab("wellness");}}/>
                 <WeekSchedule now={nowEST()} season={seasonInfo} before={isBeforeSeason(seasonInfo)} firstClass={isBeforeSeason(seasonInfo)?firstClassAt(seasonInfo):null}/>
                 {(()=>{let seen=false;try{seen=localStorage.getItem("tf_guide_seen")==="1";}catch(e){}if(seen)return null;return(
-                  <button className="tfx-card ag-row is-tap tfx-press" style={{"--c":"var(--violet)"}} onClick={()=>{try{localStorage.setItem("tf_guide_seen","1");}catch(e){}slideDirRef.current=0;setTab("guide");}}>
-                    <span className="ag-tile"><Icon name="book" size={18}/></span>
-                    <span className="ag-row-txt"><b>New or coming back? How everything works</b><small>Class, the rack, Iron Room, habits, weight and callouts</small></span>
+                  <button className="tfx-card ag-row is-tap tfx-press" style={{"--c":"var(--violet)"}} onClick={()=>{try{localStorage.setItem("tf_guide_seen","1");}catch(e){}setTourStep(0);slideDirRef.current=0;setTab(TOUR[0].tab);}}>
+                    <span className="ag-tile"><Icon name="compass" size={18}/></span>
+                    <span className="ag-row-txt"><b>New or coming back? Take the walkthrough</b><small>Class, the rack, Iron Room, habits, weight and callouts</small></span>
                     <span className="ag-chev" aria-hidden="true">›</span>
                   </button>
                 );})()}
@@ -1634,12 +1649,26 @@ export default function Athlete(){
               <div className="tfx" style={{display:"grid",gap:14,marginTop:14}}><BodyCompTips/><BodyCompCalc female={/^f/i.test(selectedAthlete.gender||"")}/></div>
             </>)}
 
-            {tab==="guide"&&<GuideTab onGo={(t)=>{slideDirRef.current=0;setTab(t);}}/>}
+            {tab==="guide"&&<GuideTab onGo={(t)=>{slideDirRef.current=0;setTab(t);}} onTour={()=>{setTourStep(0);slideDirRef.current=0;setTab(TOUR[0].tab);}}/>}
+            {tourStep!=null&&TOUR[tourStep]&&typeof document!=="undefined"&&createPortal(
+              <div className="tour-card" role="dialog" aria-label="App walkthrough">
+                <div className="tour-dots">{TOUR.map((_,k)=><i key={k} className={k===tourStep?"is-on":k<tourStep?"is-done":""}/>)}</div>
+                <small>Step {tourStep+1} of {TOUR.length}</small>
+                <b>{TOUR[tourStep].title}</b>
+                <p>{TOUR[tourStep].text}</p>
+                <div className="tour-nav">
+                  <button className="tfx-btn-ghost tfx-press" onClick={()=>setTourStep(null)}>End</button>
+                  <button className="tfx-btn-ghost tfx-press" disabled={tourStep===0} onClick={()=>{const n=tourStep-1;setTourStep(n);slideDirRef.current=-1;setTab(TOUR[n].tab);}}>Back</button>
+                  <button className="tfx-btn tfx-press" onClick={()=>{if(tourStep>=TOUR.length-1){setTourStep(null);return;}const n=tourStep+1;setTourStep(n);slideDirRef.current=1;setTab(TOUR[n].tab);}}>{tourStep>=TOUR.length-1?"Done":"Next"}</button>
+                </div>
+              </div>,document.body
+            )}
             {tab==="settings"&&(
               <div className="tfx af st">
                 <header className="tfx-hb-head"><div><div className="tfx-eyebrow">Your app</div><h2>Settings</h2></div></header>
                 <section className="tfx-card st-group">
-                  <button className="st-row tfx-press" onClick={()=>{try{localStorage.setItem("tf_guide_seen","1");}catch(e){}slideDirRef.current=0;setTab("guide");}}><span className="ag-tile"><Icon name="book" size={18}/></span><span className="st-txt"><b>How everything works</b><small>Step-by-step tour of the app</small></span><span className="ag-chev">›</span></button>
+                  <button className="st-row tfx-press" onClick={()=>{try{localStorage.setItem("tf_guide_seen","1");}catch(e){}slideDirRef.current=0;setTab("guide");}}><span className="ag-tile"><Icon name="book" size={18}/></span><span className="st-txt"><b>How everything works</b><small>The full guide</small></span><span className="ag-chev">›</span></button>
+                  <button className="st-row tfx-press" onClick={()=>{setTourStep(0);slideDirRef.current=0;setTab(TOUR[0].tab);}}><span className="ag-tile"><Icon name="compass" size={18}/></span><span className="st-txt"><b>Walk me through the app</b><small>Opens each tab with a quick explanation</small></span><span className="ag-chev">›</span></button>
                 </section>
                 <section className="tfx-card st-group">
                   <div className="st-row is-static"><span className="ag-tile"><Icon name={notifCard==="enabled"?"bell":"bellOff"} size={18}/></span><span className="st-txt"><b>Notifications</b><small>{notifCard==="enabled"?"On · Mon/Fri 8:50, Tue/Thu 9:20, 11:15":notifCard==="denied"?"Blocked · iPhone Settings → Notifications → TF College":notifCard==="ios-browser"?"Add the app to your Home Screen first (Share → Add to Home Screen)":notifCard==="unsupported"?"Not supported on this browser":"Off"}</small></span>
@@ -1861,11 +1890,11 @@ export default function Athlete(){
                         </div>
                       </div>
                       {[
-                        {label:"Home",ids:["profile","wellness","settings","guide"]},
+                        {label:"Today",ids:["profile","habits","wellness","attendance"]},
                         {label:"Training",ids:["prs","weight","stretching","body"]},
-                        {label:"Progress",ids:["attendance","leaderboard","prfeed","callouts","anvil","badges","recap"]},
-                        {label:"Team & faith",ids:["mygroup","verse","prayer","bracelets"]},
-                        {label:"More",ids:["mcastles","events","photos","notes","habits","private"]},
+                        {label:"Compete",ids:["leaderboard","prfeed","anvil","callouts","badges","recap"]},
+                        {label:"Team & faith",ids:["mygroup","verse","notes","prayer","bracelets","mcastles","events","photos"]},
+                        {label:"You",ids:["settings","guide","private"]},
                       ].map(section=>(
                         <div key={section.label} className="cs-drawer-sec">
                           <div className="tfx-eyebrow">{section.label}</div>

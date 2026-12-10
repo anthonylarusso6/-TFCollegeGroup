@@ -77,7 +77,7 @@ function Preview({ id }) {
 
 // Interactive: a step-by-step tour (one section at a time, with a picture and a
 // "show me" button that opens that part of the app), or the full list.
-export default function GuideTab({ onGo }) {
+export default function GuideTab({ onGo, onTour }) {
   const [mode, setMode] = useState("tour");
   const [i, setI] = useState(0);
   const [open, setOpen] = useState("start");
@@ -92,6 +92,7 @@ export default function GuideTab({ onGo }) {
           <h2>How everything works</h2>
         </div>
       </header>
+      {onTour && <button className="tfx-btn tfx-press gd-start" onClick={() => { hTap(); onTour(); }}>Walk me through the app</button>}
       <div className="wb-seg gd-mode">{[["tour", "Step by step"], ["all", "Everything"]].map(([k, l]) => <button key={k} className={mode === k ? "is-on" : ""} onClick={() => { hTap(); setMode(k); }}>{l}</button>)}</div>
       {mode === "tour" ? (
         <section className="tfx-card gd-tour" key={sec.id}>
