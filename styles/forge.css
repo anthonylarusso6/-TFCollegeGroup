@@ -2250,3 +2250,9 @@ html body .rk-main.rk-station { --acc: var(--c, #5b6cff); --acc-soft: rgba(20,24
 .rk-help-nav { display: grid; grid-template-columns: auto auto 1fr; gap: 8px; margin-top: 6px; }
 .rk-help-nav .tfx-btn { min-height: 52px; font-size: 17px; }
 @media (max-width: 600px) { .rk-helpbtn { padding: 7px 10px; font-size: 13px; } }
+/* Bar speed box: the whole box is the input (iPads ignored taps around a small field) */
+.rk-vel-val { min-height: 64px; cursor: text; }
+.rk-vel-val input { flex: 1 1 auto; width: 100%; min-width: 0; height: 60px; font-size: 30px !important; font-weight: 800 !important; text-align: center; }
+.rk-station .rk-vel, .ir-compound .rk-vel { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 880px) { .rk-station .rk-vel { grid-template-columns: minmax(0, 320px); } }
+html body .rk-vel-val input { max-width: none; }
