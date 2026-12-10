@@ -950,7 +950,7 @@ export default function Rack() {
             <i />{team.label}{team.bracelet ? " · " + team.bracelet.color : ""}<span>Change</span>
           </button>
         )}
-        <button className="rk-helpbtn tfx-press" onClick={() => { hTap(); setHelpStep(0); }}><Icon name="book" size={16} color="currentColor" /> How it works</button>
+        <button className="rk-helpbtn tfx-press" onClick={() => { hTap(); setHelpStep(0); }}><Icon name="book" size={16} color="currentColor" /><span className="rk-helpbtn-t">How it works</span></button>
         <div className="rk-clock tfx-num" suppressHydrationWarning>{clock}</div>
       </header>
 

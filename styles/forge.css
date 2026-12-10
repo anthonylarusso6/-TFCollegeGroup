@@ -2256,3 +2256,20 @@ html body .rk-main.rk-station { --acc: var(--c, #5b6cff); --acc-soft: rgba(20,24
 .rk-station .rk-vel, .ir-compound .rk-vel { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 880px) { .rk-station .rk-vel { grid-template-columns: minmax(0, 320px); } }
 html body .rk-vel-val input { max-width: none; }
+/* Narrow split screen (1/3 of an iPad, ~320px) */
+@media (max-width: 420px) {
+  .rk-helpbtn { padding: 8px; border-radius: 50%; }
+  .rk-helpbtn-t { display: none; }
+  .rk-station .ir-preset { border: 2px solid #d5d9e2 !important; background: #fff; padding: 8px 12px; }
+  .rk-station .ir-preset.is-on { background: var(--acc); border-color: var(--acc) !important; }
+  .rk-station .rk-tile { padding: 8px 9px; }
+  .rk-station .rk-tile-top { font-size: 9.5px; letter-spacing: .04em; }
+  .rk-station .rk-tile-top em { display: none; }
+  .rk-station .rk-tile-fix { font-size: 11px; padding: 5px 7px; }
+  .rk-teamchip { max-width: 46vw; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}
+@media (max-width: 420px) {
+  html body .rk-station .ir-preset.is-on { background: var(--acc) !important; color: var(--ink, #fff) !important; }
+  .rk-station .rk-tile-top span { white-space: normal; line-height: 1.15; }
+  .rk-station .rk-tile-top { font-size: 9px; letter-spacing: .02em; }
+}
