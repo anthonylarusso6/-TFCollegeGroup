@@ -80,7 +80,7 @@ const BASEBALL_FALL_P1={
 // deck: Day 1 = Mon, Day 2 = Tue, Day 3 = Thu, Day 4 = Fri. Lifts only (run blocks live in the deck).
 const COLLEGE_WINTER_P1={
   phase:"College Winter Phase 1",
-  notes:"College Group Winter 2026 Phase 1. Mon bench + single-leg; Tue push press + step-ups; Thu power clean + chin-ups, finishing with a conditioning circuit; Fri speed day with box squat. Track bar speed (m/s) where listed.",
+  notes:"College Group Winter 2026 Phase 1. Mon bench + single-leg; Tue push press + step-ups; Thu box squat + chin-ups, finishing with a conditioning circuit; Fri speed day with power clean. Track bar speed (m/s) where listed.",
   days:{
     Mon:[
       {name:"Barbell Bench Press",tier:1,sets:"8, [4, 4, 3, 2 (0:2:0)], 2-4 (>.30 m/s MPV)"},
@@ -106,7 +106,7 @@ const COLLEGE_WINTER_P1={
       {name:"KB PUP Pull-Through w/ Push-Up",tier:3,sets:"3 x 7 each",inputType:"kb"},
     ],
     Thu:[
-      {name:"BB Power Clean",tier:1,sets:"5 x 3 (>1.75 m/s peak)"},
+      {name:"SSB Box Squat",tier:1,sets:"4 x 7 (.67 to .95 m/s)"},
       {name:"NG Chin-Up",tier:1,sets:"9, 7, 5, 3"},
       {name:"TRX SA Row w/KB",tier:1,sets:"3 x 7e",inputType:"kb"},
       {name:"SA Landmine Press",tier:2,sets:"3 x 7e"},
@@ -114,13 +114,13 @@ const COLLEGE_WINTER_P1={
       {name:"Blue Band Spanish Squat",tier:2,sets:"3 x 10 (2:2:0)",inputType:"band"},
       {name:"Assault Bike",tier:3,sets:"3 Rounds: 30s on / 15s off",inputType:"bodyweight"},
       {name:"Battle Rope Waves",tier:3,sets:"3 Rounds: 30s on / 15s off",inputType:"bodyweight"},
-      {name:"DB Box Step Ups",tier:3,sets:"3 Rounds: 30s on / 15s off",inputType:"bodyweight"},
+      {name:"Box Jump",tier:3,sets:"3 Rounds: 30s on / 15s off",inputType:"bodyweight"},
       {name:"Hollow Body Holds",tier:3,sets:"3 Rounds: 30s on / 15s off",inputType:"bodyweight"},
       {name:"X-Band Walk",tier:3,sets:"3 Rounds: 30s on / 15s off",inputType:"band"},
       {name:"Banded KB Swings",tier:3,sets:"3 Rounds: 30s on / 15s off",inputType:"kb"},
     ],
     Fri:[
-      {name:"SSB Box Squat",tier:1,sets:"4 x 7 (.67 to .95 m/s)"},
+      {name:"BB Power Clean",tier:1,sets:"5 x 3 (>1.75 m/s peak)"},
       {name:"KB Side Lat Dips",tier:1,sets:"3 x 10e",inputType:"kb"},
       {name:"SA Cable Lat Raise",tier:1,sets:"3 x 12e"},
       {name:"DB Incline Bench Press",tier:2,sets:"3 x 8 (OSC +2)"},
