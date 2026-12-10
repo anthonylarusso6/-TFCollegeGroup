@@ -896,10 +896,11 @@ export default function Rack() {
             {team.members.map((a) => {
               const pg = progress(a.id);
               return (
-                <button key={a.id} className="tfx-card rk-name tfx-press" style={{ "--c": team.color }} onClick={() => { hTap(); setWho(a.id); }}>
+                <button key={a.id} className={"tfx-card rk-name tfx-press" + (pg.total && pg.done >= pg.total ? " is-fin" : pg.done ? " is-mid" : "")} style={{ "--c": team.color }} onClick={() => { hTap(); setWho(a.id); }}>
                   <Avatar a={a} big />
                   <b>{a.name}</b>
-                  <small className="tfx-num">{pg.done ? `${pg.done}/${pg.total} sets` : "Not started"}</small>
+                  <small className="tfx-num">{pg.total && pg.done >= pg.total ? "Done at the rack" : pg.done ? `${pg.done} of ${pg.total} sets` : "Not started"}</small>
+                  {pg.total > 0 && <span className="rk-name-bar" aria-hidden="true"><i style={{ width: Math.min(100, (pg.done / pg.total) * 100) + "%" }} /></span>}
                 </button>
               );
             })}

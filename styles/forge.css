@@ -2095,3 +2095,39 @@ html body .rk-main.rk-station { --acc: var(--c, #5b6cff); --acc-soft: rgba(20,24
 .rk-station .rk-rot-row.is-now { background: var(--acc-soft); border-color: var(--acc-line); }
 .rk-station .rk-mate.is-on { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-soft); }
 @media (prefers-reduced-motion: reduce) { .rk-station .rk-tile { transition: none; transform: none !important; } }
+
+/* ===== Rack group picker + "Tap your name": same look as the lifting screen ===== */
+.rk-main.rk-fill { background: radial-gradient(1100px 360px at 50% -140px, rgba(20,24,40,.05), transparent 70%); }
+.rk-fill .rk-intro h1 { letter-spacing: -0.035em; }
+/* today tiles */
+.rk-fill .rk-pt { background: #fff; border: 1px solid rgba(20,24,40,.06); border-radius: 22px; box-shadow: 0 1px 2px rgba(20,24,40,.05), 0 12px 32px -20px rgba(20,24,40,.25); }
+/* group cards: banner with sheen + texture, glow in the bracelet color */
+.rk-fill .rk-team2 { background: #fff; border: 1px solid rgba(20,24,40,.06); border-radius: 26px; box-shadow: 0 1px 2px rgba(20,24,40,.05), 0 18px 40px -24px var(--c); transition: transform .2s ease, box-shadow .2s ease; }
+.rk-fill .rk-team2:active { transform: scale(.995); }
+.rk-fill .rk-team2-head { position: relative; overflow: hidden; }
+.rk-fill .rk-team2-head::after, .rk-fill .rk-pick-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255,255,255,.22), rgba(255,255,255,0) 38%), repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 2px, transparent 2px 14px); }
+.rk-fill .rk-team2-head > *, .rk-fill .rk-pick-hero > * { position: relative; z-index: 1; }
+.rk-fill .rk-team2-title b { letter-spacing: -0.035em; }
+.rk-fill .rk-team2-row { border-radius: 16px; }
+.rk-fill .rk-team2-row:not(.is-fin) .rk-rot-name small { color: var(--tx3); }
+.rk-fill .rk-team2-row.is-fin { background: #f2fbf5; }
+.rk-fill .rk-team2-row.is-fin .rk-rot-name small { color: #1f9d55; font-weight: 700; }
+.rk-fill .rk-who-btn { box-shadow: 0 1px 0 rgba(255,255,255,.25) inset; }
+/* "Tap your name" banner + tiles */
+.rk-fill .rk-pick-hero { position: relative; overflow: hidden; border-radius: 26px; box-shadow: 0 22px 44px -28px var(--c), 0 2px 0 rgba(255,255,255,.25) inset; }
+.rk-fill .rk-pick-hero h1 { letter-spacing: -0.035em; }
+.rk-fill .rk-name { position: relative; background: #fff; border: 1.5px solid rgba(20,24,40,.06); border-radius: 26px; box-shadow: 0 1px 2px rgba(20,24,40,.05), 0 14px 34px -22px rgba(20,24,40,.3); transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.rk-fill .rk-name:active { transform: scale(.985); border-color: var(--c); box-shadow: 0 0 0 4px rgba(20,24,40,.06), 0 14px 34px -18px var(--c); }
+.rk-fill .rk-name .rk-av.is-big { box-shadow: 0 0 0 4px #fff, 0 0 0 6px rgba(20,24,40,.08); }
+.rk-fill .rk-name.is-mid .rk-av.is-big { box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--c); }
+.rk-fill .rk-name.is-fin { background: #f2fbf5; border-color: rgba(31,157,85,.3); }
+.rk-fill .rk-name.is-fin .rk-av.is-big { box-shadow: 0 0 0 4px #f2fbf5, 0 0 0 6px #1f9d55; }
+.rk-fill .rk-name.is-fin small { color: #1f9d55; font-weight: 700; }
+.rk-fill .rk-name.is-fin::after { content: "✓"; position: absolute; top: 14px; right: 16px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font: 800 13px/1 var(--font-ui); color: #fff; background: #1f9d55; }
+.rk-name-bar { display: block; width: min(70%, 180px); height: 6px; margin-top: 4px; border-radius: 6px; background: #eceef3; overflow: hidden; }
+.rk-name-bar i { display: block; height: 100%; border-radius: 6px; background: var(--c); }
+.rk-name.is-fin .rk-name-bar i { background: #1f9d55; }
+@media (prefers-reduced-motion: reduce) { .rk-fill .rk-team2, .rk-fill .rk-name { transition: none; } }
+.rk-fill .rk-name { --tc: var(--c); }
+.rk-fill .rk-name.is-mid .rk-av.is-big { box-shadow: 0 0 0 4px #fff, 0 0 0 6px var(--tc); }
