@@ -424,7 +424,7 @@ function SetTiles({ lift, sets, today, last, onPick }) {
                 {dW != null && dW !== 0 && <span className={dW > 0 ? "is-up" : "is-down"}>{dW > 0 ? "+" : ""}{dW} lb</span>}
                 {dV != null && dV !== 0 && <span className={dV > 0 ? "is-up" : "is-down"}>{dV > 0 ? "+" : ""}{dV.toFixed(2)} m/s</span>}
               </div>
-              {onPick && <small className="rk-tile-fix">Tap to fix</small>}
+              {onPick && <span className="rk-tile-fix"><Icon name="tool" size={13} color="currentColor" /> Delete or move</span>}
             </>) : (<>
               <b className={"tfx-num" + (prev ? " is-empty" : " is-target")}>{prev ? prev.weight : st.label}<small>{prev ? " × " + prev.reps : " reps"}</small></b>
               <div className="rk-tile-sub">{prev ? "last time" + (num(prev.mean_velocity) ? " · " + num(prev.mean_velocity).toFixed(2) + " m/s" : "") : si === today.length ? "Up next · target" : "Target"}</div>
@@ -1022,7 +1022,7 @@ export default function Rack() {
           {!lifts.length ? (
             <div className="rk-work">
               <div className="tfx-card ir-empty"><b>{dayLifts.length ? `No barbell lift on ${DAY_LABELS[day]}` : `No lifts programmed for ${DAY_LABELS[day]}`}</b><p>{dayLifts.length ? "Everything today gets logged in the Iron Room on your phone." : "Coach Ant posts the program in Coach → Program."}</p></div>
-              {accessories.length > 0 && <PhoneCard accessories={accessories} day={day} />}
+              
             </div>
           ) : (() => {
             const lift = currentLift(athlete.id);
@@ -1073,7 +1073,7 @@ export default function Rack() {
                     const prevV = prevRow ? parseFloat(prevRow.mean_velocity || prevRow.peak_velocity) || 0 : 0;
                     return <SpeedGauge lift={lift} value={shown} prev={prevV} label={typing ? "Set " + (tdy.length + 1) + " · typing" : lastLogged ? "Set " + tdy.length + " logged" : "Waiting for set 1"} />;
                   })()}
-                  {accessories.length > 0 && <PhoneCard accessories={accessories} day={day} />}
+                  
                 </div>
               </div>
             );

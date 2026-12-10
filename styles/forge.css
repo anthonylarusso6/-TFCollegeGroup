@@ -2165,3 +2165,6 @@ html body .rk-main.rk-station { --acc: var(--c, #5b6cff); --acc-soft: rgba(20,24
 @keyframes rkUpOut { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-30px) scale(1.06); } }
 @keyframes rkHeroIn { from { opacity: .4; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .rk-up, .rk-up .rk-up-card, .rk-up.is-leaving, .rk-up.is-leaving .rk-up-card, .rk-main.rk-station .rk-hero { animation: none; } }
+/* Logged sets: a clear "Delete or move" button */
+.rk-station .rk-tile-fix { justify-self: start; display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 6px 10px; border-radius: 10px; font-family: var(--font-ui); font-size: 12px; font-weight: 750; text-decoration: none; color: var(--tx); background: #fff; border: 1.5px solid rgba(20,24,40,.14); box-shadow: 0 2px 6px -3px rgba(20,24,40,.3); }
+.rk-station .rk-tile.is-tap:active .rk-tile-fix { background: var(--acc-soft); border-color: var(--acc); }
