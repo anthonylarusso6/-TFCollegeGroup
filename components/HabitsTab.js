@@ -149,6 +149,11 @@ export default function HabitsTab({ athleteId, onComplete, onOpenWellness }) {
   const toggleWater = () => { touch(); hTap(); setWater((w) => !w); };
   const toggleFood = () => { touch(); hTap(); setFood((f) => !f); };
   const setSleepVal = (v) => { touch(); setSleep(v); setSleepFrom(null); };
+  // Sleep already known from the watch/ring or the morning check-in: show it, don't ask again.
+  const [editSleep, setEditSleep] = useState(false);
+  const autoFrom = sleepFrom || (device?.sleepHours > 0 && typeof sleep === "number" && sleep === Math.min(12, device.sleepHours) ? (device.sleepFrom || "device") : null);
+  const fromLabel = !autoFrom ? "" : /check-in/i.test(autoFrom) ? "your morning check-in" : autoFrom === "device" ? "your device" : "your " + autoFrom;
+  const sleepAsk = !autoFrom || editSleep;
 
   const doneCount = (water ? 1 : 0) + (food ? 1 : 0) + (typeof sleep === "number" && sleep > 0 ? 1 : 0);
   const shown = { ...logMap, [today]: { water, nutrition: food, sleep } };
@@ -189,21 +194,23 @@ export default function HabitsTab({ athleteId, onComplete, onOpenWellness }) {
       <div className="tfx-hb-list">
         <button className={"tfx-card tfx-hb-tile tfx-press" + (water ? " is-done" : "")} style={{ "--c": WATER }} onClick={toggleWater} aria-pressed={water}>
           <span className="tfx-hb-ico" aria-hidden="true"><Icon name="droplet" size={23} color="currentColor"/></span>
-          <span className="tfx-hb-txt"><b>Water</b><small>{water ? "Hydrated. Nice." : "Tap when you've hit your water"}</small></span>
+          <span className="tfx-hb-txt"><b>Water <em className="tfx-hb-req">Required</em></b><small>{water ? "Hydrated. Nice." : "Tap when you've hit your water"}</small></span>
           <span className="tfx-hb-check" aria-hidden="true">{water ? "✓" : ""}</span>
         </button>
         <button className={"tfx-card tfx-hb-tile tfx-press" + (food ? " is-done" : "")} style={{ "--c": FOOD }} onClick={toggleFood} aria-pressed={food}>
           <span className="tfx-hb-ico" aria-hidden="true"><Icon name="utensils" size={23} color="currentColor"/></span>
-          <span className="tfx-hb-txt"><b>Nutrition</b><small>{food ? "Fueled right." : "Tap when you've eaten well today"}</small></span>
+          <span className="tfx-hb-txt"><b>Nutrition <em className="tfx-hb-req">Required</em></b><small>{food ? "Fueled right." : "Tap when you've eaten well today"}</small></span>
           <span className="tfx-hb-check" aria-hidden="true">{food ? "✓" : ""}</span>
         </button>
 
         <div className={"tfx-card tfx-hb-sleep" + (typeof sleep === "number" && sleep > 0 ? " is-done" : "")} style={{ "--c": SLEEP }}>
           <div className="tfx-hb-sleep-top">
             <span className="tfx-hb-ico" aria-hidden="true"><Icon name="moon" size={23} color="currentColor"/></span>
-            <span className="tfx-hb-txt"><b>Sleep</b><small>{sleepFrom ? `From your ${sleepFrom === "device" ? "device" : sleepFrom} · adjust if it's off` : `Hours last night · goal ${SLEEP_GOAL}h`}</small></span>
+            <span className="tfx-hb-txt"><b>Sleep</b><small>{autoFrom ? `From ${fromLabel}` : `Hours last night · goal ${SLEEP_GOAL}h`}</small></span>
             <span className="tfx-hb-sleepval tfx-num">{typeof sleep === "number" ? <>{sleep}<small>h</small></> : <small className="is-unset">not set</small>}</span>
           </div>
+          {!sleepAsk && <button className="tfx-hb-edit tfx-press" onClick={() => { hTap(); setEditSleep(true); }}>Not right? Edit</button>}
+          {sleepAsk && <>
           <input type="range" min="0" max="12" step="0.5" className={"tfx-range" + (typeof sleep === "number" ? "" : " is-unset")}
             value={typeof sleep === "number" ? sleep : 7} style={{ "--p": (typeof sleep === "number" ? sleep : 7) / 12 }}
             onChange={(e) => setSleepVal(parseFloat(e.target.value))} aria-label="Hours of sleep last night" />
@@ -212,22 +219,22 @@ export default function HabitsTab({ athleteId, onComplete, onOpenWellness }) {
               <button key={h} className={"tfx-chipbtn tfx-press" + (sleep === h ? " is-on" : "")} onClick={() => { hTap(); setSleepVal(h); }}>{h}h</button>
             ))}
           </div>
+          </>}
         </div>
       </div>
 
       <div className={"tfx-hb-status is-" + status} aria-live="polite">{statusText}</div>
 
       <section className="tfx-card tfx-hb-week">
-        <div className="tfx-eyebrow">Last 7 days</div>
-        <div className="tfx-hb-days">
-          {Array.from({ length: 7 }).map((_, k) => {
-            const d = estDate(6 - k);
+        <div className="tfx-eyebrow">Class days</div>
+        <div className="tfx-hb-days is-class">
+          {Array.from({ length: 10 }, (_, k) => estDate(9 - k)).filter((d) => [1, 2, 4, 5].includes(d.getDay())).slice(-4).map((d) => {
             const key = ymd(d);
             const r = shown[key];
             return (
               <div key={key} className={"tfx-hb-day" + (key === today ? " is-today" : "") + (isComplete(r) ? " is-full" : "")}>
                 <div className="tfx-hb-mini"><Rings water={r?.water} food={r?.nutrition} sleep={r?.sleep} size={44} stroke={5} gap={2} /></div>
-                <span>{d.toLocaleDateString("en-US", { weekday: "narrow" })}</span>
+                <span>{d.toLocaleDateString("en-US", { weekday: "short" })}</span>
               </div>
             );
           })}
