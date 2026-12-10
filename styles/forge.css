@@ -2210,3 +2210,29 @@ html body .rk-main.rk-station { --acc: var(--c, #5b6cff); --acc-soft: rgba(20,24
 .rk-fix .rk-wh-chip .rk-av { opacity: 1; }
 .rk-fix .rk-wh-chip i { border: 0; color: var(--c); }
 .rk-fix .tfx-eyebrow { color: #4b5262; font-weight: 800; }
+
+/* Bar speed is its own section (rack + phone), separate from the working set */
+.rk-speedsec { position: relative; gap: 8px; margin-top: 6px; padding: 12px 14px 14px; border-radius: 18px;
+  background: rgba(31,157,85,.07); border: 2px solid rgba(31,157,85,.45); }
+.rk-speedsec-title { display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-ui); font-size: 12px; font-weight: 850; letter-spacing: .08em; text-transform: uppercase; color: #1f9d55; }
+
+/* ===== Phone Iron Room: bolder text and real borders (works in dark and light) ===== */
+.ir-compound, .tfx .ir-card, .tfx .ir-lift { --ln: rgba(127,127,127,.42); }
+@supports (color: color-mix(in srgb, red, blue)) { .ir-compound, .tfx .ir-card, .tfx .ir-lift { --ln: color-mix(in srgb, var(--tx) 26%, transparent); } }
+.tfx .ir-lift, .tfx .ir-card { border: 1.5px solid var(--ln) !important; }
+.ir-compound .rk-c-label span, .ir-compound .rk-tile-top, .tfx .ir-lift .tfx-eyebrow { color: var(--tx2); font-weight: 850; }
+.ir-compound .rk-c-label em { color: var(--tx2); font-weight: 700; }
+.ir-compound .rk-tile { border: 1.5px solid var(--ln); }
+.ir-compound .rk-tile b { font-weight: 850; }
+.ir-compound .rk-tile.is-done { border: 2px solid #1f9d55; }
+.ir-compound .rk-tile.is-next { border: 2.5px solid var(--c, var(--ember)); }
+.ir-compound .rk-tile-sub { color: var(--tx2); font-weight: 700; }
+.ir-compound .rk-wt { border: 2px solid var(--ln); }
+.ir-compound .rk-wt-btn { font-weight: 850; color: var(--tx); }
+.tfx .ir-preset { border: 2px solid var(--ln); font-weight: 850; color: var(--tx); }
+.tfx .ir-preset.is-on { border-color: var(--c, var(--ember)); }
+.ir-compound .rk-rep, .tfx .ir-reps button { border: 2px solid var(--ln); font-weight: 850; }
+.ir-compound .rk-vel-val { border: 2px solid var(--ln); }
+.tfx .ir-lift h3, .tfx .ir-lift-name { font-weight: 850; }
+.tfx .tfx-card.ir-hero, .tfx .tfx-card.ir-wday, .tfx .tfx-card.ir-prcard { --ln: rgba(127,127,127,.42); border: 1.5px solid var(--ln) !important; }
+@supports (color: color-mix(in srgb, red, blue)) { .tfx .tfx-card.ir-hero, .tfx .tfx-card.ir-wday, .tfx .tfx-card.ir-prcard { --ln: color-mix(in srgb, var(--tx) 26%, transparent); } }

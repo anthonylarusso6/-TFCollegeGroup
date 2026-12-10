@@ -359,7 +359,8 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy, onVel }) {
         {!rg && st.target != null && st.target > 1 && !fewer && (
           <button type="button" className="rk-fewer" onClick={() => { hTap(); setFewer(true); setR(String(st.target)); }}>Got fewer than {st.target}?</button>
         )}
-        <div className="rk-c-block">
+        <div className="rk-c-block rk-speedsec">
+          <div className="rk-speedsec-title"><Icon name="zap" size={15} color="currentColor" /> Bar speed · from Vitruve</div>
           <div className="rk-c-label"><span>Best rep · Avg. vel (MPV)</span><em>{vt.target ? (/^above /.test(vt.target) ? "stop the set under " + vt.target.slice(6) : "target " + vt.target) : "fastest rep on Vitruve"}</em></div>
           <div className="rk-vel">
             <label className="rk-vel-val"><input type="number" inputMode="decimal" step="0.01" value={vel} placeholder="0.00" onChange={(e) => setVel(e.target.value)} aria-label="Average velocity of the fastest rep, meters per second" /><small>m/s</small></label>
