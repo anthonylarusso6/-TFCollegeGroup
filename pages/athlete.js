@@ -557,11 +557,12 @@ export default function Athlete(){
   useEffect(()=>{
     if(!selectedAthlete||typeof window==="undefined")return;
     (async()=>{
-      if(!("Notification" in window)||!("serviceWorker" in navigator)){setNotifCard("unsupported");return;}
-      // Detect iOS browser (not installed as PWA)
-      const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent||"");
+      // iPhone in Safari: notifications only exist once the app is on the Home Screen,
+      // so check this first (Safari hides Notification until then).
+      const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent||"")||(/Macintosh/.test(navigator.userAgent||"")&&navigator.maxTouchPoints>1);
       const isStandalone=("standalone" in navigator&&navigator.standalone)||window.matchMedia("(display-mode: standalone)").matches;
       if(isIOS&&!isStandalone){setNotifCard("ios-browser");return;}
+      if(!("Notification" in window)||!("serviceWorker" in navigator)){setNotifCard("unsupported");return;}
       const perm=Notification.permission;
       if(perm==="denied"){setNotifCard("denied");return;}
       if(perm==="granted"){
@@ -1308,7 +1309,7 @@ export default function Athlete(){
                   </button>
                 );})()}
                 {/* Notifications: big and near the top until they're on */}
-                {(notifCard==="idle"||notifCard==="ios-browser"||notifCard==="denied")&&(
+                {(notifCard==="idle"||notifCard==="ios-browser"||notifCard==="denied"||notifCard==="unsupported")&&(
                   <section className="tfx-card ag-notif" aria-label="Turn on notifications">
                     <div className="ag-notif-top">
                       <span className="ag-notif-ic"><Icon name={notifCard==="denied"?"bellOff":"bell"} size={24}/></span>
@@ -1330,6 +1331,7 @@ export default function Athlete(){
                         <li>Open <strong>TF College</strong> from your Home Screen and tap <strong>Turn on notifications</strong> here</li>
                       </ol>
                     )}
+                    {notifCard==="unsupported"&&<p className="ag-notif-steps" style={{paddingLeft:0}}>This browser can't show notifications. On iPhone use <strong>Safari</strong>, add the app to your Home Screen, then open it from there.</p>}
                     {notifCard==="denied"&&(
                       <ol className="ag-notif-steps">
                         <li>Open your iPhone <strong>Settings</strong> → <strong>Notifications</strong></li>
@@ -1642,7 +1644,8 @@ export default function Athlete(){
                 <section className="tfx-card st-group">
                   <div className="st-row is-static"><span className="ag-tile"><Icon name={notifCard==="enabled"?"bell":"bellOff"} size={18}/></span><span className="st-txt"><b>Notifications</b><small>{notifCard==="enabled"?"On · Mon/Fri 8:50, Tue/Thu 9:20, 11:15":notifCard==="denied"?"Blocked · iPhone Settings → Notifications → TF College":notifCard==="ios-browser"?"Add the app to your Home Screen first (Share → Add to Home Screen)":notifCard==="unsupported"?"Not supported on this browser":"Off"}</small></span>
                     {notifCard==="idle"&&<button className="tfx-btn tfx-press st-btn" onClick={enableProfileNotif} disabled={notifLoading}>{notifLoading?"…":"Turn on"}</button>}
-                    {notifCard==="enabled"&&<span className="st-on">On</span>}
+                    {notifCard==="enabled"&&<button className="tfx-btn-ghost tfx-press st-btn" onClick={async()=>{try{const r=await fetch("/api/send-notification",{method:"POST",headers:{"Content-Type":"application/json","x-app-secret":process.env.NEXT_PUBLIC_APP_ACTION_SECRET||""},body:JSON.stringify({athleteId:selectedAthlete.id,title:"Notifications are on",body:"You'll get class reminders here.",url:"/athlete"})});alert(r.ok?"Test sent. Check your lock screen.":"Couldn't send a test right now.");}catch(e){alert("Couldn't send a test right now.");}}}>Send me a test</button>}
+                    {(notifCard==="ios-browser"||notifCard==="denied"||notifCard==="unsupported")&&<button className="tfx-btn tfx-press st-btn" onClick={()=>{slideDirRef.current=0;setTab("profile");}}>Show me how</button>}
                   </div>
                   {bioAvail&&<div className="st-row is-static"><span className="ag-tile"><Icon name="faceId" size={18}/></span><span className="st-txt"><b>Face ID / Touch ID</b><small>{bioCredId?"On · sign in without your PIN":"Sign in instantly, skip the PIN"}</small></span>
                     {bioCredId?<span className="st-on">On</span>:<button className="tfx-btn tfx-press st-btn" disabled={bioRegistering} onClick={async()=>{setBioRegistering(true);try{localStorage.removeItem("tf_bio_declined_"+selectedAthlete.id);}catch(e){}setBioDeclined(false);await registerBiometric(true);setBioRegistering(false);}}>{bioRegistering?"…":"Turn on"}</button>}
