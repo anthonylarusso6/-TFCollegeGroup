@@ -766,11 +766,11 @@ export default function Coach(){
             const PRIMARY=[fixedTab,...validPinned];
             const ic=(id,size)=><Icon name={ICON_MAP[id]||"grid"} size={size} color="currentColor"/>;
             const SECTIONS=[
-              {label:"Today",ids:["overview","roster","teams","attendance"]},
-              {label:"Accountability",ids:["accountability","inbox","leaderboard","anvil"]},
-              {label:"Culture & faith",ids:["culture","fellowship","prayers","mindset"]},
-              {label:"Training",ids:["wellness","program","ironroom","weights","goals","engagement","qr"]},
-              {label:"More",ids:["photos","injuries","habits","callouts","mcastles-post"]},
+              {label:"Today",ids:["overview","attendance","wellness","injuries","inbox"]},
+              {label:"Training",ids:["ironroom","program","weights","habits","goals"]},
+              {label:"Team",ids:["roster","teams","accountability","leaderboard","anvil","callouts"]},
+              {label:"Faith & culture",ids:["fellowship","mindset","prayers","culture","photos","mcastles-post"]},
+              {label:"Tools",ids:["engagement","qr"]},
             ].map(s=>({...s,ids:s.ids.filter(id=>TABS.find(t=>t.id===id))})).filter(s=>s.ids.length>0);
             const activeIdx=PRIMARY.indexOf(tab);
             return(
