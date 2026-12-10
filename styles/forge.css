@@ -2040,3 +2040,58 @@ html.tf-lite[data-theme="light"], html.tf-lite[data-theme="light"] body { backgr
   .rk-station .rk-lift { padding-top: 12px; }
   .rk-station .rk-lift-head h2 { margin-top: 0; }
 }
+
+/* ===== Rack lifting screen: visual upgrade (team color = --c) ===== */
+html body .rk-main.rk-station { --acc: var(--c, #5b6cff); --acc-soft: rgba(20,24,40,.06); --acc-line: rgba(20,24,40,.18); }
+@supports (color: color-mix(in srgb, red, blue)) {
+  html body .rk-main.rk-station { --acc-soft: color-mix(in srgb, var(--acc) 13%, #fff); --acc-line: color-mix(in srgb, var(--acc) 45%, transparent); }
+}
+.rk-main.rk-station { background: radial-gradient(1200px 380px at 50% -120px, var(--acc-soft), transparent 70%); }
+/* hero: subtle sheen + diagonal texture */
+.rk-station .rk-hero { position: relative; overflow: hidden; border-radius: 26px; box-shadow: 0 22px 44px -28px var(--acc), 0 2px 0 rgba(255,255,255,.25) inset; }
+.rk-station .rk-hero::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(115deg, rgba(255,255,255,.22), rgba(255,255,255,0) 38%), repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 2px, transparent 2px 14px); }
+.rk-station .rk-hero > * { position: relative; z-index: 1; }
+.rk-station .rk-hero h1 { letter-spacing: -0.035em; }
+/* cards */
+.rk-station .tfx-card { background: #fff; border: 1px solid rgba(20,24,40,.06); border-radius: 24px; box-shadow: 0 1px 2px rgba(20,24,40,.05), 0 12px 32px -18px rgba(20,24,40,.22); }
+.rk-station .rk-lift::before { background: var(--acc) !important; }
+.rk-station .rk-lift-head h2 { font-size: clamp(24px, 2.8vw, 30px); letter-spacing: -0.03em; }
+/* lift tabs */
+.rk-station .rk-ltabs { background: #f1f2f6; }
+.rk-station .rk-ltab.is-on { color: var(--tx); box-shadow: 0 0 0 1.5px var(--acc-line), 0 6px 16px -8px var(--acc); }
+.rk-station .rk-ltab.is-on small { color: var(--acc); }
+/* set tiles: done = green check, next = team glow, later = quiet */
+.rk-station .rk-tile { position: relative; background: #f6f7fa; border: 1px solid transparent; border-radius: 18px; transition: box-shadow .2s ease, transform .2s ease; }
+.rk-station .rk-tile.is-next { background: #fff; border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-soft), 0 10px 24px -14px var(--acc); transform: translateY(-1px); }
+.rk-station .rk-tile.is-next .rk-tile-top { color: var(--acc); }
+.rk-station .rk-tile.is-done { background: #eefaf2; border-color: rgba(31,157,85,.35); }
+.rk-station .rk-tile.is-done::after { content: "✓"; position: absolute; top: 10px; right: 12px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font: 800 12px/1 var(--font-ui); color: #fff; background: #1f9d55; }
+.rk-station .rk-tile:not(.is-done):not(.is-next) b { color: #9aa1ae; }
+/* weight: big readout with round +/- buttons */
+.rk-station .rk-wt { height: 84px; grid-template-columns: 76px minmax(0, 1fr) 76px; background: #fff; border: 1.5px solid #e6e8ee; border-radius: 22px; box-shadow: 0 1px 0 #fff inset, 0 8px 22px -16px rgba(20,24,40,.35); }
+.rk-station .rk-wt:focus-within { border-color: var(--acc); box-shadow: 0 0 0 4px var(--acc-soft); }
+.rk-station .rk-wt-val { border: 0; }
+.rk-station .rk-wt-val input { font-size: 46px !important; font-weight: 800 !important; letter-spacing: -0.03em; }
+.rk-station .rk-wt-btn { display: grid; place-items: center; }
+.rk-station .rk-wt-btn { position: relative; margin: 12px; height: auto; align-self: stretch; border-radius: 16px; background: #f3f4f8; color: var(--tx); font-size: 19px; }
+.rk-station .rk-wt-btn:active { background: var(--acc-soft); color: var(--acc); }
+/* quick picks */
+.rk-station .ir-preset { border-radius: 14px; background: #fff; border: 1.5px solid #e6e8ee; font-weight: 750; }
+.rk-station .ir-preset.is-last { border-color: var(--acc-line); }
+.rk-station .ir-preset.is-on { background: var(--acc); border-color: var(--acc); color: var(--ink, #fff); box-shadow: 0 8px 18px -10px var(--acc); }
+/* reps */
+.rk-station .rk-rep { border-radius: 16px; }
+.rk-station .rk-rep.is-on { background: var(--acc); border-color: var(--acc); color: var(--ink, #fff); box-shadow: 0 8px 18px -10px var(--acc); }
+/* speed entry */
+.rk-station .rk-vel-val { background: #fff; border: 1.5px solid #e6e8ee; border-radius: 20px; }
+.rk-station .rk-vel-val:focus-within { border-color: var(--acc); box-shadow: 0 0 0 4px var(--acc-soft); }
+/* log button: team color, big, confident */
+.rk-station .rk-log:not(:disabled) { color: var(--ink, #fff); background: var(--acc); background: linear-gradient(180deg, color-mix(in srgb, var(--acc) 88%, #fff), var(--acc)); border: 0; box-shadow: 0 14px 28px -14px var(--acc), 0 1px 0 rgba(255,255,255,.35) inset; }
+.rk-station .rk-log:not(:disabled):active { transform: translateY(1px) scale(.995); }
+.rk-station .rk-log:disabled { background: #f3f4f8; border: 1.5px dashed #dfe2ea; }
+/* gauge + rotation accents */
+.rk-station .rk-gauge.is-in .rk-g-fill { stroke: #1f9d55; }
+.rk-station .rk-rot-row.is-now { background: var(--acc-soft); border-color: var(--acc-line); }
+.rk-station .rk-mate.is-on { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-soft); }
+@media (prefers-reduced-motion: reduce) { .rk-station .rk-tile { transition: none; transform: none !important; } }
