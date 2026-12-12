@@ -21,6 +21,7 @@ import dynamic from "next/dynamic";
 const TAB_LOADERS = {
   ProgramUpload: () => import("../components/ProgramUpload"),
   StretchVideosAdmin: () => import("../components/StretchVideosAdmin"),
+  FinishBoard: () => import("../components/FinishBoard"),
   IronRoomTab: () => import("../components/IronRoomTab"),
   CoachHabitsTab: () => import("../components/CoachHabitsTab"),
   CoachWellnessTab: () => import("../components/CoachWellnessTab"),
@@ -46,6 +47,7 @@ const TAB_LOADERS = {
 const lazyTab = (load) => dynamic(load, { loading: () => <div className="tfx-tab-loading" aria-busy="true" /> });
 const ProgramUpload = lazyTab(TAB_LOADERS.ProgramUpload);
 const StretchVideosAdmin = lazyTab(TAB_LOADERS.StretchVideosAdmin);
+const FinishBoard = lazyTab(TAB_LOADERS.FinishBoard);
 const IronRoomTab = lazyTab(TAB_LOADERS.IronRoomTab);
 const CoachHabitsTab = lazyTab(TAB_LOADERS.CoachHabitsTab);
 const CoachWellnessTab = lazyTab(TAB_LOADERS.CoachWellnessTab);
@@ -448,6 +450,7 @@ export default function Coach(){
     {id:"program",label:"Program",icon:"fileText"},
     {id:"habits",label:"Habits",icon:"droplet"},
     {id:"stretchvideos",label:"Stretch videos",icon:"activity"},
+    {id:"notdone",label:"Who's not done",icon:"checkSquare"},
     {id:"wellness",label:"Readiness",icon:"activity"},
     {id:"callouts",label:"Callouts",icon:"zap"},
   ];
@@ -755,6 +758,7 @@ export default function Coach(){
             {tab==="ironroom"&&<><IronRoomTab athletes={athletes}/><WeightsTab athletes={athletes} prLogs={prLogs} part="strength"/></>}
             {tab==="program"&&<ProgramUpload/>}
             {tab==="stretchvideos"&&<StretchVideosAdmin/>}
+            {tab==="notdone"&&<FinishBoard athletes={athletes}/>}
 
             {tab==="habits"&&<CoachHabitsTab athletes={athletes}/>}
             {tab==="wellness"&&<CoachWellnessTab/>}
@@ -764,13 +768,13 @@ export default function Coach(){
         </div>
         {/* ── BOTTOM BAR (pinned tabs) + ALL TABS DRAWER ── */}
         {(()=>{
-            const ICON_MAP={"overview":"barChart","wellness":"activity","teams":"grid","roster":"users","attendance":"calendar","accountability":"checkSquare","inbox":"inbox","leaderboard":"trophy","goals":"target","fellowship":"pray","mindset":"compass","culture":"flame","prayers":"heart","weights":"scale","photos":"camera","engagement":"megaphone","qr":"smartphone","ironroom":"barbell","program":"fileText","injuries":"alertTriangle","habits":"droplet","callouts":"zap","anvil":"anvil","mcastles-post":"crown"};
+            const ICON_MAP={"notdone":"checkSquare","stretchvideos":"activity","overview":"barChart","wellness":"activity","teams":"grid","roster":"users","attendance":"calendar","accountability":"checkSquare","inbox":"inbox","leaderboard":"trophy","goals":"target","fellowship":"pray","mindset":"compass","culture":"flame","prayers":"heart","weights":"scale","photos":"camera","engagement":"megaphone","qr":"smartphone","ironroom":"barbell","program":"fileText","injuries":"alertTriangle","habits":"droplet","callouts":"zap","anvil":"anvil","mcastles-post":"crown"};
             const fixedTab=coachRole==="kevin"?"roster":"overview";
             const validPinned=pinnedTabs.filter(id=>TABS.find(t=>t.id===id)&&id!==fixedTab);
             const PRIMARY=[fixedTab,...validPinned];
             const ic=(id,size)=><Icon name={ICON_MAP[id]||"grid"} size={size} color="currentColor"/>;
             const SECTIONS=[
-              {label:"Today",ids:["overview","attendance","wellness","injuries","inbox"]},
+              {label:"Today",ids:["overview","notdone","attendance","wellness","injuries","inbox"]},
               {label:"Training",ids:["ironroom","program","weights","habits","stretchvideos","goals"]},
               {label:"Team",ids:["roster","teams","accountability","leaderboard","anvil","callouts"]},
               {label:"Faith & culture",ids:["fellowship","mindset","prayers","culture","photos","mcastles-post"]},
