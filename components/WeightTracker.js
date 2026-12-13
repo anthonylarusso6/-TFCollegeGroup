@@ -387,7 +387,7 @@ export default function WeightTracker({ athleteId, onWeighed }) {
         <div className="wt-read">
           <div>
             <div className="tfx-eyebrow wt-read-label" suppressHydrationWarning>{shownLabel}</div>
-            <div className="wt-big tfx-num">{shownW != null ? f1(shownW) : "—"}<small>lbs</small></div>
+            <div className={"wt-big tfx-num" + (shownW == null ? " is-empty" : "")}>{shownW != null ? f1(shownW) : "0.0"}<small>lbs</small></div>
           </div>
           {!sp && diff != null && pts.length > 1 && (
             <div className={"wt-delta " + tone(diff)}>

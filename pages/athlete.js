@@ -1470,13 +1470,7 @@ export default function Athlete(){
                       <p className="ag-sub">Class days are Monday, Tuesday, Thursday &amp; Friday. Get your body ready — log your weight and habits so you show up strong.</p>
                     </div>
                   );
-                  if(!_isClassDay) return(
-                    <div className="tfx-card ag-card">
-                      <div className="tfx-eyebrow">Schedule</div>
-                      <h3 className="ag-h">No class today</h3>
-                      <p className="ag-sub">Class days are Monday, Tuesday, Thursday &amp; Friday. Rest up and come back ready.</p>
-                    </div>
-                  );
+                  if(!_isClassDay) return null; // the Next class card at the top already says when class is
                   const _items=[
                     {time:"9:00am",label:_day==="Mon"?"Mindset Monday":_day==="Fri"?"Fellowship Friday":"Pre-class",detail:_day==="Mon"?"Pre-class · mindset session led by Kevin":_day==="Fri"?"Pre-class · devotional & discussion with Coach Ant":"30 min · sign-in · stretch prep",color:_day==="Mon"?GOLD:_day==="Fri"?PUR:"#708090",dur:"30 min"},
                     {time:"9:30am",label:"Stretch & mobility",detail:"10 min · dynamic stretching · all athletes together",color:GREEN,dur:"10 min"},

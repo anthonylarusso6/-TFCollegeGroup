@@ -2278,3 +2278,4 @@ html body .rk-vel-val input { max-width: none; }
 .rk-first small { font-family: var(--font-ui); font-size: 13px; color: #374151; }
 .rk-first .tfx-btn { min-height: 44px; white-space: nowrap; }
 @media (max-width: 420px) { .rk-first { grid-template-columns: auto minmax(0, 1fr); } .rk-first .tfx-btn { grid-column: 1 / -1; } }
+.wt-big.is-empty { color: var(--tx3); opacity: .45; }

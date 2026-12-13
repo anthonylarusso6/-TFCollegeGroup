@@ -727,7 +727,8 @@ export function WellnessHomeCard({ onOpen }) {
     let live = true;
     (async () => {
       try {
-        const r = await fetch("/api/wellness?days=35");
+        let r = await fetch("/api/wellness?days=35");
+        if (r.status === 401) { await new Promise((ok) => setTimeout(ok, 900)); r = await fetch("/api/wellness?days=35"); } // sign-in not attached yet on first load
         if (!r.ok) { if (live) setS(null); return; }
         const j = await r.json();
         const merged = mergeDaily(j.daily, j.prefs);
