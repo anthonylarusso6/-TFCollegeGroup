@@ -2287,3 +2287,4 @@ html body .rk-vel-val input { max-width: none; }
 .rk-wh-perm-ask { display: grid; gap: 10px; padding: 12px; border-radius: 16px; background: #fff7ec; border: 2px solid #E8720C; font-family: var(--font-ui); font-size: 15px; color: #374151; }
 .rk-wh-perm-ask > div { display: flex; gap: 8px; justify-content: flex-end; }
 .rk-wh-perm-ask .tfx-btn { min-height: 46px; }
+.rk-wh-perm-note { display: block; margin-top: 4px; font-style: normal; font-weight: 700; color: #b45309; }

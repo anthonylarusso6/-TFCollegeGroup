@@ -121,6 +121,7 @@ function WhoHere({ team, teams, onSave, onClose, onPermanent }) {
   const homeIds = new Set(home.map((a) => a.id));
   const guests = ids.filter((id) => !homeIds.has(id));
   const names = guests.map((id) => { for (const o of others) { const a = o.list.find((x) => x.id === id); if (a) return a.name.split(" ")[0]; } return ""; }).filter(Boolean);
+  const leaderGuests = guests.map((id) => { for (const o of others) { const a = o.list.find((x) => x.id === id); if (a && a.role === "forge") return a.name.split(" ")[0]; } return null; }).filter(Boolean);
   const [confirmPerm, setConfirmPerm] = useState(false);
   const [permBusy, setPermBusy] = useState(false);
   return (
@@ -155,7 +156,7 @@ function WhoHere({ team, teams, onSave, onClose, onPermanent }) {
               <button className="tfx-btn-ghost tfx-press" onClick={() => { hTap(); setConfirmPerm(true); }}><Icon name="users" size={16} color="currentColor" /> Make {names.join(", ")} part of {team.label} for good</button>
             ) : (
               <div className="rk-wh-perm-ask">
-                <span>Move <b>{names.join(", ")}</b> to <b>{team.label}</b> permanently? They leave their old group.</span>
+                <span>Move <b>{names.join(", ")}</b> to <b>{team.label}</b> permanently? They leave their old group.{leaderGuests.length > 0 && <em className="rk-wh-perm-note"> {leaderGuests.join(", ")} leads a group. They stay a leader, so check the coach Teams tab afterward.</em>}</span>
                 <div>
                   <button className="ir-mini tfx-press" disabled={permBusy} onClick={() => setConfirmPerm(false)}>Not yet</button>
                   <button className="tfx-btn tfx-press" disabled={permBusy} onClick={async () => { setPermBusy(true); await onPermanent(guests); setPermBusy(false); }}>{permBusy ? "Moving…" : "Yes, move them"}</button>
@@ -600,6 +601,7 @@ export default function Rack() {
   // { day: "YYYY-MM-DD", teams: { g0: [athleteId, ...] } }
   const [lineup, setLineup] = useState({ day: "", teams: {} });
   const [editWho, setEditWho] = useState(false);
+  const [rowsReady, setRowsReady] = useState(false); // this group's lift history has loaded
   const [fixSet, setFixSet] = useState(null); // { row, si, lift, from } — delete or move a logged set
   const [fixBusy, setFixBusy] = useState(false);
   const [fixVals, setFixVals] = useState({ weight: "", reps: "", vel: "" });
@@ -687,8 +689,13 @@ export default function Rack() {
     try {
       for (const id of ids) { const { error } = await supabase.from("athletes").update(patch).eq("id", id); if (error) throw error; }
       setAthletes((as) => as.map((a) => (ids.includes(a.id) ? { ...a, ...patch } : a)));
-      // They are real members now, so they no longer need to be listed as guests for today.
-      saveLineup(team.key, null);
+      // They are real members now: drop this group's guest list, and take them out of any other group's saved list.
+      const day0 = todayET();
+      const kept = {};
+      Object.entries(lineup.day === day0 ? lineup.teams : {}).forEach(([k, v]) => { if (k !== team.key) kept[k] = v.filter((x) => !ids.includes(x)); });
+      const nextLineup = { day: day0, teams: kept };
+      setLineup(nextLineup);
+      try { localStorage.setItem("tf_rack_lineup", JSON.stringify(nextLineup)); } catch (e) {}
       setEditWho(false); hSuccess();
       showToast({ text: `${ids.length === 1 ? "Moved" : ids.length + " athletes moved"} to ${team.label}`, sub: "Permanent. Change it anytime in Who's here or the coach Teams tab.", undoId: null, from: null });
     } catch (e) { setErr("Couldn't move them. Check the Wi-Fi and try again."); }
@@ -710,10 +717,12 @@ export default function Rack() {
   // Team's lift history (for "last time" and PRs) loads once per group; after that only
   // today's sets are refreshed (sets logged on phones), which keeps older iPads quick.
   const loadRows = async (ids) => {
-    if (!ids.length) { setRows([]); return; }
+    setRowsReady(false);
+    if (!ids.length) { setRows([]); setRowsReady(true); return; }
     try {
       const data = await fetchAll(() => supabase.from("pr_log").select("*").in("athlete_id", ids).order("date", { ascending: false }).order("id", { ascending: false }));
       setRows(data || []);
+      setRowsReady(true);
     } catch (e) { setErr("Couldn't load sets. Check the Wi-Fi."); }
   };
   const refreshToday = async (ids) => {
@@ -1087,7 +1096,7 @@ export default function Rack() {
             })}
           </nav>
 
-          {lifts.length > 0 && !lifts.some((l) => lastFor(athlete.id, l.name).length || todayFor(athlete.id, l.name).length) && (
+          {rowsReady && lifts.length > 0 && !lifts.some((l) => lastFor(athlete.id, l.name).length || todayFor(athlete.id, l.name).length) && (
             <div className="rk-first" role="note">
               <Icon name="book" size={20} color="currentColor" />
               <span><b>First time on the rack, {firstName(athlete.name)}?</b><small>Takes 30 seconds: weight, reps, your best rep speed from Vitruve, then Log.</small></span>
