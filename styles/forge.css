@@ -2279,3 +2279,6 @@ html body .rk-vel-val input { max-width: none; }
 .rk-first .tfx-btn { min-height: 44px; white-space: nowrap; }
 @media (max-width: 420px) { .rk-first { grid-template-columns: auto minmax(0, 1fr); } .rk-first .tfx-btn { grid-column: 1 / -1; } }
 .wt-big.is-empty { color: var(--tx3); opacity: .45; }
+/* Coach accessory board: day buttons wrap instead of clipping */
+.cab-days { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible !important; }
+.cab-days button { white-space: normal !important; padding-left: 6px; padding-right: 6px; line-height: 1.15; }
