@@ -2282,3 +2282,8 @@ html body .rk-vel-val input { max-width: none; }
 /* Coach accessory board: day buttons wrap instead of clipping */
 .cab-days { display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible !important; }
 .cab-days button { white-space: normal !important; padding-left: 6px; padding-right: 6px; line-height: 1.15; }
+.rk-wh-perm { padding: 10px 20px 0; border-top: 1px solid rgba(20,24,40,.08); }
+.rk-wh-perm > .tfx-btn-ghost { width: 100%; min-height: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; border: 2px solid var(--c); color: #111827; }
+.rk-wh-perm-ask { display: grid; gap: 10px; padding: 12px; border-radius: 16px; background: #fff7ec; border: 2px solid #E8720C; font-family: var(--font-ui); font-size: 15px; color: #374151; }
+.rk-wh-perm-ask > div { display: flex; gap: 8px; justify-content: flex-end; }
+.rk-wh-perm-ask .tfx-btn { min-height: 46px; }

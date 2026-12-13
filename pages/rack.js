@@ -3,7 +3,7 @@ import Head from "next/head";
 import { supabase } from "../lib/supabase";
 import { setMood, pulseMood } from "../lib/ambient";
 import { hSuccess, hTap, hError } from "../lib/haptics";
-import { GROUP_COLORS, BRACELETS } from "../lib/teams";
+import { GROUP_COLORS, BRACELETS, getTier } from "../lib/teams";
 import Icon from "../components/Icon";
 import SpeedMeter from "../components/SpeedMeter";
 import { fetchAll } from "../lib/fetchAll";
@@ -104,7 +104,7 @@ function PulseStrip({ pulse, lifts, todayAll, athletes, setsOf }) {
 
 // "Who's here": check off who is on this rack today. The group starts checked;
 // anyone missing gets unchecked and athletes from other groups can be added.
-function WhoHere({ team, teams, onSave, onClose }) {
+function WhoHere({ team, teams, onSave, onClose, onPermanent }) {
   const [pick, setPick] = useState(() => new Set(team.members.map((a) => a.id)));
   const [showAll, setShowAll] = useState(() => (team.guests || []).length > 0);
   const flip = (id) => { hTap(); setPick((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; }); };
@@ -118,6 +118,11 @@ function WhoHere({ team, teams, onSave, onClose }) {
     </button>
   );
   const ids = [...pick];
+  const homeIds = new Set(home.map((a) => a.id));
+  const guests = ids.filter((id) => !homeIds.has(id));
+  const names = guests.map((id) => { for (const o of others) { const a = o.list.find((x) => x.id === id); if (a) return a.name.split(" ")[0]; } return ""; }).filter(Boolean);
+  const [confirmPerm, setConfirmPerm] = useState(false);
+  const [permBusy, setPermBusy] = useState(false);
   return (
     <div className="rk-wh" role="dialog" aria-modal="true" aria-label="Who's on this rack today" onClick={onClose}>
       <div className="rk-wh-card" style={{ "--c": team.color, "--ink": inkOn(team.color) }} onClick={(e) => e.stopPropagation()}>
@@ -144,6 +149,21 @@ function WhoHere({ team, teams, onSave, onClose }) {
             </div>
           )))}
         </div>
+        {guests.length > 0 && onPermanent && /^g\d+$/.test(team.key) && (
+          <div className="rk-wh-perm">
+            {!confirmPerm ? (
+              <button className="tfx-btn-ghost tfx-press" onClick={() => { hTap(); setConfirmPerm(true); }}><Icon name="users" size={16} color="currentColor" /> Make {names.join(", ")} part of {team.label} for good</button>
+            ) : (
+              <div className="rk-wh-perm-ask">
+                <span>Move <b>{names.join(", ")}</b> to <b>{team.label}</b> permanently? They leave their old group.</span>
+                <div>
+                  <button className="ir-mini tfx-press" disabled={permBusy} onClick={() => setConfirmPerm(false)}>Not yet</button>
+                  <button className="tfx-btn tfx-press" disabled={permBusy} onClick={async () => { setPermBusy(true); await onPermanent(guests); setPermBusy(false); }}>{permBusy ? "Moving…" : "Yes, move them"}</button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
         <footer className="rk-wh-foot">
           <button className="ir-mini tfx-press" onClick={() => onSave(null)}>Reset to {team.label}</button>
           <button className="tfx-btn tfx-press rk-wh-save" disabled={!ids.length} onClick={() => onSave(ids)}>{ids.length ? `Save · ${ids.length} here` : "Pick at least one"}</button>
@@ -659,6 +679,20 @@ export default function Rack() {
       return { ...t, base: t.members, members: [...stay, ...guests], out: t.members.filter((a) => !pick.has(a.id)), guests, custom: true };
     });
   }, [athletes, draftBracelets, lineup]);
+  // Permanent: change the athlete's group in the roster (same as the coach Teams tab).
+  const makePermanent = async (ids) => {
+    const idx = parseInt(team.key.slice(1), 10);
+    const groupCount = teams.filter((t) => /^g\d+$/.test(t.key)).length;
+    const patch = { group_idx: idx, tier: getTier(idx, groupCount), ...(team.bracelet ? { bracelet: team.bracelet.ref } : {}) };
+    try {
+      for (const id of ids) { const { error } = await supabase.from("athletes").update(patch).eq("id", id); if (error) throw error; }
+      setAthletes((as) => as.map((a) => (ids.includes(a.id) ? { ...a, ...patch } : a)));
+      // They are real members now, so they no longer need to be listed as guests for today.
+      saveLineup(team.key, null);
+      setEditWho(false); hSuccess();
+      showToast({ text: `${ids.length === 1 ? "Moved" : ids.length + " athletes moved"} to ${team.label}`, sub: "Permanent. Change it anytime in Who's here or the coach Teams tab.", undoId: null, from: null });
+    } catch (e) { setErr("Couldn't move them. Check the Wi-Fi and try again."); }
+  };
   const saveLineup = (key, ids) => {
     const day0 = todayET();
     const next = { day: day0, teams: { ...(lineup.day === day0 ? lineup.teams : {}) } };
@@ -927,7 +961,7 @@ export default function Rack() {
       })()}
 
       {editWho && team && (
-        <WhoHere team={team} teams={teams} onClose={() => setEditWho(false)}
+        <WhoHere team={team} teams={teams} onClose={() => setEditWho(false)} onPermanent={makePermanent}
           onSave={(ids) => { saveLineup(team.key, ids); setEditWho(false); hSuccess(); }} />
       )}
 
