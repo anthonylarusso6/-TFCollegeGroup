@@ -2273,3 +2273,8 @@ html body .rk-vel-val input { max-width: none; }
   .rk-station .rk-tile-top span { white-space: normal; line-height: 1.15; }
   .rk-station .rk-tile-top { font-size: 9px; letter-spacing: .02em; }
 }
+.rk-first { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: #fff7ec; border: 2px solid #E8720C; color: #7a3d05; }
+.rk-first b { display: block; font-size: 16px; color: #111827; }
+.rk-first small { font-family: var(--font-ui); font-size: 13px; color: #374151; }
+.rk-first .tfx-btn { min-height: 44px; white-space: nowrap; }
+@media (max-width: 420px) { .rk-first { grid-template-columns: auto minmax(0, 1fr); } .rk-first .tfx-btn { grid-column: 1 / -1; } }

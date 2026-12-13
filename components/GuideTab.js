@@ -115,7 +115,13 @@ export default function GuideTab({ onGo, onTour }) {
   const [open, setOpen] = useState("start");
   const sec = SECTIONS[i];
   const go = (t) => { if (!t || !onGo) return; hTap(); try { localStorage.setItem("tf_guide_step", String(i)); } catch (e) {} onGo(t); };
-  useEffect(() => { try { const n = parseInt(localStorage.getItem("tf_guide_step") || "0", 10); if (n > 0 && n < SECTIONS.length) setI(n); } catch (e) {} }, []);
+  useEffect(() => {
+    try {
+      const want = localStorage.getItem("tf_guide_open");
+      if (want && SECTIONS.some((x) => x.id === want)) { localStorage.removeItem("tf_guide_open"); setI(SECTIONS.findIndex((x) => x.id === want)); setOpen(want); return; }
+      const n = parseInt(localStorage.getItem("tf_guide_step") || "0", 10); if (n > 0 && n < SECTIONS.length) setI(n);
+    } catch (e) {}
+  }, []);
   return (
     <div className="tfx af gd">
       <header className="tfx-hb-head">

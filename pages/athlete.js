@@ -125,6 +125,9 @@ export default function Athlete(){
   const[pinBusy,setPinBusy]=useState(false);
   const[wellnessNotice,setWellnessNotice]=useState("");
   const wellnessReturnRef=useRef(false);
+  const guideOpenRef=useRef(false);
+  useEffect(()=>{try{const g=new URLSearchParams(window.location.search).get("guide");if(g){localStorage.setItem("tf_guide_open",g);guideOpenRef.current=true;}}catch(e){}},[]);
+  useEffect(()=>{if(screen==="profile"&&guideOpenRef.current){guideOpenRef.current=false;setTab("guide");}},[screen]);
   useEffect(()=>{
     try{
       const q=new URLSearchParams(window.location.search);const w=q.get("wellness");

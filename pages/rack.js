@@ -1053,6 +1053,13 @@ export default function Rack() {
             })}
           </nav>
 
+          {lifts.length > 0 && !lifts.some((l) => lastFor(athlete.id, l.name).length || todayFor(athlete.id, l.name).length) && (
+            <div className="rk-first" role="note">
+              <Icon name="book" size={20} color="currentColor" />
+              <span><b>First time on the rack, {firstName(athlete.name)}?</b><small>Takes 30 seconds: weight, reps, your best rep speed from Vitruve, then Log.</small></span>
+              <button className="tfx-btn tfx-press" onClick={() => { hTap(); setHelpStep(1); }}>Show me how</button>
+            </div>
+          )}
           <BraceletHero key={athlete.id} team={team} athlete={athlete} verse={verse} day={day} setDay={setDay} />
 
           {toast && (
