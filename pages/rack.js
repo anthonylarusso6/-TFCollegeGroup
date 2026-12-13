@@ -104,7 +104,7 @@ function PulseStrip({ pulse, lifts, todayAll, athletes, setsOf }) {
 
 // "Who's here": check off who is on this rack today. The group starts checked;
 // anyone missing gets unchecked and athletes from other groups can be added.
-function WhoHere({ team, teams, onSave, onClose, onPermanent }) {
+function WhoHere({ team, teams, sleepers = [], onSave, onClose, onPermanent }) {
   const [pick, setPick] = useState(() => new Set(team.members.map((a) => a.id)));
   const [showAll, setShowAll] = useState(() => (team.guests || []).length > 0);
   const flip = (id) => { hTap(); setPick((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; }); };
@@ -117,11 +117,15 @@ function WhoHere({ team, teams, onSave, onClose, onPermanent }) {
       <i aria-hidden="true">{pick.has(a.id) ? <Icon name="checkCircle" size={22} color="currentColor" /> : null}</i>
     </button>
   );
+  const [sq, setSq] = useState("");
+  const [showSleep, setShowSleep] = useState(false);
+  const sleepList = sleepers.filter((a) => !sq || a.name.toLowerCase().includes(sq.toLowerCase()));
   const ids = [...pick];
   const homeIds = new Set(home.map((a) => a.id));
   const guests = ids.filter((id) => !homeIds.has(id));
-  const names = guests.map((id) => { for (const o of others) { const a = o.list.find((x) => x.id === id); if (a) return a.name.split(" ")[0]; } return ""; }).filter(Boolean);
-  const leaderGuests = guests.map((id) => { for (const o of others) { const a = o.list.find((x) => x.id === id); if (a && a.role === "forge") return a.name.split(" ")[0]; } return null; }).filter(Boolean);
+  const find = (id) => { for (const o of others) { const a = o.list.find((x) => x.id === id); if (a) return a; } return sleepers.find((x) => x.id === id) || null; };
+  const names = guests.map((id) => { const a = find(id); return a ? a.name.split(" ")[0] : ""; }).filter(Boolean);
+  const leaderGuests = guests.map((id) => { const a = find(id); return a && a.role === "forge" ? a.name.split(" ")[0] : null; }).filter(Boolean);
   const [confirmPerm, setConfirmPerm] = useState(false);
   const [permBusy, setPermBusy] = useState(false);
   return (
@@ -149,6 +153,16 @@ function WhoHere({ team, teams, onSave, onClose, onPermanent }) {
               <div className="rk-wh-grid">{list.map((a) => <Chip key={a.id} a={a} />)}</div>
             </div>
           )))}
+          {sleepers.length > 0 && (!showSleep ? (
+            <button className="rk-wh-more tfx-press" onClick={() => { hTap(); setShowSleep(true); }}><Icon name="search" size={18} /> Find someone not active yet ({sleepers.length})</button>
+          ) : (
+            <div className="rk-wh-sec">
+              <div className="rk-wh-sec-head"><span className="tfx-eyebrow">Not active yet</span></div>
+              <input className="rk-wh-search" placeholder="Search a name" value={sq} onChange={(e) => setSq(e.target.value)} />
+              <div className="rk-wh-grid">{sleepList.slice(0, sq ? 30 : 12).map((a) => <Chip key={a.id} a={a} />)}</div>
+              {!sleepList.length && <p className="rk-note">No one matches.</p>}
+            </div>
+          ))}
         </div>
         {guests.length > 0 && onPermanent && /^g\d+$/.test(team.key) && (
           <div className="rk-wh-perm">
@@ -685,7 +699,7 @@ export default function Rack() {
   const makePermanent = async (ids) => {
     const idx = parseInt(team.key.slice(1), 10);
     const groupCount = teams.filter((t) => /^g\d+$/.test(t.key)).length;
-    const patch = { group_idx: idx, tier: getTier(idx, groupCount), ...(team.bracelet ? { bracelet: team.bracelet.ref } : {}) };
+    const patch = { group_idx: idx, status: "active", tier: getTier(idx, groupCount), ...(team.bracelet ? { bracelet: team.bracelet.ref } : {}) };
     try {
       for (const id of ids) { const { error } = await supabase.from("athletes").update(patch).eq("id", id); if (error) throw error; }
       setAthletes((as) => as.map((a) => (ids.includes(a.id) ? { ...a, ...patch } : a)));
@@ -970,7 +984,7 @@ export default function Rack() {
       })()}
 
       {editWho && team && (
-        <WhoHere team={team} teams={teams} onClose={() => setEditWho(false)} onPermanent={makePermanent}
+        <WhoHere team={team} teams={teams} sleepers={athletes.filter((a) => a.status === "sleeping" && a.group_idx == null).sort(byName)} onClose={() => setEditWho(false)} onPermanent={makePermanent}
           onSave={(ids) => { saveLineup(team.key, ids); setEditWho(false); hSuccess(); }} />
       )}
 
