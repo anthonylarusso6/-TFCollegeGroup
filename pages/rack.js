@@ -68,9 +68,9 @@ function PulseTile({ label, visual, big, unit, status, tone, sub }) {
 }
 
 // The tiles above the groups: team readiness, weather, today's lifts, fastest bar.
-function PulseStrip({ pulse, lifts, todayAll, athletes, setsOf }) {
+function PulseStrip({ pulse, lifts, todayAll, athletes, setsOf, assignedIds }) {
   const team = pulse && pulse.team, wx = pulse && pulse.weather;
-  const active = athletes.filter((a) => a.status === "active" && a.group_idx != null);
+  const active = athletes.filter((a) => a.status === "active" && (assignedIds ? assignedIds.has(a.id) : a.group_idx != null));
   const each = lifts.reduce((n, l) => n + setsOf(l).length, 0);
   const total = each * active.length;
   const done = active.reduce((n, a) => n + lifts.reduce((m, l) => m + Math.min(setsOf(l).length, todayAll.filter((x) => x.athlete_id === a.id && x.lift === l.name).length), 0), 0);
@@ -170,7 +170,7 @@ function WhoHere({ team, teams, sleepers = [], onSave, onClose, onPermanent }) {
               <button className="tfx-btn-ghost tfx-press" onClick={() => { hTap(); setConfirmPerm(true); }}><Icon name="users" size={16} color="currentColor" /> Make {names.join(", ")} part of {team.label} for good</button>
             ) : (
               <div className="rk-wh-perm-ask">
-                <span>Move <b>{names.join(", ")}</b> to <b>{team.label}</b> permanently? They leave their old group.{leaderGuests.length > 0 && <em className="rk-wh-perm-note"> {leaderGuests.join(", ")} leads a group. They stay a leader, so check the coach Teams tab afterward.</em>}</span>
+                <span>Move <b>{names.join(", ")}</b> to <b>{team.label}</b> permanently? They leave their old group.{leaderGuests.length > 0 && <em className="rk-wh-perm-note"> {leaderGuests.join(", ")} leads a group. That group will need a new leader in the coach Teams tab.</em>}</span>
                 <div>
                   <button className="ir-mini tfx-press" disabled={permBusy} onClick={() => setConfirmPerm(false)}>Not yet</button>
                   <button className="tfx-btn tfx-press" disabled={permBusy} onClick={async () => { setPermBusy(true); await onPermanent(guests); setPermBusy(false); }}>{permBusy ? "Moving…" : "Yes, move them"}</button>
@@ -606,6 +606,8 @@ export default function Rack() {
   const [loadErr, setLoadErr] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const [draftBracelets, setDraftBracelets] = useState([]); // per group, from the draft
+  const [draftGroups, setDraftGroups] = useState(null);       // the coach Teams tab: [[names], ...]
+  const [draftLeaders, setDraftLeaders] = useState([]);
   const [autoNext, setAutoNext] = useState(null); // { id, until } → switch to the next lifter
   const [tick, setTick] = useState(0);
   const [liveVel, setLiveVel] = useState("");
@@ -645,8 +647,10 @@ export default function Rack() {
       if (loadErr) setLoadErr("");
     } catch (e) { if (!quiet) setLoadErr("Couldn't load the roster. Check the Wi-Fi and refresh."); }
     try {
-      const { data: d } = await supabase.from("draft").select("bracelets").order("created_at", { ascending: false }).limit(1).maybeSingle();
+      const { data: d } = await supabase.from("draft").select("groups,leaders,bracelets").order("created_at", { ascending: false }).limit(1).maybeSingle();
       if (d && Array.isArray(d.bracelets)) setDraftBracelets((prev) => (JSON.stringify(prev) === JSON.stringify(d.bracelets) ? prev : d.bracelets));
+      if (d && Array.isArray(d.groups)) setDraftGroups((prev) => (JSON.stringify(prev) === JSON.stringify(d.groups) ? prev : d.groups));
+      if (d && Array.isArray(d.leaders)) setDraftLeaders((prev) => (JSON.stringify(prev) === JSON.stringify(d.leaders) ? prev : d.leaders));
     } catch (e) {}
   };
   useEffect(() => {
@@ -682,8 +686,19 @@ export default function Rack() {
   }, []);
 
   const teams = useMemo(() => {
+    // The coach Teams tab is the source of truth: groups are its lists of names.
+    // Without one, fall back to each athlete's saved group.
     const by = {};
-    athletes.forEach((a) => { if (a.group_idx == null) return; (by[a.group_idx] = by[a.group_idx] || []).push(a); });
+    const assigned = new Set();
+    if (draftGroups && draftGroups.some((g) => g && g.length)) {
+      const byName2 = {}; athletes.forEach((a) => { (byName2[a.name] = byName2[a.name] || []).push(a); });
+      draftGroups.forEach((g, i) => (g || []).forEach((n) => {
+        const a = (byName2[n] || [])[0]; if (!a) return;
+        (by[i] = by[i] || []).push(a); assigned.add(a.id);
+      }));
+    } else {
+      athletes.forEach((a) => { if (a.group_idx == null) return; (by[a.group_idx] = by[a.group_idx] || []).push(a); assigned.add(a.id); });
+    }
     const braceletOf = (i, members) => {
       const ref = (draftBracelets[i] && (draftBracelets[i].ref || draftBracelets[i])) || (members.find((a) => a.bracelet) || {}).bracelet;
       return BRACELETS.find((b) => b.ref === ref) || null;
@@ -692,10 +707,10 @@ export default function Rack() {
       const bracelet = braceletOf(i, by[i]);
       return {
         key: "g" + i, label: "Group " + (i + 1), color: bracelet ? bracelet.hex : GROUP_COLORS[i % GROUP_COLORS.length], bracelet,
-        members: by[i].slice().sort(byName), leader: by[i].find((a) => a.role === "forge") || null,
+        members: by[i].slice().sort(byName), leader: (draftLeaders[i] && by[i].find((a) => a.name === draftLeaders[i])) || by[i].find((a) => a.role === "forge") || null,
       };
     });
-    const loose = athletes.filter((a) => a.group_idx == null && a.status === "active").sort(byName);
+    const loose = athletes.filter((a) => !assigned.has(a.id) && a.status === "active").sort(byName);
     if (loose.length) list.push({ key: "none", label: list.length ? "Not on a team yet" : "Everyone", color: "#708090", members: loose, leader: null });
     const today0 = todayET();
     return list.map((t) => {
@@ -707,15 +722,31 @@ export default function Rack() {
       const guests = athletes.filter((a) => pick.has(a.id) && !home.has(a.id)).sort(byName);
       return { ...t, base: t.members, members: [...stay, ...guests], out: t.members.filter((a) => !pick.has(a.id)), guests, custom: true };
     });
-  }, [athletes, draftBracelets, lineup]);
-  // Permanent: change the athlete's group in the roster (same as the coach Teams tab).
+  }, [athletes, draftBracelets, draftGroups, draftLeaders, lineup]);
+  const assignedIds = useMemo(() => { const set = new Set(); teams.forEach((t) => { if (/^g\d+$/.test(t.key)) (t.base || t.members).forEach((a) => set.add(a.id)); }); return set; }, [teams]);
+  // Permanent: change the coach Teams list (the draft) and the athlete's saved group together,
+  // so the Teams tab, every rack iPad and the athlete's own app all agree.
   const makePermanent = async (ids) => {
     const idx = parseInt(team.key.slice(1), 10);
-    const groupCount = teams.filter((t) => /^g\d+$/.test(t.key)).length;
-    const patch = { group_idx: idx, status: "active", tier: getTier(idx, groupCount), ...(team.bracelet ? { bracelet: team.bracelet.ref } : {}) };
+    const groupCount = Math.max(teams.filter((t) => /^g\d+$/.test(t.key)).length, (draftGroups || []).length, idx + 1);
+    const moving = athletes.filter((a) => ids.includes(a.id));
+    const names = moving.map((a) => a.name);
     try {
-      for (const id of ids) { const { error } = await supabase.from("athletes").update(patch).eq("id", id); if (error) throw error; }
-      setAthletes((as) => as.map((a) => (ids.includes(a.id) ? { ...a, ...patch } : a)));
+      const { data: d } = await supabase.from("draft").select("id,groups,leaders,bracelets").order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (d && d.id) {
+        const groups = Array.from({ length: Math.max((d.groups || []).length, idx + 1) }, (_, i) => ((d.groups || [])[i] || []).filter((n) => !names.includes(n)));
+        groups[idx] = [...groups[idx], ...names];
+        const leaders = Array.from({ length: groups.length }, (_, i) => { const n = (d.leaders || [])[i] || null; return n && names.includes(n) && i !== idx ? null : n; });
+        const { error: de } = await supabase.from("draft").update({ groups, leaders }).eq("id", d.id);
+        if (de) throw de;
+        setDraftGroups(groups); setDraftLeaders(leaders);
+      }
+      for (const a of moving) {
+        const patch = { group_idx: idx, status: "active", tier: getTier(idx, groupCount), ...(a.role === "forge" && !(draftLeaders[idx] === a.name) ? { role: "iron" } : {}), ...(team.bracelet ? { bracelet: team.bracelet.ref } : {}) };
+        const { error } = await supabase.from("athletes").update(patch).eq("id", a.id);
+        if (error) throw error;
+        setAthletes((as) => as.map((x) => (x.id === a.id ? { ...x, ...patch } : x)));
+      }
       // They are real members now: drop this group's guest list, and take them out of any other group's saved list.
       const day0 = todayET();
       const kept = {};
@@ -724,7 +755,7 @@ export default function Rack() {
       setLineup(nextLineup);
       try { localStorage.setItem("tf_rack_lineup", JSON.stringify(nextLineup)); } catch (e) {}
       setEditWho(false); hSuccess();
-      showToast({ text: `${ids.length === 1 ? "Moved" : ids.length + " athletes moved"} to ${team.label}`, sub: "Permanent. Change it anytime in Who's here or the coach Teams tab.", undoId: null, from: null });
+      showToast({ text: `${ids.length === 1 ? "Moved" : ids.length + " athletes moved"} to ${team.label}`, sub: "Saved to Teams. It shows on every iPad and in the coach Teams tab.", undoId: null, from: null });
     } catch (e) { setErr("Couldn't move them. Check the Wi-Fi and try again."); }
   };
   const saveLineup = (key, ids) => {
@@ -997,7 +1028,7 @@ export default function Rack() {
       })()}
 
       {editWho && team && (
-        <WhoHere team={team} teams={teams} sleepers={athletes.filter((a) => a.status === "sleeping" && a.group_idx == null).sort(byName)} onClose={() => setEditWho(false)} onPermanent={makePermanent}
+        <WhoHere team={team} teams={teams} sleepers={athletes.filter((a) => a.status === "sleeping" && !assignedIds.has(a.id)).sort(byName)} onClose={() => setEditWho(false)} onPermanent={makePermanent}
           onSave={(ids) => { saveLineup(team.key, ids); setEditWho(false); hSuccess(); }} />
       )}
 
@@ -1038,7 +1069,7 @@ export default function Rack() {
             <h1>Who are you lifting with?</h1>
           </div>
           {loadErr && <div className="ir-err">{loadErr}</div>}
-          <PulseStrip pulse={pulse} lifts={lifts} todayAll={todayAll} athletes={athletes} setsOf={setsOf} />
+          <PulseStrip pulse={pulse} lifts={lifts} todayAll={todayAll} athletes={athletes} setsOf={setsOf} assignedIds={assignedIds} />
           <div className="rk-teams" style={gridFit(teams.length, "team")}>
             {teams.map((t) => {
               const ink = inkOn(t.color);
