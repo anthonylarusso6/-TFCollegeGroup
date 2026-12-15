@@ -635,6 +635,20 @@ export default function Rack() {
   const lastTouch = useRef(Date.now());
   const toastTimer = useRef(null);
 
+  const loadRoster = async (quiet) => {
+    try {
+      const { data, error } = await supabase.from("athletes").select("id,name,gender,role,photo_url,group_idx,status,bracelet").neq("status", "archived");
+      if (error) throw error;
+      const rows = data || [];
+      // Only replace the roster when something changed (keeps the screen from re-rendering for nothing).
+      setAthletes((prev) => (JSON.stringify(prev) === JSON.stringify(rows) ? prev : rows));
+      if (loadErr) setLoadErr("");
+    } catch (e) { if (!quiet) setLoadErr("Couldn't load the roster. Check the Wi-Fi and refresh."); }
+    try {
+      const { data: d } = await supabase.from("draft").select("bracelets").order("created_at", { ascending: false }).limit(1).maybeSingle();
+      if (d && Array.isArray(d.bracelets)) setDraftBracelets((prev) => (JSON.stringify(prev) === JSON.stringify(d.bracelets) ? prev : d.bracelets));
+    } catch (e) {}
+  };
   useEffect(() => {
     setMounted(true);
     setMood("iron");
@@ -651,21 +665,20 @@ export default function Rack() {
     (async () => {
       const p = await loadProgram();
       setProgram(p.program); setPhase(p.phase);
-      try {
-        const { data, error } = await supabase.from("athletes").select("id,name,gender,role,photo_url,group_idx,status,bracelet").neq("status", "archived");
-        if (error) throw error;
-        setAthletes(data || []);
-      } catch (e) { setLoadErr("Couldn't load the roster. Check the Wi-Fi and refresh."); }
-      try {
-        const { data: d } = await supabase.from("draft").select("bracelets").order("created_at", { ascending: false }).limit(1).maybeSingle();
-        if (d && Array.isArray(d.bracelets)) setDraftBracelets(d.bracelets);
-      } catch (e) {}
+      await loadRoster(false);
     })();
+    // The roster (who is on which team) changes during the day: athletes sign up,
+    // wake up, or get moved by a coach or another iPad. Keep it fresh.
+    const rosterTimer = setInterval(() => loadRoster(true), 30000);
+    const onShow = () => { if (document.visibilityState === "visible") loadRoster(true); };
+    document.addEventListener("visibilitychange", onShow);
+    window.addEventListener("focus", onShow);
+    window.addEventListener("online", onShow);
     const t = setInterval(() => {
       setNow(Date.now());
       if (Date.now() - lastTouch.current > IDLE_MS) { setTeamKey(null); setWho(null); lastTouch.current = Date.now(); }
     }, 15000);
-    return () => { clearInterval(t); if (prevTheme) html.setAttribute("data-theme", prevTheme); else html.removeAttribute("data-theme"); if (!hadLite) html.classList.remove("tf-lite"); };
+    return () => { clearInterval(t); clearInterval(rosterTimer); document.removeEventListener("visibilitychange", onShow); window.removeEventListener("focus", onShow); window.removeEventListener("online", onShow); if (prevTheme) html.setAttribute("data-theme", prevTheme); else html.removeAttribute("data-theme"); if (!hadLite) html.classList.remove("tf-lite"); };
   }, []);
 
   const teams = useMemo(() => {
@@ -1075,7 +1088,7 @@ export default function Rack() {
               {verse && <blockquote>“{verse.text}” <cite>{verse.ref}</cite></blockquote>}
             </div>
             <div className="rk-hero-side">
-              <button className="rk-who-btn tfx-press" onClick={() => { hTap(); setEditWho(true); }}>
+              <button className="rk-who-btn tfx-press" onClick={() => { hTap(); loadRoster(true); setEditWho(true); }}>
                 <Icon name="users" size={18} color="currentColor" />
                 <span>Who's here<small className="tfx-num">{team.members.length} on this rack{team.out && team.out.length ? ` · ${team.out.length} out` : ""}</small></span>
               </button>
@@ -1184,7 +1197,7 @@ export default function Rack() {
                 </section>
 
                 <div className="rk-side">
-                  <Rotation team={team} who={who} progress={progress} autoNext={autoNext} autoMs={AUTO_MS} onPick={(id) => { hTap(); setAutoNext(null); setWho(id); setErr(""); }} onEdit={() => { hTap(); setAutoNext(null); setEditWho(true); }} />
+                  <Rotation team={team} who={who} progress={progress} autoNext={autoNext} autoMs={AUTO_MS} onPick={(id) => { hTap(); setAutoNext(null); setWho(id); setErr(""); }} onEdit={() => { hTap(); loadRoster(true); setAutoNext(null); setEditWho(true); }} />
                   {(() => {
                     const lastLogged = tdy[tdy.length - 1];
                     const typing = parseFloat(liveVel) > 0;
