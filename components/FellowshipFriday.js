@@ -243,7 +243,7 @@ const TONE={1:"var(--red)",2:"var(--sky)",3:"var(--teal)"};
 
 // Each season keeps its own weeks, notes and progress on this device.
 const SEASONS={
-  winter:{label:WINTER_LABEL,sub:"David: Giants to Grace · 5 weeks",weeks:FF_WINTER,meta:FF_WINTER_META,tone:{1:"var(--gold)"},store:"ff_w26_"},
+  winter:{label:WINTER_LABEL,sub:"Winter Fridays · 5 weeks",weeks:FF_WINTER,meta:FF_WINTER_META,tone:{1:"var(--gold)",2:"var(--violet)"},store:"ff_w26_"},
   summer:{label:"Summer 2026",sub:"Summer series · 12 weeks",weeks:SERIES,meta:SERIES_META,tone:TONE,store:"ff_"},
 };
 
@@ -308,11 +308,11 @@ function FellowshipSeason({cfg,picker}){
                 {blankLines(3)}
               </div>
             ))}
-            <div className="cf-paper-deep">
+            {week.deepQuestion&&<div className="cf-paper-deep">
               <div className="cf-paper-eyebrow is-hue">Deep Heart Question</div>
               <p>"{week.deepQuestion}"</p>
               {blankLines(4)}
-            </div>
+            </div>}
             <div className="cf-paper-eyebrow">3 Big Takeaways</div>
             {week.takeaways.map((t,i)=>(
               <div key={i} className="cf-paper-take">
@@ -401,7 +401,10 @@ function FellowshipSeason({cfg,picker}){
                 <span className="cf-ref">{t.ref}</span>
                 <div>
                   <b>{t.point}</b>
-                  <p>{t.detail}</p>
+                  {(()=>{const q=t.quote||((week.supVerses||[]).find(v=>v.ref===t.ref)||{}).text;return q?<blockquote className="cf-supq">"{q}"</blockquote>:null;})()}
+                  {t.detail&&<p>{t.detail}</p>}
+                  {t.pts&&<ul className="cf-pts">{t.pts.map((x,k)=><li key={k}>{x}</li>)}</ul>}
+                  {t.co&&<p className="cf-co"><b>{t.co.lb}</b>{t.co.tx}</p>}
                 </div>
               </li>
             ))}
@@ -430,11 +433,11 @@ function FellowshipSeason({cfg,picker}){
                 );
               })}
             </ul>
-            <div className="cf-deep">
+            {week.deepQuestion&&<div className="cf-deep">
               <div className="tfx-eyebrow">Deep heart question</div>
               <p>"{week.deepQuestion}"</p>
               <small>Give space. Let it land. Don't rush past this one.</small>
-            </div>
+            </div>}
           </>
         )}
 
@@ -443,7 +446,7 @@ function FellowshipSeason({cfg,picker}){
             {week.takeaways.map((t,i)=>(
               <li key={i}>
                 <span className="tfx-num">{i+1}</span>
-                <p>{t}</p>
+                <p>{t}{week.takeawayBodies&&week.takeawayBodies[i]&&<small className="cf-tbo">{week.takeawayBodies[i]}</small>}</p>
               </li>
             ))}
           </ol>

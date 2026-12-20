@@ -322,3 +322,16 @@ html[data-theme="light"] .cf-qs li.is-open .cf-qn { color: #5b4fd0; }
 
 /* Season switch (Winter / Summer) in the faith tab headers */
 .cf-season { margin-top: 14px; }
+
+/* Teaching guide: phrase breakdowns, "say this" callouts, supporting verses */
+.cf-pts { list-style: disc; margin: 6px 0 0; padding: 0 0 0 18px; display: grid; gap: 6px; font-family: var(--font-ui); font-size: 14.5px; line-height: 1.5; color: var(--tx2); }
+.cf-pts li { display: list-item; padding: 0; border: 0; }
+.cf-points .cf-pts li + li { border-top: 0; }
+.cf-co { margin: 10px 0 0; padding: 10px 12px; border-radius: 12px; border-left: 3px solid var(--tone, var(--gold)); background: var(--field); font-family: var(--font-ui); font-size: 14.5px; line-height: 1.5; color: var(--tx); }
+.cf-co b { display: block; margin-bottom: 2px; font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--tx3); }
+.cf-supq { margin: 6px 0 0; padding: 0 0 0 12px; border-left: 2px solid var(--glass-line); font-family: var(--font-brand); font-style: italic; font-size: 14.5px; line-height: 1.5; color: var(--tx2); }
+.cf-tbo { display: block; margin-top: 4px; font-family: var(--font-ui); font-size: 13.5px; line-height: 1.45; font-weight: 500; color: var(--tx2); }
+/* the guide row is a 2-column grid (chip + title); breakdown extras run full width beneath it */
+.cf-points li > div > .cf-pts, .cf-points li > div > .cf-co, .cf-points li > div > .cf-supq { grid-column: 1 / -1; }
+.cf-points li > div > .cf-pts { margin-top: 8px; }
+.cf-points li > div > .cf-supq { margin-top: 8px; }
