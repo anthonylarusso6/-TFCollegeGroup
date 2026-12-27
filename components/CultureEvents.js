@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { scheduleSentence, ymdOf } from "../lib/classSchedule";
 import { BG, PUR, RED, GREEN, GOLD, STEEL, ORANGE } from "../lib/constants";
 import { supabase } from "../lib/supabase";
 import { nowEST } from "../lib/dates";
@@ -27,7 +28,7 @@ const DEFAULT_TEMPLATES=[
   {id:"general",label:"General",text:`Hey TF College Group fam!\n\nJust a reminder — we're a program built on iron sharpening iron. That means showing up for each other on AND off the field.\n\nKeep pushing. See you Monday at 9am sharp.\n\n— Coach Ant`},
   {id:"event",label:"Event",text:`Hey TF College Group!\n\nWe've got [EVENT NAME] coming up on [DATE] at [TIME].\n\nLocation: [LOCATION]\n\nThis is family time. Show up, have fun, build the culture.\n\nLet Coach Ant know if you can make it.\n\n— Coach Ant`},
   {id:"hype",label:"Hype",text:`LET'S GO TF COLLEGE GROUP!\n\nThis week we go harder. Iron sharpens iron — let's remind each other what that means.\n\nEarly is the standard. Excellence is the expectation. Faith is the foundation.\n\nSee you Monday. Come ready.\n\n— Coach Ant`},
-  {id:"reminder",label:"Reminder",text:`TF College Group reminder\n\nClass tomorrow — Mon/Fri at 9am, Tue/Thu at 9:30am.\n\nEarly only. Late = 50 crunches. No show = shred mill.\n\nThe standard doesn't change. See you there.\n\n— Coach Ant`},
+  {id:"reminder",label:"Reminder",text:`TF College Group reminder\n\nClass tomorrow — ${scheduleSentence(ymdOf(new Date()))}.\n\nEarly only. Late = 50 crunches. No show = shred mill.\n\nThe standard doesn't change. See you there.\n\n— Coach Ant`},
 ];
 
 // "2026-06-20" -> { mon:"Jun", day:20, wd:"Sat" }; anything else (free text) -> null

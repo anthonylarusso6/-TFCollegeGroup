@@ -3,6 +3,7 @@ import { nowEST } from "../lib/dates";
 import { fmtD } from "../lib/lifting";
 import { supabase } from "../lib/supabase";
 import Icon from "./Icon";
+import { classPlanOn, classPlan, flowTimes, fmtMin, ymdOf } from "../lib/classSchedule";
 
 export default function OverviewTab({ athletes, attendance, estTodayStr, weekDays, dayName, inboxCount, musicVotes, loadMusicVotes, announcement, setAnnouncement, saveAnnouncement, injuries, messages, prayers }){
   const[recapOpen,setRecapOpen]=useState(false);
@@ -297,16 +298,16 @@ export default function OverviewTab({ athletes, attendance, estTodayStr, weekDay
           <div>
             <div className="tfx-eyebrow">Daily structure</div>
             <h3>Class flow</h3>
-            <p>2 hours · done by 11:20am</p>
+            <p>2 hours · done by {fmtMin((classPlanOn(nowEST())||classPlan(ymdOf(nowEST()),1)).end)}</p>
           </div>
         </div>
         <ol className="cf-flow-list">
           {[
-            {time:"9:00am",label:"Pre-class",detail:dayName==="Mon"?"Draft → Mindset Monday":dayName==="Fri"?"Fellowship Friday devotional":"Sign-in · stretch prep",tone:"var(--violet)",dur:"30 min"},
-            {time:"9:30am",label:"Stretch & mobility",detail:"10 min · dynamic stretching · all athletes together",tone:"var(--green)",dur:"10 min"},
-            {time:"9:40am",label:"Run",detail:"40–50 min · all 4 groups · hand positions enforced · leaders set pace",tone:"var(--ember)",dur:"40–50 min"},
-            {time:"10:30am",label:"Weight room",detail:"30–50 min · 2 groups Tier 1 · 1 group Tier 2 · 1 group Tier 3",tone:"var(--sky)",dur:"30–50 min"},
-            {time:"11:15am",label:"Closeout & prayer",detail:"5 min · all together · coach or athlete prays",tone:"var(--red)",dur:"5 min"},
+            {time:flowTimes(classPlanOn(nowEST())||classPlan(ymdOf(nowEST()),1))[0],label:"Pre-class",detail:dayName==="Mon"?"Draft → Mindset Monday":dayName==="Fri"?"Fellowship Friday devotional":"Sign-in · stretch prep",tone:"var(--violet)",dur:"30 min"},
+            {time:flowTimes(classPlanOn(nowEST())||classPlan(ymdOf(nowEST()),1))[1],label:"Stretch & mobility",detail:"10 min · dynamic stretching · all athletes together",tone:"var(--green)",dur:"10 min"},
+            {time:flowTimes(classPlanOn(nowEST())||classPlan(ymdOf(nowEST()),1))[2],label:"Run",detail:"40–50 min · all 4 groups · hand positions enforced · leaders set pace",tone:"var(--ember)",dur:"40–50 min"},
+            {time:flowTimes(classPlanOn(nowEST())||classPlan(ymdOf(nowEST()),1))[3],label:"Weight room",detail:"30–50 min · 2 groups Tier 1 · 1 group Tier 2 · 1 group Tier 3",tone:"var(--sky)",dur:"30–50 min"},
+            {time:flowTimes(classPlanOn(nowEST())||classPlan(ymdOf(nowEST()),1))[4],label:"Closeout & prayer",detail:"5 min · all together · coach or athlete prays",tone:"var(--red)",dur:"5 min"},
           ].map((s,i)=>(
             <li key={i} style={{"--c":s.tone}}>
               <span className="cf-flow-t tfx-num">{s.time}</span>

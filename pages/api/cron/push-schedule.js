@@ -1,17 +1,18 @@
-// Class-day push schedule (Mon/Tue/Thu/Fri, Eastern time, all year):
-//   8:00 AM  get ready for the workout
-//   8:45 AM  log weight, habits, stretch
-//   11:20 AM weight room
-// Supabase pg_cron calls GET /api/cron/push-schedule?slot=early|am|pm at both the
-// winter and summer UTC times; this checks the Eastern clock so only the right
-// one sends, and each slot sends at most once a day. In season only.
+// Class-day push schedule (Mon/Tue/Thu/Fri, Eastern time). The times come from
+// lib/classSchedule.js and change by date:
+//   early  get ready for the workout
+//   am     log weight, habits, stretch
+//   pm     weight room (when class lets out)
+// Supabase pg_cron calls GET /api/cron/push-schedule?slot=early|am|pm every 15
+// minutes across the possible hours; this checks the Eastern clock against the
+// day's plan so only the right call sends, and each slot sends at most once a
+// day. In season only.
 import { createClient } from "@supabase/supabase-js";
+import { classPlan } from "../../../lib/classSchedule";
 import { activeSubs, sendToSubs, inSeason, logRun, cronAuthorized, ymdET, dowET } from "../../../lib/pushSend";
 
 const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
 
-const DAYS = [1, 2, 4, 5];
-const TIMES = { early: 480, am: 525, pm: 680 }; // 8:00, 8:45, 11:20 ET
 const WINDOW = 12; // minutes either side
 
 function minutesET(d = new Date()) {
@@ -25,7 +26,7 @@ export default async function handler(req, res) {
   const keyOk = process.env.PUSH_SCHEDULE_KEY && req.headers["x-push-key"] === process.env.PUSH_SCHEDULE_KEY;
   if (!keyOk && !cronAuthorized(req)) return res.status(401).json({ error: "Unauthorized" });
   const slot = ["early", "am", "pm"].includes(req.query.slot) ? req.query.slot : "am";
-  const job = "push-" + slot, today = ymdET(), dow = dowET(), at = DAYS.includes(dow) ? TIMES[slot] : null;
+  const job = "push-" + slot, today = ymdET(), dow = dowET(), plan = classPlan(today, dow), at = plan ? plan.push[slot] : null;
   const force = req.query.force === "1" && keyOk;
   if (at == null) return res.json({ ok: true, skipped: "not a class day" });
   if (!force && Math.abs(minutesET() - at) > WINDOW) return res.json({ ok: true, skipped: "not this hour (daylight saving twin)" });

@@ -6,6 +6,7 @@ import { nowEST } from "../lib/dates";
 import { loadSeason, seasonStart, seasonEnd, seasonWeeks, isBeforeSeason, firstClassAt, fmtFirstClass } from "../lib/season";
 import Icon from "../components/Icon";
 import { useMood } from "../lib/ambient";
+import { classPlanOn, classPlan, fmtMin, weekTimes, ymdOf } from "../lib/classSchedule";
 import { authApi, authErrorText } from "../lib/session";
 
 const GOLD="#D4AF37";
@@ -31,10 +32,10 @@ const QUOTES=[
 ];
 
 const SCHEDULE=[
-  {d:"Mon",dow:1,time:"9:00",title:"Mindset Monday"},
-  {d:"Tue",dow:2,time:"9:30",title:"Training"},
-  {d:"Thu",dow:4,time:"9:30",title:"Training"},
-  {d:"Fri",dow:5,time:"9:00",title:"Fellowship Friday"},
+  {d:"Mon",dow:1,title:"Mindset Monday"},
+  {d:"Tue",dow:2,title:"Training"},
+  {d:"Thu",dow:4,title:"Training"},
+  {d:"Fri",dow:5,title:"Fellowship Friday"},
 ];
 const VERSES=[
   {t:"As iron sharpens iron, so one person sharpens another.",r:"Proverbs 27:17"},
@@ -114,8 +115,8 @@ export default function Landing(){
           const d=new Date(next);
           d.setDate(next.getDate()+i);
           if(classDays.includes(d.getDay())){
-            const isMonFri=d.getDay()===1||d.getDay()===5;
-            d.setHours(isMonFri?9:9,isMonFri?0:30,0,0);
+            const _p=classPlanOn(d);
+            d.setHours(Math.floor(_p.start/60),_p.start%60,0,0);
             if(d>now)return{diff:d-now,label:"Next class"};
           }
         }
@@ -280,8 +281,10 @@ export default function Landing(){
   const verse=VERSES[(mounted?new Date().getDate():0)%VERSES.length];
   // Once today's class has started, the countdown is to the next one
   const classTitle=day==="Mon"?"Mindset Monday":day==="Fri"?"Fellowship Friday":"Training";
-  const classTime=isMonFri?"9:00am":"9:30am";
-  const started=isClassDay&&(estTime.getHours()*60+estTime.getMinutes())>=(isMonFri?540:570);
+  const todayPlan=mounted?classPlanOn(estTime):null;
+  const classTime=fmtMin(todayPlan?todayPlan.start:isMonFri?540:570);
+  const started=isClassDay&&!!todayPlan&&(estTime.getHours()*60+estTime.getMinutes())>=todayPlan.start;
+  const weekT=weekTimes(ymdOf(mounted?estTime:new Date()));
   const todayDow=mounted?estTime.getDay():-1;
   const status=!mounted?"":preSeason?"Season starts soon":isClassDay?"Class day":"No class today";
   const tiles=[
@@ -401,7 +404,7 @@ export default function Landing(){
                 <li key={x.d} className={todayDow===x.dow&&!preSeason?"is-today":""}>
                   <span className="hm-sched-d">{x.d}</span>
                   <b>{x.title}</b>
-                  <span className="hm-sched-t tfx-num">{x.time}<small>am</small></span>
+                  <span className="hm-sched-t tfx-num">{fmtMin(weekT[x.dow].start).replace(/am|pm/,"")}<small>{fmtMin(weekT[x.dow].start).slice(-2)}</small></span>
                 </li>
               ))}
             </ul>

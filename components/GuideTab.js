@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import Icon from "./Icon";
+import { weekTimes, scheduleSentence, pushSentence, fmtMin, ymdOf } from "../lib/classSchedule";
 import { hTap } from "../lib/haptics";
 
 // The full "how everything works" guide for new and returning athletes.
@@ -19,8 +20,8 @@ const SECTIONS = [
     ["Not seeing a new feature", "Close the app fully (swipe it away) and open it again. It updates itself."],
   ]},
   { id: "class", icon: "calendar", go: "attendance", goLabel: "Open Attendance", title: "Class days and check-in", items: [
-    ["Schedule", "Monday and Friday start at 9:00 (doors 8:30). Tuesday and Thursday start at 9:30 (doors 9:00). Wednesday is off. On time is late."],
-    ["Notifications", "Class days: 8:00 get ready for the workout, 8:45 log your weight, habits and stretch out, 11:20 weight room."],
+    ["Schedule", "Class starts " + scheduleSentence(ymdOf(new Date())) + ". Doors open 30 minutes before. Wednesday is off. On time is late."],
+    ["Notifications", "Class days: " + pushSentence(ymdOf(new Date())) + "."],
     ["Check in", "Sign in when you get there. Early keeps your streak going; late adds a consequence."],
     ["After you check in", "The app takes you to log your weight, then your habits. That screen only shows on your first sign-in of the day."],
     ["Attendance tab", "Your check-ins, early streak and history for the season."],
@@ -86,7 +87,7 @@ const SECTIONS = [
 // Small picture of what each part of the app looks like.
 function Preview({ id }) {
   if (id === "class") return (
-    <div className="gd-pv gd-pv-week">{[["Mon", "9:00"], ["Tue", "9:30"], ["Wed", "Off"], ["Thu", "9:30"], ["Fri", "9:00"]].map(([d, t]) => <span key={d} className={t === "Off" ? "is-off" : ""}><small>{d}</small><b>{t}</b></span>)}</div>
+    <div className="gd-pv gd-pv-week">{(() => { const w = weekTimes(ymdOf(new Date())), f = (d) => fmtMin(w[d].start).replace(/am|pm/, ""); return [["Mon", f(1)], ["Tue", f(2)], ["Wed", "Off"], ["Thu", f(4)], ["Fri", f(5)]]; })().map(([d, t]) => <span key={d} className={t === "Off" ? "is-off" : ""}><small>{d}</small><b>{t}</b></span>)}</div>
   );
   if (id === "rack") return (
     <div className="gd-pv gd-pv-rack">

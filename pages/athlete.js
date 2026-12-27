@@ -83,7 +83,7 @@ const TOUR=[
   {tab:"weight",title:"Weight",text:"Weigh in Monday and Friday mornings. Scroll down for muscle and fat-loss tips and the calorie calculator."},
   {tab:"stretching",title:"Stretch",text:"Guided stretches with a timer. Follow along after training."},
   {tab:"wellness",title:"Readiness",text:"Your 0-100 readiness from sleep, HRV and resting heart rate. Connect your Apple Watch here, or do the 20-second morning check-in."},
-  {tab:"attendance",title:"Attendance",text:"Your check-ins and early streak. Mon and Fri 9:00, Tue and Thu 9:30. On time is late."},
+  {tab:"attendance",title:"Attendance",text:"Your check-ins and early streak. "+scheduleSentence(ymdOf(new Date()))+". On time is late."},
   {tab:"leaderboard",title:"Leaderboard",text:"Weekly competition, men and women: most calories burned, most weight moved, fastest bar speed."},
   {tab:"callouts",title:"Callouts",text:"Tap Call out to report yourself (25 crunches each) or a teammate (30 each)."},
   {tab:"body",title:"Injury",text:"Tap where it hurts and describe it so your coaches can adjust your training."},
@@ -92,6 +92,7 @@ const TOUR=[
 ];
 import BodyCompCalc, { BodyCompTips } from "../components/BodyCompCalc";
 import { setMood } from "../lib/ambient";
+import { classPlanOn, classPlan, nextClassPlan, flowTimes, fmtMin, scheduleSentence, ymdOf } from "../lib/classSchedule";
 
 // What this device calls its biometric sign-in.
 function bioLabel(){const ua=(typeof navigator!=="undefined"&&navigator.userAgent)||"";return/iPhone|iPad|iPod/.test(ua)?"Face ID":/Mac/.test(ua)?"Touch ID":/Android/.test(ua)?"fingerprint":"Face ID";}
@@ -1350,9 +1351,11 @@ export default function Athlete(){
                       </div>
                     </div>
                     <ul className="ag-notif-times">
-                      <li><b>8:00</b><span>Get ready for the workout</span></li>
-                      <li><b>8:45</b><span>Log weight, habits, stretch</span></li>
-                      <li><b>11:20</b><span>Weight room</span></li>
+                      {(()=>{const _np=nextClassPlan(nowEST());const _pp=(_np?_np.plan:classPlan(ymdOf(nowEST()),1)).push;return(<>
+                      <li><b>{fmtMin(_pp.early).replace(/am|pm/,"")}</b><span>Get ready for the workout</span></li>
+                      <li><b>{fmtMin(_pp.am).replace(/am|pm/,"")}</b><span>Log weight, habits, stretch</span></li>
+                      <li><b>{fmtMin(_pp.pm).replace(/am|pm/,"")}</b><span>Weight room</span></li>
+                      </>);})()}
                     </ul>
                     {notifCard==="idle"&&<button className="tfx-btn tfx-press ag-notif-go" onClick={enableProfileNotif} disabled={notifLoading}>{notifLoading?"Turning on…":"Turn on notifications"}</button>}
                     {notifCard==="ios-browser"&&(
@@ -1480,18 +1483,20 @@ export default function Athlete(){
                     </div>
                   );
                   if(!_isClassDay) return null; // the Next class card at the top already says when class is
+                  const _plan=classPlanOn(nowEST())||classPlan(ymdOf(nowEST()),1);
+                  const _ft=flowTimes(_plan);
                   const _items=[
-                    {time:"9:00am",label:_day==="Mon"?"Mindset Monday":_day==="Fri"?"Fellowship Friday":"Pre-class",detail:_day==="Mon"?"Pre-class · mindset session led by Kevin":_day==="Fri"?"Pre-class · devotional & discussion with Coach Ant":"30 min · sign-in · stretch prep",color:_day==="Mon"?GOLD:_day==="Fri"?PUR:"#708090",dur:"30 min"},
-                    {time:"9:30am",label:"Stretch & mobility",detail:"10 min · dynamic stretching · all athletes together",color:GREEN,dur:"10 min"},
-                    {time:"9:40am",label:"Run",detail:"40–50 min · all 4 groups · hand positions enforced · leaders set pace",color:"#854F0B",dur:"40–50 min"},
-                    {time:"10:30am",label:"Weight room",detail:"30–50 min · 2 groups Tier 1 · 1 group Tier 2 · 1 group Tier 3",color:PUR,dur:"30–50 min"},
-                    {time:"11:15am",label:"Closeout & prayer",detail:"5 min · all together · coach or athlete prays",color:RED,dur:"5 min"},
+                    {time:_ft[0],label:_day==="Mon"?"Mindset Monday":_day==="Fri"?"Fellowship Friday":"Pre-class",detail:_day==="Mon"?"Pre-class · mindset session led by Kevin":_day==="Fri"?"Pre-class · devotional & discussion with Coach Ant":"30 min · sign-in · stretch prep",color:_day==="Mon"?GOLD:_day==="Fri"?PUR:"#708090",dur:"30 min"},
+                    {time:_ft[1],label:"Stretch & mobility",detail:"10 min · dynamic stretching · all athletes together",color:GREEN,dur:"10 min"},
+                    {time:_ft[2],label:"Run",detail:"40–50 min · all 4 groups · hand positions enforced · leaders set pace",color:"#854F0B",dur:"40–50 min"},
+                    {time:_ft[3],label:"Weight room",detail:"30–50 min · 2 groups Tier 1 · 1 group Tier 2 · 1 group Tier 3",color:PUR,dur:"30–50 min"},
+                    {time:_ft[4],label:"Closeout & prayer",detail:"5 min · all together · coach or athlete prays",color:RED,dur:"5 min"},
                   ];
                   return(
                     <div className="tfx-card ag-card">
                       <div className="tfx-eyebrow">Today</div>
                       <h3 className="ag-h">Class flow</h3>
-                      <p className="ag-sub">2 hours · done by 11:20am</p>
+                      <p className="ag-sub">2 hours · done by {fmtMin(_plan.end)}</p>
                       <ol className="ag-flow">
                         {_items.map((s,i)=>(
                           <li key={i} style={{"--c":s.color}}>
@@ -1681,7 +1686,7 @@ export default function Athlete(){
                   <button className="st-row tfx-press" onClick={()=>{setTourStep(0);slideDirRef.current=0;setTab(TOUR[0].tab);}}><span className="ag-tile"><Icon name="compass" size={18}/></span><span className="st-txt"><b>Walk me through the app</b><small>Opens each tab with a quick explanation</small></span><span className="ag-chev">›</span></button>
                 </section>
                 <section className="tfx-card st-group">
-                  <div className="st-row is-static"><span className="ag-tile"><Icon name={notifCard==="enabled"?"bell":"bellOff"} size={18}/></span><span className="st-txt"><b>Notifications</b><small>{notifCard==="enabled"?"On · class days at 8:00, 8:45 and 11:20":notifCard==="denied"?"Blocked · iPhone Settings → Notifications → TF College":notifCard==="ios-browser"?"Add the app to your Home Screen first (Share → Add to Home Screen)":notifCard==="unsupported"?"Not supported on this browser":"Off"}</small></span>
+                  <div className="st-row is-static"><span className="ag-tile"><Icon name={notifCard==="enabled"?"bell":"bellOff"} size={18}/></span><span className="st-txt"><b>Notifications</b><small>{notifCard==="enabled"?"On · class days, before and after class":notifCard==="denied"?"Blocked · iPhone Settings → Notifications → TF College":notifCard==="ios-browser"?"Add the app to your Home Screen first (Share → Add to Home Screen)":notifCard==="unsupported"?"Not supported on this browser":"Off"}</small></span>
                     {notifCard==="idle"&&<button className="tfx-btn tfx-press st-btn" onClick={enableProfileNotif} disabled={notifLoading}>{notifLoading?"…":"Turn on"}</button>}
                     {notifCard==="enabled"&&<button className="tfx-btn-ghost tfx-press st-btn" onClick={async()=>{try{const r=await fetch("/api/send-notification",{method:"POST",headers:{"Content-Type":"application/json","x-app-secret":process.env.NEXT_PUBLIC_APP_ACTION_SECRET||""},body:JSON.stringify({athleteId:selectedAthlete.id,title:"Notifications are on",body:"You'll get class reminders here.",url:"/athlete"})});alert(r.ok?"Test sent. Check your lock screen.":"Couldn't send a test right now.");}catch(e){alert("Couldn't send a test right now.");}}}>Send me a test</button>}
                     {(notifCard==="ios-browser"||notifCard==="denied"||notifCard==="unsupported")&&<button className="tfx-btn tfx-press st-btn" onClick={()=>{slideDirRef.current=0;setTab("profile");}}>Show me how</button>}

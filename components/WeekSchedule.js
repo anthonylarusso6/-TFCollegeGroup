@@ -1,42 +1,49 @@
 import Icon from "./Icon";
+import { weekTimes, ymdOf, fmtMin, classPlanOn } from "../lib/classSchedule";
 
 // The class week at a glance, at the top of the athlete home screen.
 // `now` is the current Eastern time as a Date (nowEST()).
-const WEEK = [
-  { d: 1, short: "Mon", time: "9:00", doors: "8:30am", what: "Mindset Monday", sub: "Weigh in first" },
-  { d: 2, short: "Tue", time: "9:30", doors: "9:00am", what: "Lift" },
-  { d: 3, short: "Wed", off: true, what: "Off" },
-  { d: 4, short: "Thu", time: "9:30", doors: "9:00am", what: "Lift" },
-  { d: 5, short: "Fri", time: "9:00", doors: "8:30am", what: "Fellowship Friday", sub: "Weigh in first" },
-];
+const WHAT = { 1: ["Mon", "Mindset Monday", "Weigh in first"], 2: ["Tue", "Lift"], 4: ["Thu", "Lift"], 5: ["Fri", "Fellowship Friday", "Weigh in first"] };
+function buildWeek(now) {
+  const t = weekTimes(ymdOf(now));
+  const row = (d) => {
+    const [short, what, sub] = WHAT[d], p = t[d];
+    return { d, short, time: fmtMin(p.start).replace(/am|pm/, ""), ampm: fmtMin(p.start).slice(-2), doors: fmtMin(p.doors), what, sub, plan: p };
+  };
+  return [row(1), row(2), { d: 3, short: "Wed", off: true, what: "Off" }, row(4), row(5)];
+}
 const FULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-function nextClass(now) {
+function nextClass(now, WEEK) {
   for (let i = 0; i < 8; i++) {
     const t = new Date(now); t.setDate(t.getDate() + i);
-    const w = WEEK.find((x) => x.d === t.getDay() && !x.off);
-    if (!w) continue;
-    const [h, m] = w.time.split(":").map(Number);
-    const end = new Date(t); end.setHours(11, 20, 0, 0);
-    if (i === 0 && now > end) continue; // today's class is over
-    return { w, i, live: i === 0 && (now.getHours() * 60 + now.getMinutes()) >= h * 60 + m };
+    const plan = classPlanOn(t);
+    if (!plan) continue;
+    const w = { ...WHAT_FOR(t, plan) };
+    if (i === 0 && now.getHours() * 60 + now.getMinutes() > plan.end) continue; // today's class is over
+    return { w, i, live: i === 0 && (now.getHours() * 60 + now.getMinutes()) >= plan.start, plan };
   }
   return null;
+}
+function WHAT_FOR(t, plan) {
+  const [short, what, sub] = WHAT[t.getDay()];
+  return { d: t.getDay(), short, what, sub, time: fmtMin(plan.start), doors: fmtMin(plan.doors) };
 }
 
 export default function WeekSchedule({ now, season, before, firstClass }) {
   const today = now.getDay();
-  const nx = before ? null : nextClass(now);
+  const WEEK = buildWeek(now);
+  const nx = before ? null : nextClass(now, WEEK);
   const fc = before && firstClass ? firstClass : null;
   let head, sub;
   if (fc) {
     head = `First class ${FULL[fc.getDay()]}, ${MONTHS[fc.getMonth()]} ${fc.getDate()}`;
-    sub = `${season && season.label ? season.label + " · " : ""}${fc.getDay() === 1 || fc.getDay() === 5 ? "9:00am" : "9:30am"}`;
+    sub = `${season && season.label ? season.label + " · " : ""}${fmtMin(classPlanOn(fc).start)}`;
   } else if (nx && nx.live) {
-    head = "Class is on now"; sub = `${nx.w.what} · done by 11:20am`;
+    head = "Class is on now"; sub = `${nx.w.what} · done by ${fmtMin(nx.plan.end)}`;
   } else if (nx) {
-    head = nx.i === 0 ? `Today ${nx.w.time}am` : nx.i === 1 ? `Tomorrow ${nx.w.time}am` : `${FULL[nx.w.d]} ${nx.w.time}am`;
+    head = nx.i === 0 ? `Today ${nx.w.time}` : nx.i === 1 ? `Tomorrow ${nx.w.time}` : `${FULL[nx.w.d]} ${nx.w.time}`;
     sub = `${nx.w.what} · doors open ${nx.w.doors} · on time is late`;
   }
   return (
@@ -53,7 +60,7 @@ export default function WeekSchedule({ now, season, before, firstClass }) {
         {WEEK.map((w) => (
           <li key={w.d} className={(w.d === today ? "is-today " : "") + (w.off ? "is-off" : "")}>
             <span className="ag-week-d">{w.short}</span>
-            <b className="tfx-num">{w.off ? "Off" : w.time}</b>
+            <b className="tfx-num">{w.off ? "Off" : w.time}{!w.off && w.ampm === "pm" ? <small>pm</small> : null}</b>
             <small>{w.off ? "Rest" : w.what === "Lift" ? "Lift" : w.what.split(" ")[0]}</small>
           </li>
         ))}
