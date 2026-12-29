@@ -3,14 +3,15 @@ import { weekTimes, ymdOf, fmtMin, classPlanOn } from "../lib/classSchedule";
 
 // The class week at a glance, at the top of the athlete home screen.
 // `now` is the current Eastern time as a Date (nowEST()).
-const WHAT = { 1: ["Mon", "Mindset Monday", "Weigh in first"], 2: ["Tue", "Lift"], 4: ["Thu", "Lift"], 5: ["Fri", "Fellowship Friday", "Weigh in first"] };
+const WHAT = { 1: ["Mon", "Mindset Monday", "Weigh in first"], 2: ["Tue", "Lift"], 3: ["Wed", "Lift"], 4: ["Thu", "Lift"], 5: ["Fri", "Fellowship Friday", "Weigh in first"] };
 function buildWeek(now) {
   const t = weekTimes(ymdOf(now));
   const row = (d) => {
     const [short, what, sub] = WHAT[d], p = t[d];
     return { d, short, time: fmtMin(p.start).replace(/am|pm/, ""), ampm: fmtMin(p.start).slice(-2), doors: fmtMin(p.doors), what, sub, plan: p };
   };
-  return [row(1), row(2), { d: 3, short: "Wed", off: true, what: "Off" }, row(4), row(5)];
+  const off = (d) => ({ d, short: ["", "Mon", "Tue", "Wed", "Thu", "Fri"][d], off: true, what: "Off" });
+  return [1, 2, 3, 4, 5].map((d) => (t[d] ? row(d) : off(d)));
 }
 const FULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

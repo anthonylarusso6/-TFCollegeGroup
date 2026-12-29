@@ -20,7 +20,7 @@ const SECTIONS = [
     ["Not seeing a new feature", "Close the app fully (swipe it away) and open it again. It updates itself."],
   ]},
   { id: "class", icon: "calendar", go: "attendance", goLabel: "Open Attendance", title: "Class days and check-in", items: [
-    ["Schedule", "Class starts " + scheduleSentence(ymdOf(new Date())) + ". Doors open 30 minutes before. Wednesday is off. On time is late."],
+    ["Schedule", "Class starts " + scheduleSentence(ymdOf(new Date())) + ". Doors open 30 minutes before. " + (weekTimes(ymdOf(new Date()))[3] ? "Friday" : "Wednesday") + " is off. On time is late."],
     ["Notifications", "Class days: " + pushSentence(ymdOf(new Date())) + "."],
     ["Check in", "Sign in when you get there. Early keeps your streak going; late adds a consequence."],
     ["After you check in", "The app takes you to log your weight, then your habits. That screen only shows on your first sign-in of the day."],
@@ -87,7 +87,7 @@ const SECTIONS = [
 // Small picture of what each part of the app looks like.
 function Preview({ id }) {
   if (id === "class") return (
-    <div className="gd-pv gd-pv-week">{(() => { const w = weekTimes(ymdOf(new Date())), f = (d) => fmtMin(w[d].start).replace(/am|pm/, ""); return [["Mon", f(1)], ["Tue", f(2)], ["Wed", "Off"], ["Thu", f(4)], ["Fri", f(5)]]; })().map(([d, t]) => <span key={d} className={t === "Off" ? "is-off" : ""}><small>{d}</small><b>{t}</b></span>)}</div>
+    <div className="gd-pv gd-pv-week">{(() => { const w = weekTimes(ymdOf(new Date())), f = (d) => fmtMin(w[d].start).replace(/am|pm/, ""); const g = (d) => (w[d] ? f(d) : "Off"); return [["Mon", g(1)], ["Tue", g(2)], ["Wed", g(3)], ["Thu", g(4)], ["Fri", g(5)]]; })().map(([d, t]) => <span key={d} className={t === "Off" ? "is-off" : ""}><small>{d}</small><b>{t}</b></span>)}</div>
   );
   if (id === "rack") return (
     <div className="gd-pv gd-pv-rack">

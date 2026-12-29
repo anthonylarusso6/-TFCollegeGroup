@@ -6,7 +6,7 @@ import { nowEST } from "../lib/dates";
 import { loadSeason, seasonStart, seasonEnd, seasonWeeks, isBeforeSeason, firstClassAt, fmtFirstClass } from "../lib/season";
 import Icon from "../components/Icon";
 import { useMood } from "../lib/ambient";
-import { classPlanOn, classPlan, fmtMin, weekTimes, ymdOf } from "../lib/classSchedule";
+import { classPlanOn, classPlan, isClassDate, fmtMin, weekTimes, ymdOf } from "../lib/classSchedule";
 import { authApi, authErrorText } from "../lib/session";
 
 const GOLD="#D4AF37";
@@ -34,6 +34,7 @@ const QUOTES=[
 const SCHEDULE=[
   {d:"Mon",dow:1,title:"Mindset Monday"},
   {d:"Tue",dow:2,title:"Training"},
+  {d:"Wed",dow:3,title:"Training"},
   {d:"Thu",dow:4,title:"Training"},
   {d:"Fri",dow:5,title:"Fellowship Friday"},
 ];
@@ -108,13 +109,12 @@ export default function Landing(){
       const getNextClass=()=>{
         const ssn=seasonRef.current;
         if(isBeforeSeason(ssn,now))return{diff:firstClassAt(ssn)-now,label:"First class · "+fmtFirstClass(ssn)};
-        const classDays=[1,2,4,5]; // Mon,Tue,Thu,Fri
         let next=new Date(now);
         next.setSeconds(0);next.setMilliseconds(0);
         for(let i=0;i<8;i++){
           const d=new Date(next);
           d.setDate(next.getDate()+i);
-          if(classDays.includes(d.getDay())){
+          if(isClassDate(d)){
             const _p=classPlanOn(d);
             d.setHours(Math.floor(_p.start/60),_p.start%60,0,0);
             if(d>now)return{diff:d-now,label:"Next class"};
@@ -274,7 +274,7 @@ export default function Landing(){
 
   const estTime=(mounted&&time)?new Date(time.toLocaleString("en-US",{timeZone:"America/New_York"})):new Date();
   const day=mounted?["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][estTime.getDay()]:"Mon";
-  const isClassDay=mounted&&!preSeason&&["Mon","Tue","Thu","Fri"].includes(day);
+  const isClassDay=mounted&&!preSeason&&isClassDate(estTime);
   const isMonFri=typeof window!=="undefined"&&(day==="Mon"||day==="Fri");
   const todayQuote=QUOTES[(mounted?new Date().getDate():0)%QUOTES.length];
 
@@ -284,7 +284,7 @@ export default function Landing(){
   const todayPlan=mounted?classPlanOn(estTime):null;
   const classTime=fmtMin(todayPlan?todayPlan.start:isMonFri?540:570);
   const started=isClassDay&&!!todayPlan&&(estTime.getHours()*60+estTime.getMinutes())>=todayPlan.start;
-  const weekT=weekTimes(ymdOf(mounted?estTime:new Date()));
+  const weekT=weekTimes(mounted?ymdOf(estTime):"2027-01-04"); // fixed until mounted so server and first client render match
   const todayDow=mounted?estTime.getDay():-1;
   const status=!mounted?"":preSeason?"Season starts soon":isClassDay?"Class day":"No class today";
   const tiles=[
@@ -398,9 +398,9 @@ export default function Landing(){
 
           {/* Schedule */}
           <section className="tfx-card hm-sched">
-            <div className="hm-sec-head"><div className="tfx-eyebrow">Weekly schedule</div><span>Wed & weekends off</span></div>
+            <div className="hm-sec-head"><div className="tfx-eyebrow">Weekly schedule</div><span>{weekT[3]?"Fri & weekends off":"Wed & weekends off"}</span></div>
             <ul>
-              {SCHEDULE.map(x=>(
+              {SCHEDULE.filter(x=>weekT[x.dow]).map(x=>(
                 <li key={x.d} className={todayDow===x.dow&&!preSeason?"is-today":""}>
                   <span className="hm-sched-d">{x.d}</span>
                   <b>{x.title}</b>

@@ -1,13 +1,14 @@
 import { useState, useEffect } from "react";
 import { supabase } from "../lib/supabase";
 import Icon from "./Icon";
-import { loadSeason, isBeforeSeason, fmtFirstClass, firstClassAt, CLASS_DAYS } from "../lib/season";
+import { loadSeason, isBeforeSeason, fmtFirstClass, firstClassAt } from "../lib/season";
+import { isClassDate } from "../lib/classSchedule";
 import { nowET, ymd, pd, fmtD } from "../lib/lifting";
 
 const LABEL = { early: "Early", late: "Late", excused: "Excused", missed: "Missed" };
 const DOW = ["S", "M", "T", "W", "T", "F", "S"];
 const addDays = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return ymd(d); };
-const isClassDay = (s) => CLASS_DAYS.includes(pd(s).getDay());
+const isClassDay = (s) => isClassDate(pd(s));
 
 function Ring({ pct }) {
   const R = 52, C = 2 * Math.PI * R;

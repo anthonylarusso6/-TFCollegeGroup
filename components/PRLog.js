@@ -1,3 +1,4 @@
+import { isClassDate } from "../lib/classSchedule";
 import { useState, useEffect, useMemo } from "react";
 import { GREEN, GOLD, STEEL, ORANGE } from "../lib/constants";
 import { supabase } from "../lib/supabase";
@@ -60,7 +61,7 @@ export default function PRLog({athleteId,gender,onNavigate}){
   const _estNow=nowEST();
   const today=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][_estNow.getDay()];
   const defaultDay=DAYS.includes(today)?today:"Mon";
-  const isClassDay=DAYS.includes(today);
+  const isClassDay=DAYS.includes(today)||isClassDate(_estNow);
   const[view,setView]=useState("log");
   const[activeDay,setActiveDay]=useState(defaultDay);
   const[program,setProgram]=useState(null);

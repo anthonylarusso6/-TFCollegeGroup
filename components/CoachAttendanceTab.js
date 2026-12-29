@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { supabase } from "../lib/supabase";
 import { nowET, ymd, pd, fmtD } from "../lib/lifting";
-import { CLASS_DAYS } from "../lib/season";
+import { isClassDate } from "../lib/classSchedule";
 import Icon from "./Icon";
 
 const LABEL = { early: "Early", late: "Late", excused: "Excused" };
 const addDays = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return ymd(d); };
-const stepClassDay = (s, dir) => { let d = addDays(s, dir); for (let i = 0; i < 7 && !CLASS_DAYS.includes(pd(d).getDay()); i++) d = addDays(d, dir); return d; };
+const stepClassDay = (s, dir) => { let d = addDays(s, dir); for (let i = 0; i < 7 && !isClassDate(pd(d)); i++) d = addDays(d, dir); return d; };
 
 export default function CoachAttendanceTab({ weekDays, mostMissed, estTodayStr, attendance, setAttendance, athletes, leaderboard }) {
   const today = estTodayStr || ymd(nowET());
@@ -47,7 +47,7 @@ export default function CoachAttendanceTab({ weekDays, mostMissed, estTodayStr, 
   active.forEach((a) => { const r = recFor(a.id); counts[r && LABEL[r.status] ? r.status : "none"]++; });
   const total = active.length || 1;
   const isToday = attDate === today;
-  const classDay = CLASS_DAYS.includes(pd(attDate).getDay());
+  const classDay = isClassDate(pd(attDate));
 
   let rows = active.map((a) => ({ a, rec: recFor(a.id) }));
   if (filter !== "all") rows = rows.filter(({ rec }) => (filter === "none" ? !rec : rec && rec.status === filter));

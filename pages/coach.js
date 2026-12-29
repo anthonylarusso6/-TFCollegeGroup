@@ -1,5 +1,6 @@
 // v1776642403
 import { fetchAll } from "../lib/fetchAll";
+import { isClassDate } from "../lib/classSchedule";
 import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import { passkeyAvailable, passkeySignIn, passkeyRegister, rememberPasskey, isCancel, passkeyErrorText, passkeyServerLogin, passkeyLoginText, passkeyCount, keepPasskeyReady } from "../lib/passkey";
 // useLayoutEffect warns during SSR; fall back to useEffect on the server.
@@ -401,7 +402,7 @@ export default function Coach(){
   const now=new Date();
   const estNow=new Date(now.toLocaleString("en-US",{timeZone:"America/New_York"}));
   const dayName=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][estNow.getDay()];
-  const isClassDay=["Mon","Tue","Thu","Fri"].includes(dayName);
+  const isClassDay=isClassDate(estNow);
   const estTodayStr=estNow.getFullYear()+"-"+String(estNow.getMonth()+1).padStart(2,"0")+"-"+String(estNow.getDate()).padStart(2,"0");
   const todayAtt=attendance.filter(a=>a.date===estTodayStr);
   const earlyToday=todayAtt.filter(a=>a.status==="early").length;
@@ -413,9 +414,10 @@ export default function Coach(){
   const monDate=new Date(estNow);
   monDate.setDate(estNow.getDate()-daysToMon);
   monDate.setHours(0,0,0,0);
-  const weekDays=["Mon","Tue","Thu","Fri"].map((dn,idx)=>{
+  const weekDays=[0,1,2,3,4].map(off=>{const _d=new Date(monDate);_d.setDate(monDate.getDate()+off);return{off,_d};}).filter(x=>isClassDate(x._d)).map(({off})=>{
+    const dn=["Mon","Tue","Wed","Thu","Fri"][off];
     const d=new Date(monDate);
-    d.setDate(monDate.getDate()+[0,1,3,4][idx]);
+    d.setDate(monDate.getDate()+off);
     const yr=d.getFullYear();
     const mo=String(d.getMonth()+1).padStart(2,"0");
     const dy=String(d.getDate()).padStart(2,"0");

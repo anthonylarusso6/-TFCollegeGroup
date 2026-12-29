@@ -3,6 +3,7 @@ import { supabase } from "../lib/supabase";
 import { pulseMood } from "../lib/ambient";
 import { hSuccess, hTap } from "../lib/haptics";
 import { MorningBrief } from "./WellnessTab";
+import { isClassDate } from "../lib/classSchedule";
 import Icon from "./Icon";
 
 // Ring colors (SVG attributes, not inline styles — unaffected by legacy light-mode rules)
@@ -228,7 +229,7 @@ export default function HabitsTab({ athleteId, onComplete, onOpenWellness }) {
       <section className="tfx-card tfx-hb-week">
         <div className="tfx-eyebrow">Class days</div>
         <div className="tfx-hb-days is-class">
-          {Array.from({ length: 10 }, (_, k) => estDate(9 - k)).filter((d) => [1, 2, 4, 5].includes(d.getDay())).slice(-4).map((d) => {
+          {Array.from({ length: 10 }, (_, k) => estDate(9 - k)).filter((d) => isClassDate(d)).slice(-4).map((d) => {
             const key = ymd(d);
             const r = shown[key];
             return (

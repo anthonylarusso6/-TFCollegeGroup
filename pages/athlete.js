@@ -92,15 +92,13 @@ const TOUR=[
 ];
 import BodyCompCalc, { BodyCompTips } from "../components/BodyCompCalc";
 import { setMood } from "../lib/ambient";
-import { classPlanOn, classPlan, nextClassPlan, flowTimes, fmtMin, scheduleSentence, ymdOf } from "../lib/classSchedule";
+import { classPlanOn, classPlan, nextClassPlan, flowTimes, flowDurs, isClassDate, fmtMin, scheduleSentence, ymdOf } from "../lib/classSchedule";
 
 // What this device calls its biometric sign-in.
 function bioLabel(){const ua=(typeof navigator!=="undefined"&&navigator.userAgent)||"";return/iPhone|iPad|iPod/.test(ua)?"Face ID":/Mac/.test(ua)?"Touch ID":/Android/.test(ua)?"fingerprint":"Face ID";}
 const LC=["#534AB7","#0F6E56","#854F0B","#993556"];
 const LB=["#EEEDFE","#E1F5EE","#FAEEDA","#FBEAF0"];
 
-const CUTOFFS={Mon:{h:9,m:0},Tue:{h:9,m:30},Thu:{h:9,m:30},Fri:{h:9,m:0}};
-const CLASS_DAYS=["Mon","Tue","Thu","Fri"];
 const DAYS=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 
 const TIER_COLORS={
@@ -671,8 +669,9 @@ export default function Athlete(){
     const estTime=new Date(now.toLocaleString("en-US",{timeZone:"America/New_York"}));
     const timeStr=now.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit",timeZone:"America/New_York"});
     const today=DAYS[estTime.getDay()];
-    if(!CLASS_DAYS.includes(today))return null;
-    const cut=CUTOFFS[today]||{h:9,m:30};
+    const _cp=classPlanOn(estTime);
+    if(!_cp)return null;
+    const cut={h:Math.floor(_cp.start/60),m:_cp.start%60};
     const late=estTime.getHours()>cut.h||(estTime.getHours()===cut.h&&estTime.getMinutes()>=cut.m);
     const status=late?"late":"early";
     const today_date=estTime.getFullYear()+"-"+String(estTime.getMonth()+1).padStart(2,"0")+"-"+String(estTime.getDate()).padStart(2,"0");
@@ -1473,8 +1472,7 @@ export default function Athlete(){
                 {(()=>{
                   const _days=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
                   const _day=_days[nowEST().getDay()];
-                  const _classDays=["Mon","Tue","Thu","Fri"];
-                  const _isClassDay=_classDays.includes(_day);
+                  const _isClassDay=isClassDate(nowEST());
                   if(isBeforeSeason(seasonInfo)) return(
                     <div className="tfx-card ag-card">
                       <div className="tfx-eyebrow">Schedule</div>
@@ -1484,13 +1482,13 @@ export default function Athlete(){
                   );
                   if(!_isClassDay) return null; // the Next class card at the top already says when class is
                   const _plan=classPlanOn(nowEST())||classPlan(ymdOf(nowEST()),1);
-                  const _ft=flowTimes(_plan);
+                  const _ft=flowTimes(_plan), _fd=flowDurs(_plan);
                   const _items=[
-                    {time:_ft[0],label:_day==="Mon"?"Mindset Monday":_day==="Fri"?"Fellowship Friday":"Pre-class",detail:_day==="Mon"?"Pre-class · mindset session led by Kevin":_day==="Fri"?"Pre-class · devotional & discussion with Coach Ant":"30 min · sign-in · stretch prep",color:_day==="Mon"?GOLD:_day==="Fri"?PUR:"#708090",dur:"30 min"},
-                    {time:_ft[1],label:"Stretch & mobility",detail:"10 min · dynamic stretching · all athletes together",color:GREEN,dur:"10 min"},
-                    {time:_ft[2],label:"Run",detail:"40–50 min · all 4 groups · hand positions enforced · leaders set pace",color:"#854F0B",dur:"40–50 min"},
-                    {time:_ft[3],label:"Weight room",detail:"30–50 min · 2 groups Tier 1 · 1 group Tier 2 · 1 group Tier 3",color:PUR,dur:"30–50 min"},
-                    {time:_ft[4],label:"Closeout & prayer",detail:"5 min · all together · coach or athlete prays",color:RED,dur:"5 min"},
+                    {time:_ft[0],label:_day==="Mon"?"Mindset Monday":_day==="Fri"?"Fellowship Friday":"Pre-class",detail:_day==="Mon"?"Pre-class · mindset session led by Kevin":_day==="Fri"?"Pre-class · devotional & discussion with Coach Ant":_fd[0]+" · sign-in · stretch prep",color:_day==="Mon"?GOLD:_day==="Fri"?PUR:"#708090",dur:_fd[0]},
+                    {time:_ft[1],label:"Stretch & mobility",detail:_fd[1]+" · dynamic stretching · all athletes together",color:GREEN,dur:_fd[1]},
+                    {time:_ft[2],label:"Run",detail:_fd[2]+" · all 4 groups · hand positions enforced · leaders set pace",color:"#854F0B",dur:_fd[2]},
+                    {time:_ft[3],label:"Weight room",detail:_fd[3]+" · 2 groups Tier 1 · 1 group Tier 2 · 1 group Tier 3",color:PUR,dur:_fd[3]},
+                    {time:_ft[4],label:"Closeout & prayer",detail:_fd[4]+" · all together · coach or athlete prays",color:RED,dur:_fd[4]},
                   ];
                   return(
                     <div className="tfx-card ag-card">

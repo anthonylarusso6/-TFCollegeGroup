@@ -4,7 +4,7 @@ import { supabase } from "../lib/supabase";
 import Icon from "../components/Icon";
 import { hSuccess, hError, hTap } from "../lib/haptics";
 import { setMood } from "../lib/ambient";
-import { classPlanOn } from "../lib/classSchedule";
+import { classPlanOn, isClassDate } from "../lib/classSchedule";
 import { loadSeason, isBeforeSeason, firstClassAt, fmtFirstClass, classTimeOn, CLASS_DAYS as CLASS_DOW } from "../lib/season";
 
 const GREEN = "#30A46C";
@@ -29,7 +29,7 @@ function nextClassAt(season, now = new Date()) {
   const d = new Date(now);
   for (let i = 0; i < 8; i++) {
     const day = new Date(d.getFullYear(), d.getMonth(), d.getDate() + i);
-    if (CLASS_DOW.includes(day.getDay())) {
+    if (isClassDate(day)) {
       const t = classTimeOn(day);
       if (t > now) return t;
     }
@@ -66,7 +66,7 @@ export default function CheckIn() {
 
   const estNow = estNowDate();
   const day = DAYS[estNow.getDay()];
-  const isClassDay = CLASS_DAYS.includes(day);
+  const isClassDay = isClassDate(estNow);
   const today = ymd(estNow);
   const _plan = classPlanOn(estNow);
   const cut = _plan ? { h: Math.floor(_plan.start / 60), m: _plan.start % 60 } : { h: 9, m: 30 };
