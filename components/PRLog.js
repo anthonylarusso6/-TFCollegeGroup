@@ -788,11 +788,12 @@ export default function PRLog({athleteId,gender,onNavigate}){
                 {repsChips()}
                 <div className="rk-c-block rk-speedsec">
                   <div className="rk-speedsec-title"><Icon name="zap" size={15} color="currentColor"/> Bar speed · from Vitruve</div>
-                  <div className="rk-c-label"><span>Best rep · Avg. vel (MPV)</span><em>{vt.target?(/^above /.test(vt.target)?"stop the set under "+vt.target.slice(6):"target "+vt.target):"fastest rep on Vitruve"}</em></div>
+                  <div className="rk-c-label"><span>Fastest rep · Mean Propulsive Velocity (MPV)</span><em>{vt.target?(/^above /.test(vt.target)?"stop the set under "+vt.target.slice(6):"target "+vt.target):"tallest bar on Vitruve"}</em></div>
                   <div className="rk-vel">
-                    <label className="rk-vel-val" onClick={e=>{const i=e.currentTarget.querySelector("input");if(i&&e.target!==i)i.focus();}}><input type="number" inputMode="decimal" step="0.01" value={inp.vel||""} placeholder="0.00" onChange={e=>setInput(lift.name,"vel",e.target.value)} aria-label="Average velocity of the fastest rep, meters per second"/><small>m/s</small></label>
+                    <label className="rk-vel-val" onClick={e=>{const i=e.currentTarget.querySelector("input");if(i&&e.target!==i)i.focus();}}><input type="number" inputMode="decimal" step="0.01" value={inp.vel||""} placeholder="0.00" onChange={e=>setInput(lift.name,"vel",e.target.value)} aria-label="Mean propulsive velocity of the fastest rep, meters per second"/><small>m/s</small></label>
                     <SpeedMeter lift={lift} value={inp.vel} prev={prevSame?parseFloat(prevSame.mean_velocity||prevSame.peak_velocity)||0:0}/>
                   </div>
+                  <small style={{display:"block",marginTop:6,fontSize:12,opacity:.85,lineHeight:1.35}}>Type the number on your tallest bar. Not the big number (that is your last rep) and not the set average.</small>
                 </div>
                 {logBtn(!inp.weight,!inp.weight?"Pick a weight":setLabel)}
                 {ormReadout()}

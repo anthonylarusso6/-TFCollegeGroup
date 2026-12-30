@@ -97,7 +97,7 @@ function PulseStrip({ pulse, lifts, todayAll, athletes, setsOf, assignedIds }) {
       <PulseTile label="Fastest bar today" tone={fast ? "good" : null}
         visual={<MiniGauge value={fast ? fast.v : 0} max={1.2} />}
         big={fast ? fast.v.toFixed(2) : "–"} unit=" m/s" status={fast ? fastName : "Nobody yet"}
-        sub={fast ? `${short(fast.x.lift)}${fast.x.weight ? " · " + fast.x.weight + " lb" : ""}` : "Enter your best rep speed to get on the board"} />
+        sub={fast ? `${short(fast.x.lift)}${fast.x.weight ? " · " + fast.x.weight + " lb" : ""}` : "Enter your fastest rep speed to get on the board"} />
     </div>
   );
 }
@@ -396,11 +396,12 @@ function Entry({ lift, sets, today, last, onLog, onMarkDone, busy, onVel }) {
         )}
         <div className="rk-c-block rk-speedsec">
           <div className="rk-speedsec-title"><Icon name="zap" size={15} color="currentColor" /> Bar speed · from Vitruve</div>
-          <div className="rk-c-label"><span>Best rep · Avg. vel (MPV)</span><em>{vt.target ? (/^above /.test(vt.target) ? "stop the set under " + vt.target.slice(6) : "target " + vt.target) : "fastest rep on Vitruve"}</em></div>
+          <div className="rk-c-label"><span>Fastest rep · Mean Propulsive Velocity (MPV)</span><em>{vt.target ? (/^above /.test(vt.target) ? "stop the set under " + vt.target.slice(6) : "target " + vt.target) : "tallest bar on Vitruve"}</em></div>
           <div className="rk-vel">
-            <label className="rk-vel-val" onClick={(e) => { const i = e.currentTarget.querySelector("input"); if (i && e.target !== i) i.focus(); }}><input type="number" inputMode="decimal" step="0.01" value={vel} placeholder="0.00" onChange={(e) => setVel(e.target.value)} aria-label="Average velocity of the fastest rep, meters per second" /><small>m/s</small></label>
+            <label className="rk-vel-val" onClick={(e) => { const i = e.currentTarget.querySelector("input"); if (i && e.target !== i) i.focus(); }}><input type="number" inputMode="decimal" step="0.01" value={vel} placeholder="0.00" onChange={(e) => setVel(e.target.value)} aria-label="Mean propulsive velocity of the fastest rep, meters per second" /><small>m/s</small></label>
             <SpeedMeter lift={lift} value={vel} prev={prevSame ? parseFloat(prevSame.mean_velocity || prevSame.peak_velocity) || 0 : 0} />
           </div>
+          <small style={{display:"block",marginTop:6,fontSize:12,opacity:.85,lineHeight:1.35}}>Type the number on your tallest bar. Not the big number (that is your last rep) and not the set average.</small>
         </div>
       </>);
     }
@@ -544,7 +545,7 @@ function SpeedGauge({ lift, value, prev, label }) {
   const delta = v && prev ? Math.round((v - prev) * 100) / 100 : null;
   return (
     <section className={"tfx-card rk-gauge" + (state ? " is-" + state : "")} aria-label="Bar speed">
-      <div className="rk-gauge-head"><span className="tfx-eyebrow">Bar speed · avg. vel (MPV)</span><small>{label}</small></div>
+      <div className="rk-gauge-head"><span className="tfx-eyebrow">Bar speed · fastest rep (MPV)</span><small>{label}</small></div>
       <svg viewBox="0 0 200 124" role="img" aria-label={v ? `${v.toFixed(2)} meters per second` : "No speed entered yet"}>
         <path d={arc(0, max)} className="rk-g-track" />
         {lo != null && <path d={arc(lo, hi != null ? hi : max)} className="rk-g-zone" />}
@@ -945,7 +946,7 @@ export default function Rack() {
           { t: "Find your rack", d: "Tap your group's card (your bracelet color). Then tap your name. Someone out, or joining from another group? Tap Who's here and check off who is on this rack today." },
           { t: "Pick the lift", d: "The tabs at the top switch between today's barbell lifts. The set tiles show your working sets: the glowing one is next, green ones are done." },
           { t: "Set the weight and reps", d: "Tap a quick-pick weight or use -5 / +5. Reps come from the program. You only pick reps when the program gives a range. Got fewer reps? Tap Got fewer." },
-          { t: "Bar speed (separate step)", d: "In the green Bar speed box, type your fastest rep's Avg. vel (MPV) from Vitruve, usually rep 1 or 2. Every rep at full speed. If the set says >.30, stop when a rep drops under .30." },
+          { t: "Bar speed (separate step)", d: "In the green Bar speed box, type your fastest rep's Mean Propulsive Velocity (MPV) from Vitruve: the number on the tallest bar, usually rep 1 or 2. Not the big number (that is your last rep) and not the set average. Every rep at full speed. If the set says >.30, stop when a rep drops under .30." },
           { t: "Log it", d: "Tap Log. Then the rack counts down 10 seconds and switches to the next lifter, who taps I'm ___, let's go. Wrong person at the rack? Tap the right name." },
           { t: "Fix a mistake", d: "Tap Edit, move or delete on any logged set: change the weight, reps or speed, move it to the right person, or delete it. Right after logging you can also tap Undo." },
           { t: "After the rack", d: "The rack only takes barbell lifts. Log your accessories in the Iron Room on your phone. Your coach sees who finished." },
@@ -984,7 +985,7 @@ export default function Rack() {
                 <div className="rk-fix-edit">
                   <label>Weight<span><input type="number" inputMode="decimal" value={fixVals.weight} onChange={(e) => setFixVals((f) => ({ ...f, weight: e.target.value }))} /><small>lb</small></span></label>
                   <label>Reps<span><input type="number" inputMode="numeric" value={fixVals.reps} onChange={(e) => setFixVals((f) => ({ ...f, reps: e.target.value }))} /></span></label>
-                  <label>Avg. vel (MPV)<span><input type="number" inputMode="decimal" step="0.01" placeholder="0.00" value={fixVals.vel} onChange={(e) => setFixVals((f) => ({ ...f, vel: e.target.value }))} /><small>m/s</small></span></label>
+                  <label>Fastest rep (MPV)<span><input type="number" inputMode="decimal" step="0.01" placeholder="0.00" value={fixVals.vel} onChange={(e) => setFixVals((f) => ({ ...f, vel: e.target.value }))} /><small>m/s</small></span></label>
                   <button className="tfx-btn tfx-press rk-fix-save" disabled={fixBusy} onClick={() => editSet(fixSet.row)}>Save changes</button>
                 </div>
               </div>
@@ -1157,7 +1158,7 @@ export default function Rack() {
           {rowsReady && lifts.length > 0 && !lifts.some((l) => lastFor(athlete.id, l.name).length || todayFor(athlete.id, l.name).length) && (
             <div className="rk-first" role="note">
               <Icon name="book" size={20} color="currentColor" />
-              <span><b>First time on the rack, {firstName(athlete.name)}?</b><small>Takes 30 seconds: weight, reps, your best rep speed from Vitruve, then Log.</small></span>
+              <span><b>First time on the rack, {firstName(athlete.name)}?</b><small>Takes 30 seconds: weight, reps, your fastest rep from Vitruve (tallest bar), then Log.</small></span>
               <button className="tfx-btn tfx-press" onClick={() => { hTap(); setHelpStep(1); }}>Show me how</button>
             </div>
           )}

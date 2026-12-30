@@ -30,7 +30,7 @@ const SECTIONS = [
     ["Pick your rack", "Tap your group's card (your bracelet color), then tap your name. Done sets turn green."],
     ["Who's here", "Someone out, or joining from another group? Tap Who's here, check off who is on this rack today, Save. It resets every morning."],
     ["Log a set", "Tabs at the top switch between today's barbell lifts. Pick the weight (tap a quick pick or use -5 / +5). Reps fill in from the program; you only pick reps when the program gives a range. Got fewer than the program? Tap Got fewer. Then tap Log."],
-    ["Bar speed (separate step)", "In the green Bar speed box, type your fastest rep's Avg. vel (MPV) from Vitruve, usually rep 1 or 2. Every rep at full speed. If a set says >.30, stop the set when a rep drops under .30."],
+    ["Bar speed (separate step)", "In the green Bar speed box, type your fastest rep's Mean Propulsive Velocity (MPV) from Vitruve: the number on the tallest bar, usually rep 1 or 2. Not the big number (that is your last rep) and not the set average. Every rep at full speed. If a set says >.30, stop the set when a rep drops under .30."],
     ["Next lifter", "After you log, the rack counts down 10 seconds and switches to the next person. They tap I'm ___, let's go. Wrong person at the rack? Tap the right name."],
     ["Fix a mistake", "Every logged set has Edit, move or delete: fix the weight, reps or speed, move it to the right person, or delete it. Right after logging you can also tap Undo."],
     ["Accessories", "The rack only takes barbell lifts. Accessories get logged on your phone."],

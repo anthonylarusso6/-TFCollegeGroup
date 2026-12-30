@@ -104,7 +104,7 @@ export default function SpeedChart({ athletes = [], athleteId = null }) {
       <div className="csc-head">
         <div>
           <div className="tfx-eyebrow">{athleteId ? "Your bar speed · Vitruve" : "Vitruve · bar speed"}</div>
-          <h3>{lift ? lift + " · avg. velocity (MPV)" : "Bar speed"}</h3>
+          <h3>{lift ? lift + " · fastest rep (MPV)" : "Bar speed"}</h3>
         </div>
         {last && (
           <div className="csc-stat tfx-num">
@@ -128,10 +128,10 @@ export default function SpeedChart({ athletes = [], athleteId = null }) {
 
       {rows === null ? <div className="csc-empty">Loading…</div>
         : !aid ? <div className="csc-empty">Pick an athlete to see their bar speed.</div>
-        : !sessions.length ? <div className="csc-empty">{athleteId ? "No bar speeds yet. Enter your Vitruve avg. velocity on your working sets and your speed chart builds here." : "No Vitruve speeds logged yet. They show up here once working sets are logged with an average velocity."}</div>
+        : !sessions.length ? <div className="csc-empty">{athleteId ? "No bar speeds yet. Enter your fastest rep (MPV) from Vitruve on your working sets and your speed chart builds here." : "No Vitruve speeds logged yet. They show up here once working sets are logged with an average velocity."}</div>
         : (
           <div className="csc-plot" ref={ref}>
-            <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${lift} average velocity across ${sessions.length} sessions, latest ${last.v.toFixed(2)} m/s`}
+            <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${lift} fastest rep velocity across ${sessions.length} sessions, latest ${last.v.toFixed(2)} m/s`}
               onPointerMove={onMove} onPointerLeave={() => setHover(null)}>
               {ticks.map((t) => <g key={t}><line x1={pad.l} x2={W - pad.r} y1={y(t)} y2={y(t)} className="csc-grid" /><text x={pad.l - 8} y={y(t) + 4} className="csc-axis" textAnchor="end">{t.toFixed(2)}</text></g>)}
               {target && target.hi != null && <rect x={pad.l} width={W - pad.l - pad.r} y={y(target.hi)} height={Math.max(1, y(target.lo) - y(target.hi))} className="csc-band" />}
